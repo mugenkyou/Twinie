@@ -119,7 +119,8 @@ _SAFETY_RULES = """Interpretation and safety:
 - Label built-in simulator data as synthetic, not real industrial validation. Do not infer the data source when provenance is unknown.
 - Never invent sensor readings, regime windows, graph edges, or effect estimates, and do not expose raw telemetry values.
 - Do not recommend changing real industrial equipment based solely on this analysis.
-- `memory_context` and causal-memory tools are advisory history. Never use them to override the current analysis, and report their regime warnings and contradictions instead of picking the newest finding."""
+- `memory_context` and causal-memory tools are advisory history. Never use them to override the current analysis, and report their regime warnings and contradictions instead of picking the newest finding.
+- `recommend_discovery_config` is a recommendation, not an action. Show the user its status, `sufficiently_supported`, rejected candidates and `assumptions_to_confirm`; never accept it or confirm an assumption on the user's behalf. Its ranking is ordered rules, not a probability."""
 
 
 @contextmanager
@@ -146,8 +147,11 @@ class CausalTwinServer(FastMCP):
             ("create_window", "Register rows [start, end) of a dataset as a new child dataset (an observation window). The label becomes the regime label used by discovery.", self._create_window),
             ("assess_data_quality", "Assess the quality of a registered telemetry dataset without modifying it.", self._assess_data_quality),
             ("assess_regime_shift", "Compare two explicit, non-overlapping telemetry windows for statistical regime shifts.", self._assess_regime_shift),
-            ("recommend_discovery_config", "Rule-based (not adaptive) recommendation of a discovery configuration with rationale, rejected alternatives, assumptions and limitations. Advisory only; it runs nothing.", self._recommend_discovery_config),
-            ("discover_causal_graph", "Discover a PAG/CPDAG from a registered dataset. Defaults: FCI/KCI, 400 rows, no setpoint tiers. enforce_setpoint_tiers requires acknowledge_setpoint_exogeneity=true.", self._discover_causal_graph),
+            ("recommend_discovery_config", "Adaptive, deterministic recommendation of a supported discovery configuration from this dataset's quality, regime checks, rows, columns, confirmed assumptions, applicable evaluation evidence and earlier routing outcomes. Returns every candidate with its eligibility and reasons, the assumptions to confirm, limitations, whether the recommendation is sufficiently supported, and advisory causal-memory context. Stored as a routing decision; it runs nothing. Status is recommended, needs_input or abstained.", self._recommend_discovery_config),
+            ("get_routing_decision", "One stored routing decision with its acceptances and recorded discovery outcomes.", self._get_routing_decision),
+            ("list_routing_decisions", "Routing decision history, newest first, optionally for one dataset.", self._list_routing_decisions),
+            ("accept_routing_decision", "Record that the user explicitly accepted a recommended configuration. Only call when the user asks. A setpoint-tier recommendation also needs acknowledge_setpoint_exogeneity=true, and discovery still needs its own acknowledgement.", self._accept_routing_decision),
+            ("discover_causal_graph", "Discover a PAG/CPDAG from a registered dataset. Defaults: FCI/KCI, 400 rows, no setpoint tiers. enforce_setpoint_tiers requires acknowledge_setpoint_exogeneity=true. Optional routing_decision_id (an accepted decision) records the run's outcome against that decision.", self._discover_causal_graph),
             ("get_discovery_report", "Return a discovery report (graph edges with endpoint marks, assumptions, limitations) and the full configuration used.", self._get_discovery_report),
             ("build_partial_scm", "Build a conservative PartialSCM from a registered dataset and discovery report.", self._build_partial_scm),
             ("identify_intervention", "Evaluate PAG-GAC identification for a treatment and outcome using registered artifacts.", self._identify_intervention),
@@ -243,10 +247,23 @@ class CausalTwinServer(FastMCP):
                 correlation_change_threshold=correlation_change_threshold)
 
     # ------------------------------------------------------------------ discovery
-    def _recommend_discovery_config(self, dataset_id: StrictStr,
-                                    setpoints_exogenous_confirmed: StrictBool = False) -> dict[str, Any]:
+    def _recommend_discovery_config(self, dataset_id: StrictStr, setpoints_exogenous_confirmed: StrictBool = False,
+                                    treatment: StrictStr | None = None, outcome: StrictStr | None = None) -> dict[str, Any]:
         with _tool_errors():
-            return self.service.route(dataset_id, setpoints_exogenous_confirmed)
+            return self.service.route(dataset_id, setpoints_exogenous_confirmed, treatment, outcome)
+
+    def _get_routing_decision(self, decision_id: StrictStr) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.get_routing_decision(decision_id)
+
+    def _list_routing_decisions(self, dataset_id: StrictStr | None = None, limit: StrictInt = 50) -> dict[str, Any]:
+        with _tool_errors():
+            return {"decisions": self.service.list_routing_decisions(dataset_id, limit)}
+
+    def _accept_routing_decision(self, decision_id: StrictStr,
+                                 acknowledge_setpoint_exogeneity: StrictBool = False) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.accept_routing_decision(decision_id, acknowledge_setpoint_exogeneity)
 
     def _discover_causal_graph(
         self, dataset_id: StrictStr, algorithm: Literal["fci", "pc"] | None = None,
@@ -255,14 +272,14 @@ class CausalTwinServer(FastMCP):
         enforce_setpoint_tiers: StrictBool | None = None, min_failure_events: StrictInt | None = None,
         subsampling_strategy: Literal["uniform_random"] | None = None,
         min_detectable_effect: StrictFloat | None = None, effective_sample_size: StrictBool | None = None,
-        acknowledge_setpoint_exogeneity: StrictBool = False,
+        acknowledge_setpoint_exogeneity: StrictBool = False, routing_decision_id: StrictStr | None = None,
     ) -> dict[str, Any]:
         config = {"algorithm": algorithm, "ci_test": ci_test, "alpha": alpha, "max_samples": max_samples,
                   "seed": seed, "enforce_setpoint_tiers": enforce_setpoint_tiers,
                   "min_failure_events": min_failure_events, "subsampling_strategy": subsampling_strategy,
                   "min_detectable_effect": min_detectable_effect, "effective_sample_size": effective_sample_size}
         with _route_discovery_stdout_to_stderr(), _tool_errors():
-            return self.service.discover(dataset_id, config, acknowledge_setpoint_exogeneity)
+            return self.service.discover(dataset_id, config, acknowledge_setpoint_exogeneity, routing_decision_id)
 
     # Kept for in-process callers of the Phase 3 helper name.
     def _run_discovery(self, dataset_id: str, config: Any, regime_label: str | None = None) -> dict[str, Any]:

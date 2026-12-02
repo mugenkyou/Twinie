@@ -75,19 +75,59 @@ class RegimeRequest(_Strict):
 class RoutingRequest(_Strict):
     dataset_id: HandleStr
     setpoints_exogenous_confirmed: StrictBool = False
+    # optional question: focuses the memory context and adds known estimate caveats
+    treatment: Optional[HandleStr] = None
+    outcome: Optional[HandleStr] = None
+
+
+class RoutingCandidate(BaseModel):
+    key: str
+    label: str
+    config: dict[str, Any]
+    eligible: bool
+    reasons: list[str]
+    assumptions: list[str]
+    evidence: Optional[dict[str, Any]]
+    evidence_applies: bool
+    rank: Optional[int]
+    rank_key: Optional[list[int]]  # ordered rule keys, not a probability
 
 
 class RouteDecision(BaseModel):
-    selected: Optional[dict[str, Any]]
-    rationale: list[str]
-    rejected: list[dict[str, str]]
-    assumptions: list[str]
-    limitations: list[str]
-    estimation_pathway: Optional[str]
+    decision_id: str
+    created_at: str
+    dataset_id: str
     router: str
     adaptive: bool
+    status: Literal["recommended", "needs_input", "abstained"]
+    selected: Optional[dict[str, Any]]
+    selected_candidate: Optional[str]
+    sufficiently_supported: bool
+    support_reasons: list[str]
+    rationale: list[str]
+    candidates: list[RoutingCandidate]
+    rejected: list[dict[str, str]]
+    assumptions: list[str]
+    assumptions_to_confirm: list[str]
+    missing_inputs: list[str]
+    limitations: list[str]
+    warnings: list[str]
+    estimation_pathway: Optional[str]
     evidence: str
+    score_note: str
+    fixed_router_selected: Optional[dict[str, Any]]
     inputs: dict[str, Any]
+    memory: dict[str, Any]
+    acceptances: list[dict[str, Any]]
+    outcomes: list[dict[str, Any]]
+    accepted: bool
+    record_version: Optional[int] = None
+    integrity_sha256: Optional[str] = None
+    integrity: Optional[str] = None
+
+
+class AcceptRouteRequest(_Strict):
+    acknowledge_setpoint_exogeneity: StrictBool = False
 
 
 # ------------------------------------------------------------------ discovery
@@ -103,6 +143,8 @@ class DiscoveryRequest(_Strict):
     enforce_setpoint_tiers: StrictBool = False
     # Must be true whenever enforce_setpoint_tiers is: the assumption is never enabled silently.
     acknowledge_setpoint_exogeneity: StrictBool = False
+    # An accepted routing decision to record this run's outcome against. It never changes the configuration.
+    routing_decision_id: Optional[HandleStr] = None
 
     @model_validator(mode="after")
     def _explicit_exogeneity(self) -> "DiscoveryRequest":

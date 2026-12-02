@@ -110,13 +110,28 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
     @app.post("/api/routing/discovery", response_model=S.RouteDecision)
     def route(req: S.RoutingRequest):
         with _service_errors():
-            return service.route(req.dataset_id, req.setpoints_exogenous_confirmed)
+            return service.route(req.dataset_id, req.setpoints_exogenous_confirmed, req.treatment, req.outcome)
+
+    @app.get("/api/routing/decisions", response_model=list[S.RouteDecision])
+    def list_routing_decisions(dataset_id: Optional[str] = None, limit: int = 50):
+        with _service_errors():
+            return service.list_routing_decisions(dataset_id, limit)
+
+    @app.get("/api/routing/decisions/{decision_id}", response_model=S.RouteDecision)
+    def get_routing_decision(decision_id: str):
+        with _service_errors():
+            return service.get_routing_decision(decision_id)
+
+    @app.post("/api/routing/decisions/{decision_id}/accept", response_model=S.RouteDecision)
+    def accept_routing_decision(decision_id: str, req: S.AcceptRouteRequest):
+        with _service_errors():
+            return service.accept_routing_decision(decision_id, req.acknowledge_setpoint_exogeneity)
 
     @app.post("/api/discovery", response_model=S.DiscoveryResult)
     def discover(req: S.DiscoveryRequest):
-        config = req.model_dump(exclude={"dataset_id", "acknowledge_setpoint_exogeneity"})
+        config = req.model_dump(exclude={"dataset_id", "acknowledge_setpoint_exogeneity", "routing_decision_id"})
         with _service_errors():
-            return service.discover(req.dataset_id, config, req.acknowledge_setpoint_exogeneity)
+            return service.discover(req.dataset_id, config, req.acknowledge_setpoint_exogeneity, req.routing_decision_id)
 
     @app.get("/api/reports", response_model=list[S.DiscoveryResult])
     def list_reports():

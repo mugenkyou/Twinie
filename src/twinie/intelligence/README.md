@@ -1,25 +1,26 @@
 # intelligence/
 
-Goal: pick the analysis pathway (discovery settings, sample budget, estimator, whether to analyse at all) from data quality and regime evidence, and record every choice.
+Goal: pick the analysis pathway (discovery settings, sample budget, whether to analyse at all) from data quality, regime and evaluation evidence, and record every choice.
 
 ## Implemented
 
-`routing.py`, **rule-based, not adaptive** (Phase 3):
-- `route_discovery(...)` returns a `RouteDecision`: the selected `DiscoveryConfig` (or none), the rationale, the rejected alternatives with reasons, and the assumptions and limitations. The rules come from the Phase 2 evidence on one simulated structure.
-- `known_estimate_caveats(...)` returns evaluation-derived limits the estimator cannot see itself, such as interval under-coverage for `machine_load_setpoint`.
-- Exposed through `POST /api/routing/discovery` and the dashboard's Discovery page.
-- Advisory only. It never runs analyses, never overrides identification or abstention, and never assumes setpoint exogeneity unless the caller confirms it. It reads only observable evidence and does not import the simulator oracle or the evaluation harnesses.
+- `adaptive.py`, **adaptive and deterministic** (Phase 5), used by `TwinieService.route`:
+  - `decide(RoutingInputs, memory)` gates on data quality, regime fit and the engine's minimum rows and failure events. It then checks the eligibility of every supported configuration, giving a reason for each rejection, and ranks the eligible ones with ordered rules.
+  - The decision states whether it is sufficiently supported, which assumptions only the user can confirm, and which inputs are missing.
+  - `regime_fit(...)` checks a dataset against recorded regime checks: single regime, spans a detected change, or unknown.
+  - Causal memory is attached as context and never changes the decision.
+  - See `docs/architecture/PHASE5_ADAPTIVE_INTELLIGENCE.md`.
+- `routing.py`, the **fixed Phase 3 rules**:
+  - `route_discovery(...)` is kept as the evaluation baseline and is reported in each decision as `fixed_router_selected`.
+  - `known_estimate_caveats(...)` returns evaluation-derived limits that the estimator cannot see itself.
+- Decisions, acceptances and discovery outcomes are stored write-once under `<data>/routing/` and exposed through the REST API, the MCP tools and the dashboard's Discovery page.
+
+Advisory only. Nothing here runs an analysis, overrides identification or abstention, or enables setpoint exogeneity. The router reads only observable evidence; it does not import the simulator oracle or the evaluation harnesses.
 
 ## Planned, not implemented
 
-| Planned module | Purpose | NeuroRoute pattern it adapts |
-|---|---|---|
-| `adaptive_router/` | Score candidate configurations from accumulated evidence instead of fixed rules | `routing/router.py` (`Router.rank`/`route`, per-component scores) |
-| `confidence/` | Turn quality, regime, PAG-uncertainty and support diagnostics into one evidence level | `verification/verifier.py` |
-| `regime_detection/` | Find regime boundaries automatically; today the caller supplies windows | none |
-| `analysis_policies/` | Named policies (conservative, exploratory) as weights and hard limits | `routing/router.py` `POLICY_WEIGHTS`; `routing/strategies.py` `RuleStrategy` |
-| `fallback/` | When a pathway abstains, try the next supported one within explicit limits | `escalation/policy.py` `EscalationState` |
-
-Rules carried over: every route is explained, limits are checked before each attempt, and stop reasons are explicit. The deterministic engine keeps the last word.
-
-See `docs/architecture/MIGRATION_REPORT.md` §5.
+| Planned module | Purpose |
+|---|---|
+| `confidence/` | Combine quality, regime, PAG uncertainty and support diagnostics into one evidence level |
+| `regime_detection/` | Find regime boundaries automatically; today the caller supplies windows |
+| `fallback/` | When a pathway abstains, try the next supported one within explicit limits |

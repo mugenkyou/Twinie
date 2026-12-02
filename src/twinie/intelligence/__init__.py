@@ -1,1 +1,1 @@
-"""Analysis routing (rule-based; see routing.py and README.md)."""
+"""Analysis routing: adaptive.py (used by the service) over the fixed rules in routing.py. See README.md."""

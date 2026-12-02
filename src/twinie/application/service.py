@@ -31,7 +31,8 @@ from twinie.application.investigations import InvestigationStore
 from twinie.application.session import SessionRegistry
 from twinie.engine.causal_model.builder import canonical_edges, compute_dataset_fingerprint
 from twinie.engine.discovery.config import DiscoveryConfig
-from twinie.intelligence.routing import known_estimate_caveats, route_discovery
+from twinie.intelligence.adaptive import RoutingInputs, decide, regime_fit
+from twinie.intelligence.routing import known_estimate_caveats
 from twinie.memory import CausalMemory, MemoryContext, RegimeMetadata, extract_evidence
 
 log = logging.getLogger("twinie.service")
@@ -63,6 +64,11 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def _now_us() -> str:
+    """Routing records are ordered by time; second resolution would tie decisions made in the same second."""
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
+
+
 def _json_rows(df: pd.DataFrame) -> list[dict[str, Any]]:
     return df.astype(object).where(df.notna(), None).to_dict(orient="records")
 
@@ -79,6 +85,9 @@ class TwinieService:
         self.registry = SessionRegistry()
         self.investigations = InvestigationStore(Path(data_dir or default_data_dir()) / "investigations")
         self.memory = CausalMemory(Path(data_dir or default_data_dir()) / "memory")
+        routing_dir = Path(data_dir or default_data_dir()) / "routing"
+        self.routing_decisions = InvestigationStore(routing_dir / "decisions", "rd", "decision_id")
+        self.routing_events = InvestigationStore(routing_dir / "events", "re", "event_id")  # acceptances, outcomes
         self._lock = threading.Lock()
         self._datasets: dict[str, dict[str, Any]] = {}
         self._quality: dict[str, dict[str, Any]] = {}
@@ -291,15 +300,110 @@ class TwinieService:
         return self._stored(self._regime, dataset_id, "regime assessment for dataset_id")
 
     # ------------------------------------------------------------------ routing and discovery
-    def route(self, dataset_id: str, setpoints_exogenous_confirmed: bool = False) -> dict[str, Any]:
+    def route(self, dataset_id: str, setpoints_exogenous_confirmed: bool = False,
+              treatment: str | None = None, outcome: str | None = None) -> dict[str, Any]:
+        """Adaptive routing decision (twinie.intelligence.adaptive), stored write-once. Runs nothing."""
         meta = self.get_dataset(dataset_id)
-        return route_discovery(columns=meta["columns"], n_rows=meta["row_count"],
-                               data_quality_status=(self._quality.get(dataset_id) or {}).get("status"),
-                               setpoints_exogenous_confirmed=setpoints_exogenous_confirmed).to_dict()
+        for v in (treatment, outcome):
+            if v is not None and v not in meta["columns"]:
+                raise ServiceError(f"Variable {v!r} is not a column of dataset {dataset_id!r}.")
+        data = self._data(dataset_id)
+        parent = meta["parent_dataset_id"]
+        quality = self._quality.get(dataset_id) or {}
+        failure = None
+        if "failure" in data.columns:
+            f = data["failure"].dropna()
+            failure = (int((f == 1).sum()), int((f == 0).sum()))
+        inputs = RoutingInputs(
+            columns=meta["columns"], n_rows=meta["row_count"], complete_rows=int(len(data.dropna())),
+            failure_counts=failure, synthetic=bool(meta["synthetic"]), data_quality_status=quality.get("status"),
+            data_quality_issues=[i.get("message", str(i)) for i in quality.get("issues", [])][:5],
+            regime=regime_fit(meta, self._regime.get(dataset_id), self._regime.get(parent) if parent else None),
+            setpoints_exogenous_confirmed=bool(setpoints_exogenous_confirmed), treatment=treatment, outcome=outcome,
+            dataset_fingerprint=meta["dataset_fingerprint"],
+            previous_outcomes=[e for e in self.routing_events.list()
+                               if e.get("kind") == "outcome" and e.get("integrity") != "mismatch"
+                               and e.get("dataset_fingerprint") == meta["dataset_fingerprint"]])
+        decision = decide(inputs, self._routing_memory(dataset_id, meta["columns"], treatment, outcome))
+        record = self.routing_decisions.add({"decision_id": f"rd_{uuid.uuid4().hex[:12]}", "created_at": _now_us(),
+                                             "dataset_id": dataset_id, **decision})
+        return self._decision_view(record)
+
+    def _routing_memory(self, dataset_id: str, columns: list[str], treatment: str | None,
+                        outcome: str | None) -> dict[str, Any]:
+        """Relevant memory as context for a routing decision. Read-only; a failure becomes a note."""
+        try:
+            self._sync_memory()
+            current = self._current_regime(dataset_id)
+            views = (self.memory.search(treatment, outcome, None, current, None, 10) if treatment or outcome
+                     else self.memory.search(None, None, columns, current, None, 10))
+            ids = {v.claim_id for v in views}
+            return {"note": "Advisory context. Earlier findings are not evidence that a configuration is reliable "
+                            "and never change the recommendation.",
+                    "claims": [{"claim_id": v.claim_id, "treatment": v.treatment, "outcome": v.outcome,
+                                "status": v.status, "evidence": len(v.evidence),
+                                "configurations_used": sorted({f"{e.algorithm}/{e.ci_test}"
+                                                               + (" + tiers" if e.setpoint_exogeneity_assumed else "")
+                                                               for e in v.evidence}),
+                                "different_regime_evidence": sum(r.verdict == "different"
+                                                                 for r in v.regime_vs_current.values()),
+                                "caveats": sorted({c for e in v.evidence for c in e.known_caveats})}
+                               for v in views],
+                    "contradictions": [c.model_dump(mode="json") for c in self.memory.contradictions()
+                                       if c.claim_id in ids],
+                    "error": None}
+        except Exception as exc:  # noqa: BLE001 - memory must never break routing
+            log.exception("Causal memory context for routing failed")
+            return {"claims": [], "contradictions": [], "error": f"{type(exc).__name__}: {exc}"}
+
+    def _decision_view(self, record: dict[str, Any]) -> dict[str, Any]:
+        events = sorted((e for e in self.routing_events.list() if e.get("decision_id") == record["decision_id"]),
+                        key=lambda e: e["created_at"])
+        return {**record, "acceptances": [e for e in events if e["kind"] == "accepted"],
+                "outcomes": [e for e in events if e["kind"] == "outcome"],
+                "accepted": any(e["kind"] == "accepted" for e in events)}
+
+    def get_routing_decision(self, decision_id: str) -> dict[str, Any]:
+        record = self.routing_decisions.get(decision_id)
+        if record is None:
+            raise ServiceError(f"Unknown decision_id {decision_id!r}.", "not_found")
+        return self._decision_view(record)
+
+    def list_routing_decisions(self, dataset_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+        if not 1 <= limit <= 200:
+            raise ServiceError("limit must be between 1 and 200.")
+        records = [r for r in self.routing_decisions.list() if dataset_id is None or r["dataset_id"] == dataset_id]
+        return [self._decision_view(r) for r in records[:limit]]
+
+    def accept_routing_decision(self, decision_id: str, acknowledge_setpoint_exogeneity: bool = False) -> dict[str, Any]:
+        """A person accepts a recommendation. Appended; discovery still needs its own explicit acknowledgement."""
+        view = self.get_routing_decision(decision_id)
+        if view.get("integrity") == "mismatch":
+            raise ServiceError("This routing decision failed its integrity check and cannot be accepted.")
+        if view["status"] != "recommended" or not view["selected"]:
+            raise ServiceError(f"Decision {decision_id} has no recommendation to accept (status {view['status']}).")
+        if view["selected"]["enforce_setpoint_tiers"] and not acknowledge_setpoint_exogeneity:
+            raise ServiceError("The recommended configuration " + EXOGENEITY_ACK_MESSAGE)
+        self.routing_events.add({"event_id": f"re_{uuid.uuid4().hex[:12]}", "created_at": _now_us(), "kind": "accepted",
+                                 "decision_id": decision_id, "config": view["selected"],
+                                 "acknowledged_setpoint_exogeneity": bool(acknowledge_setpoint_exogeneity),
+                                 "sufficiently_supported": view["sufficiently_supported"]})
+        return self.get_routing_decision(decision_id)
 
     def discover(self, dataset_id: str, config: dict[str, Any] | None = None,
-                 acknowledge_setpoint_exogeneity: bool = False) -> dict[str, Any]:
-        """Run discovery. `config` holds DiscoveryConfig overrides; omitted keys keep the engine defaults."""
+                 acknowledge_setpoint_exogeneity: bool = False, routing_decision_id: str | None = None) -> dict[str, Any]:
+        """Run discovery. `config` holds DiscoveryConfig overrides; omitted keys keep the engine defaults.
+
+        With routing_decision_id (an accepted decision for this dataset) the run's outcome is recorded against it.
+        The decision never changes the configuration that runs.
+        """
+        decision = None
+        if routing_decision_id is not None:
+            decision = self.get_routing_decision(routing_decision_id)
+            if decision["dataset_id"] != dataset_id:
+                raise ServiceError(f"Routing decision {routing_decision_id} was made for another dataset.")
+            if not decision["accepted"]:
+                raise ServiceError(f"Routing decision {routing_decision_id} has not been accepted.")
         try:
             cfg = DiscoveryConfig(**{k: v for k, v in (config or {}).items() if v is not None})
         except (TypeError, ValueError) as exc:
@@ -313,6 +417,7 @@ class TwinieService:
         key = json.dumps([dataset_id, asdict(cfg), regime_label], sort_keys=True, default=str)
         cached = self._report_cache.get(key)
         if cached is not None:
+            self._record_route_outcome(decision, self._reports[cached])
             return self._reports[cached]
         from twinie.engine.discovery.engine import CausalDiscoveryEngine
 
@@ -327,7 +432,22 @@ class TwinieService:
         with self._lock:
             self._reports[report_id] = result
             self._report_cache[key] = report_id
+        self._record_route_outcome(decision, result)
         return result
+
+    def _record_route_outcome(self, decision: dict[str, Any] | None, result: dict[str, Any]) -> None:
+        if decision is None:
+            return
+        try:  # the discovery already ran; failing to log its outcome must not fail it
+            self.routing_events.add({
+                "event_id": f"re_{uuid.uuid4().hex[:12]}", "created_at": _now_us(), "kind": "outcome",
+                "decision_id": decision["decision_id"], "report_id": result["report_id"],
+                "dataset_fingerprint": (self._datasets.get(result["dataset_id"]) or {}).get("dataset_fingerprint"),
+                "config": result["config"], "followed": result["config"] == decision["selected"],
+                "discovery_status": result["report"]["status"], "reason": result["report"].get("reason"),
+                "edges": len(result["report"]["edges"])})
+        except Exception:  # noqa: BLE001
+            log.exception("Could not record the routing outcome for %s", decision["decision_id"])
 
     def list_reports(self) -> list[dict[str, Any]]:
         return list(self._reports.values())

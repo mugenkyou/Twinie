@@ -1,7 +1,8 @@
 """Rule-based analysis routing: choose a supported discovery configuration and explain the choice.
 
 Adapts NeuroRoute's routing pattern (neuroroute/routing/router.py: Router.rank / RouteDecision with a
-rationale and an `excluded` list carrying a reason per rejected candidate). It is NOT adaptive:
+rationale and an `excluded` list carrying a reason per rejected candidate). Since Phase 5 the service uses
+adaptive.decide instead; this fixed router stays as the evaluation baseline. It is NOT adaptive:
 there is no learning, scoring from history or feedback. Every rule below cites the Phase 2 evidence
 it rests on (docs/experiments/2026-12-02_phase2_discovery_reliability.md), which covers one simulated
 causal structure only. The router is advisory: it never runs discovery, never overrides
