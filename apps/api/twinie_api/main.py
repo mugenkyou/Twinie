@@ -22,6 +22,7 @@ from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 
 from twinie import __version__ as TWINIE_VERSION
 from twinie.application.service import ServiceError, TwinieService
+from twinie.memory.models import ClaimView, Contradiction, Evidence
 
 from . import schemas as S
 
@@ -161,6 +162,34 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
     def get_investigation(investigation_id: str):
         with _service_errors():
             return service.get_investigation(investigation_id)
+
+    # ------------------------------------------------------------------ causal memory (advisory, Phase 4)
+    @app.get("/api/memory/claims", response_model=S.MemorySearchResult)
+    def search_memory(treatment: Optional[str] = None, outcome: Optional[str] = None,
+                      variables: Optional[str] = Query(None, description="Comma-separated variable names"),
+                      status: Optional[str] = None, dataset_id: Optional[str] = None,
+                      limit: int = Query(50, ge=1, le=200)):
+        names = [v.strip() for v in variables.split(",") if v.strip()] if variables else None
+        with _service_errors():
+            return service.memory_search(treatment, outcome, names, status, dataset_id, limit)
+
+    @app.get("/api/memory/claims/{claim_id}", response_model=ClaimView)
+    def get_claim(claim_id: str, dataset_id: Optional[str] = None):
+        with _service_errors():
+            return service.memory_claim(claim_id, dataset_id)
+
+    @app.post("/api/memory/claims/{claim_id}/reviews", response_model=ClaimView)
+    def review_claim(claim_id: str, req: S.ClaimReviewRequest):
+        with _service_errors():
+            return service.review_claim(claim_id, req.status, req.reason)
+
+    @app.get("/api/memory/evidence", response_model=list[Evidence])
+    def list_evidence(claim_id: Optional[str] = None):
+        return service.memory_evidence(claim_id)
+
+    @app.get("/api/memory/contradictions", response_model=list[Contradiction])
+    def list_contradictions():
+        return service.memory_contradictions()
 
     return app
 

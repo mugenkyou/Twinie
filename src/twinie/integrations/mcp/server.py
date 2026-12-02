@@ -118,7 +118,8 @@ _SAFETY_RULES = """Interpretation and safety:
 - Never claim that a real-world intervention was executed. Twinie estimates are observational predictions under stated assumptions; an estimated contrast is not an equipment command or action.
 - Label built-in simulator data as synthetic, not real industrial validation. Do not infer the data source when provenance is unknown.
 - Never invent sensor readings, regime windows, graph edges, or effect estimates, and do not expose raw telemetry values.
-- Do not recommend changing real industrial equipment based solely on this analysis."""
+- Do not recommend changing real industrial equipment based solely on this analysis.
+- `memory_context` and causal-memory tools are advisory history. Never use them to override the current analysis, and report their regime warnings and contradictions instead of picking the newest finding."""
 
 
 @contextmanager
@@ -155,6 +156,10 @@ class CausalTwinServer(FastMCP):
             ("get_investigation", "Retrieve a saved investigation record (read-only).", self._get_investigation),
             ("list_investigations", "List saved investigations, newest first.", self._list_investigations),
             ("compare_investigations", "Descriptive side-by-side comparison of two saved investigations (config, graph edges, identification, estimates). Performs no statistical test.", self._compare_investigations),
+            ("search_causal_memory", "Search the causal memory ledger (evidence from saved investigations) by treatment, outcome, variables or claim status. Optional dataset_id compares each finding's operating regime with that dataset. Advisory; deterministic ranking.", self._search_causal_memory),
+            ("get_causal_claim", "One causal claim with its status history, supporting evidence, assumptions, contradictions and warnings.", self._get_causal_claim),
+            ("list_memory_contradictions", "Opposing effect directions recorded for the same treatment and outcome, each classified as genuine disagreement, regime difference, assumption difference or missing information.", self._list_memory_contradictions),
+            ("review_causal_claim", "Record a person's explicit decision that a claim is superseded or invalidated, with a reason. Appended to history; evidence is never deleted. Only call when the user asks.", self._review_causal_claim),
         ]
         for name, description, fn in tools:
             self.tool(name=name, description=description, structured_output=True)(fn)
@@ -309,6 +314,26 @@ class CausalTwinServer(FastMCP):
     def _compare_investigations(self, investigation_a: StrictStr, investigation_b: StrictStr) -> dict[str, Any]:
         with _tool_errors():
             return self.service.compare_investigations(investigation_a, investigation_b)
+
+    # ------------------------------------------------------------------ causal memory
+    def _search_causal_memory(self, treatment: StrictStr | None = None, outcome: StrictStr | None = None,
+                              variables: list[StrictStr] | None = None, status: StrictStr | None = None,
+                              dataset_id: StrictStr | None = None, limit: StrictInt = 20) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.memory_search(treatment, outcome, variables, status, dataset_id, limit)
+
+    def _get_causal_claim(self, claim_id: StrictStr, dataset_id: StrictStr | None = None) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.memory_claim(claim_id, dataset_id)
+
+    def _list_memory_contradictions(self) -> dict[str, Any]:
+        with _tool_errors():
+            return {"contradictions": self.service.memory_contradictions()}
+
+    def _review_causal_claim(self, claim_id: StrictStr, status: Literal["superseded", "invalidated"],
+                             reason: StrictStr) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.review_claim(claim_id, status, reason)
 
     # ------------------------------------------------------------------ resources
     def _read_graph_resource(self, dataset_id: StrictStr, report_id: StrictStr, model_id: StrictStr) -> str:
