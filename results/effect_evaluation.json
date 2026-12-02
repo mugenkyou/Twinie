@@ -1,0 +1,298 @@
+{
+  "evaluation_metadata": {
+    "generated_at_utc": "2026-12-01T14:52:46.570104+00:00",
+    "obs_seed": 42,
+    "oracle_base_seed": 10042,
+    "oracle_repeats": 10,
+    "discovery_algorithm": "fci",
+    "ci_test": "kci",
+    "regimes_evaluated": [
+      "pre_shift",
+      "post_shift"
+    ]
+  },
+  "regime_summaries": {
+    "pre_shift": {
+      "n_rows": 5000,
+      "data_quality_status": "PASS",
+      "within_window_regime_status": "CHANGE_DETECTED",
+      "within_window_distribution_changes_count": 2,
+      "within_window_relationship_changes_count": 0,
+      "discovery_status": "SUCCESS",
+      "scm_status": "ANCESTRAL_ONLY",
+      "n_discovered_edges": 5
+    },
+    "post_shift": {
+      "n_rows": 5000,
+      "data_quality_status": "PASS",
+      "within_window_regime_status": "CHANGE_DETECTED",
+      "within_window_distribution_changes_count": 2,
+      "within_window_relationship_changes_count": 0,
+      "discovery_status": "SUCCESS",
+      "scm_status": "ANCESTRAL_ONLY",
+      "n_discovered_edges": 4
+    }
+  },
+  "summary_counts": {
+    "total_evaluations": 8,
+    "estimated": 1,
+    "identification_abstentions": 1,
+    "estimator_abstentions": 6
+  },
+  "evaluations": [
+    {
+      "regime_label": "pre_shift",
+      "treatment": "machine_load_setpoint",
+      "target_value": 0.25,
+      "outcome": "temperature",
+      "pipeline_outcome": "IDENTIFICATION_ABSTENTION",
+      "identification_status": "UNSUPPORTED",
+      "identification_rigour": "UNSUPPORTED",
+      "estimation_status": "UNSUPPORTED",
+      "abstention_reason": [
+        "Non-amenable causal path machine_load_setpoint -> machine_load -> pressure -> temperature: first edge (machine_load_setpoint, machine_load) is not definite directed."
+      ],
+      "adjustment_set": null,
+      "discovery_algorithm": "fci",
+      "ci_test": "kci",
+      "sample_count": 5000,
+      "failure_event_count": 643,
+      "estimated_effect": null,
+      "oracle_effect": -22.403154087614844,
+      "oracle_repeat_std": 8.204640795236539e-15,
+      "absolute_estimation_error": null,
+      "ci_lower": null,
+      "ci_upper": null,
+      "ci_contains_oracle": null,
+      "bootstrap_method": "none",
+      "bootstrap_success_rate": null,
+      "estimand_alignment": "ALIGNED_DO_CONTRAST",
+      "estimand_note": "Both the estimator (with baseline_value=None) and the paired simulator oracle evaluate E[Y | do(X=target_value)] - E[Y | do(X=mean_observed_X)] within the single-regime simulator configuration."
+    },
+    {
+      "regime_label": "pre_shift",
+      "treatment": "machine_load_setpoint",
+      "target_value": 0.25,
+      "outcome": "failure",
+      "pipeline_outcome": "ESTIMATOR_ABSTENTION",
+      "identification_status": "IDENTIFIED",
+      "identification_rigour": "FORMAL",
+      "estimation_status": "UNSUPPORTED",
+      "abstention_reason": [
+        "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.915, baseline=0.649)."
+      ],
+      "adjustment_set": [
+        "machine_load",
+        "pressure",
+        "temperature",
+        "vibration"
+      ],
+      "discovery_algorithm": "fci",
+      "ci_test": "kci",
+      "sample_count": 5000,
+      "failure_event_count": 643,
+      "estimated_effect": null,
+      "oracle_effect": -0.047060000000000005,
+      "oracle_repeat_std": 0.003337397522355138,
+      "absolute_estimation_error": null,
+      "ci_lower": null,
+      "ci_upper": null,
+      "ci_contains_oracle": null,
+      "bootstrap_method": "none",
+      "bootstrap_success_rate": null,
+      "estimand_alignment": "ALIGNED_DO_CONTRAST",
+      "estimand_note": "Both the estimator (with baseline_value=None) and the paired simulator oracle evaluate E[Y | do(X=target_value)] - E[Y | do(X=mean_observed_X)] within the single-regime simulator configuration."
+    },
+    {
+      "regime_label": "pre_shift",
+      "treatment": "coolant_setpoint",
+      "target_value": 38.0,
+      "outcome": "temperature",
+      "pipeline_outcome": "ESTIMATOR_ABSTENTION",
+      "identification_status": "IDENTIFIED",
+      "identification_rigour": "FORMAL",
+      "estimation_status": "UNSUPPORTED",
+      "abstention_reason": [
+        "Target (38.0) or baseline (22.024513514884507) is outside observed treatment range [10.052945578506083, 34.99845134672525]."
+      ],
+      "adjustment_set": [
+        "coolant_flow",
+        "machine_load",
+        "machine_load_setpoint",
+        "pressure",
+        "vibration"
+      ],
+      "discovery_algorithm": "fci",
+      "ci_test": "kci",
+      "sample_count": 5000,
+      "failure_event_count": 643,
+      "estimated_effect": null,
+      "oracle_effect": -13.573782286976046,
+      "oracle_repeat_std": 0.001120066602585149,
+      "absolute_estimation_error": null,
+      "ci_lower": null,
+      "ci_upper": null,
+      "ci_contains_oracle": null,
+      "bootstrap_method": "none",
+      "bootstrap_success_rate": null,
+      "estimand_alignment": "ALIGNED_DO_CONTRAST",
+      "estimand_note": "Both the estimator (with baseline_value=None) and the paired simulator oracle evaluate E[Y | do(X=target_value)] - E[Y | do(X=mean_observed_X)] within the single-regime simulator configuration."
+    },
+    {
+      "regime_label": "pre_shift",
+      "treatment": "coolant_setpoint",
+      "target_value": 38.0,
+      "outcome": "failure",
+      "pipeline_outcome": "ESTIMATOR_ABSTENTION",
+      "identification_status": "IDENTIFIED",
+      "identification_rigour": "FORMAL",
+      "estimation_status": "UNSUPPORTED",
+      "abstention_reason": [
+        "Target (38.0) or baseline (22.024513514884507) is outside observed treatment range [10.052945578506083, 34.99845134672525]."
+      ],
+      "adjustment_set": [
+        "coolant_flow"
+      ],
+      "discovery_algorithm": "fci",
+      "ci_test": "kci",
+      "sample_count": 5000,
+      "failure_event_count": 643,
+      "estimated_effect": null,
+      "oracle_effect": 0.0,
+      "oracle_repeat_std": 0.0,
+      "absolute_estimation_error": null,
+      "ci_lower": null,
+      "ci_upper": null,
+      "ci_contains_oracle": null,
+      "bootstrap_method": "none",
+      "bootstrap_success_rate": null,
+      "estimand_alignment": "ALIGNED_DO_CONTRAST",
+      "estimand_note": "Both the estimator (with baseline_value=None) and the paired simulator oracle evaluate E[Y | do(X=target_value)] - E[Y | do(X=mean_observed_X)] within the single-regime simulator configuration."
+    },
+    {
+      "regime_label": "post_shift",
+      "treatment": "machine_load_setpoint",
+      "target_value": 0.25,
+      "outcome": "temperature",
+      "pipeline_outcome": "ESTIMATOR_ABSTENTION",
+      "identification_status": "IDENTIFIED",
+      "identification_rigour": "FORMAL",
+      "estimation_status": "UNSUPPORTED",
+      "abstention_reason": [
+        "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.913, baseline=0.656)."
+      ],
+      "adjustment_set": [
+        "machine_load",
+        "pressure",
+        "vibration"
+      ],
+      "discovery_algorithm": "fci",
+      "ci_test": "kci",
+      "sample_count": 5000,
+      "failure_event_count": 693,
+      "estimated_effect": null,
+      "oracle_effect": -22.66341863298632,
+      "oracle_repeat_std": 4.6338342555307636e-05,
+      "absolute_estimation_error": null,
+      "ci_lower": null,
+      "ci_upper": null,
+      "ci_contains_oracle": null,
+      "bootstrap_method": "none",
+      "bootstrap_success_rate": null,
+      "estimand_alignment": "ALIGNED_DO_CONTRAST",
+      "estimand_note": "Both the estimator (with baseline_value=None) and the paired simulator oracle evaluate E[Y | do(X=target_value)] - E[Y | do(X=mean_observed_X)] within the single-regime simulator configuration."
+    },
+    {
+      "regime_label": "post_shift",
+      "treatment": "machine_load_setpoint",
+      "target_value": 0.25,
+      "outcome": "failure",
+      "pipeline_outcome": "ESTIMATED",
+      "identification_status": "IDENTIFIED",
+      "identification_rigour": "FORMAL",
+      "estimation_status": "ESTIMATED",
+      "abstention_reason": [],
+      "adjustment_set": [],
+      "discovery_algorithm": "fci",
+      "ci_test": "kci",
+      "sample_count": 5000,
+      "failure_event_count": 693,
+      "estimated_effect": -0.04897199601722559,
+      "oracle_effect": -0.0489,
+      "oracle_repeat_std": 0.003243112359721409,
+      "absolute_estimation_error": 7.199601722559373e-05,
+      "ci_lower": -0.05625438605004208,
+      "ci_upper": -0.04279150688531803,
+      "ci_contains_oracle": true,
+      "bootstrap_method": "moving_block_bootstrap",
+      "bootstrap_success_rate": 1.0,
+      "estimand_alignment": "ALIGNED_DO_CONTRAST",
+      "estimand_note": "Both the estimator (with baseline_value=None) and the paired simulator oracle evaluate E[Y | do(X=target_value)] - E[Y | do(X=mean_observed_X)] within the single-regime simulator configuration."
+    },
+    {
+      "regime_label": "post_shift",
+      "treatment": "coolant_setpoint",
+      "target_value": 38.0,
+      "outcome": "temperature",
+      "pipeline_outcome": "ESTIMATOR_ABSTENTION",
+      "identification_status": "IDENTIFIED",
+      "identification_rigour": "FORMAL",
+      "estimation_status": "UNSUPPORTED",
+      "abstention_reason": [
+        "Target (38.0) or baseline (23.420495160787763) is outside observed treatment range [10.485344509986053, 34.5544474406195]."
+      ],
+      "adjustment_set": [
+        "coolant_flow",
+        "machine_load",
+        "pressure",
+        "vibration"
+      ],
+      "discovery_algorithm": "fci",
+      "ci_test": "kci",
+      "sample_count": 5000,
+      "failure_event_count": 693,
+      "estimated_effect": null,
+      "oracle_effect": -6.560777177645507,
+      "oracle_repeat_std": 4.509443547973947e-15,
+      "absolute_estimation_error": null,
+      "ci_lower": null,
+      "ci_upper": null,
+      "ci_contains_oracle": null,
+      "bootstrap_method": "none",
+      "bootstrap_success_rate": null,
+      "estimand_alignment": "ALIGNED_DO_CONTRAST",
+      "estimand_note": "Both the estimator (with baseline_value=None) and the paired simulator oracle evaluate E[Y | do(X=target_value)] - E[Y | do(X=mean_observed_X)] within the single-regime simulator configuration."
+    },
+    {
+      "regime_label": "post_shift",
+      "treatment": "coolant_setpoint",
+      "target_value": 38.0,
+      "outcome": "failure",
+      "pipeline_outcome": "ESTIMATOR_ABSTENTION",
+      "identification_status": "IDENTIFIED",
+      "identification_rigour": "FORMAL",
+      "estimation_status": "UNSUPPORTED",
+      "abstention_reason": [
+        "Target (38.0) or baseline (23.420495160787763) is outside observed treatment range [10.485344509986053, 34.5544474406195]."
+      ],
+      "adjustment_set": [
+        "coolant_flow"
+      ],
+      "discovery_algorithm": "fci",
+      "ci_test": "kci",
+      "sample_count": 5000,
+      "failure_event_count": 693,
+      "estimated_effect": null,
+      "oracle_effect": 0.0,
+      "oracle_repeat_std": 0.0,
+      "absolute_estimation_error": null,
+      "ci_lower": null,
+      "ci_upper": null,
+      "ci_contains_oracle": null,
+      "bootstrap_method": "none",
+      "bootstrap_success_rate": null,
+      "estimand_alignment": "ALIGNED_DO_CONTRAST",
+      "estimand_note": "Both the estimator (with baseline_value=None) and the paired simulator oracle evaluate E[Y | do(X=target_value)] - E[Y | do(X=mean_observed_X)] within the single-regime simulator configuration."
+    }
+  ]
+}
