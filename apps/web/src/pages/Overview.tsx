@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import type { DatasetPreview, Health, InvestigationSummary } from "../api/types";
 import { Sparkline, TimeSeries } from "../components/charts";
-import { Button, Callout, Disclosure, Empty, Metric, Panel, StatusBadge } from "../components/ui";
+import { Button, Callout, Disclosure, Empty, Metric, Panel, StatusBadge, fmt } from "../components/ui";
 import { useSession } from "../state";
 
 const TREND = ["temperature", "machine_load", "coolant_flow", "vibration", "pressure"];
@@ -34,6 +34,14 @@ export function Overview({ onOpenInvestigation }: { onOpenInvestigation: (id: st
   const failure = preview?.series["failure"];
   const events = failure ? failure.filter((v) => v === 1).length : null;
 
+  const next: [string, string, "telemetry" | "discovery" | "intervention" | "results"] =
+    !ds ? ["Load telemetry to begin.", "Load telemetry", "telemetry"]
+    : !q ? ["Assess the quality of the active dataset.", "Open Telemetry", "telemetry"]
+    : !r ? ["Compare a reference and a current window to check for a regime change.", "Open Telemetry", "telemetry"]
+    : !s.discovery ? ["Run causal discovery on a single-regime window.", "Open Discovery", "discovery"]
+    : !s.identification ? ["Choose a treatment and outcome and check identification.", "Open Intervention", "intervention"]
+    : !s.estimate ? ["Estimate the identified effect, or review why Twinie abstained.", s.identification.identification.status === "IDENTIFIED" ? "Open Intervention" : "Open Results", s.identification.identification.status === "IDENTIFIED" ? "intervention" : "results"]
+    : ["Review the result and save the investigation.", "Open Results", "results"];
   return (
     <>
       <div className="page-head">
@@ -44,6 +52,7 @@ export function Overview({ onOpenInvestigation }: { onOpenInvestigation: (id: st
         </div>
         <Button primary onClick={() => go("telemetry")}>Load telemetry</Button>
       </div>
+      <div className="callout abstain row" style={{ justifyContent: "space-between", marginBottom: 16 }} data-testid="next-step"><span><b>Next step:</b> {next[0]}</span><Button primary onClick={() => go(next[2])}>{next[1]}</Button></div>
       {offline && <Callout tone="critical" title="API unreachable">{offline}</Callout>}
 
       <div className="grid cols-4">
@@ -55,12 +64,13 @@ export function Overview({ onOpenInvestigation }: { onOpenInvestigation: (id: st
       </div>
 
       <div className="main-side" style={{ marginTop: 16 }}>
-        <Panel title="Telemetry" actions={numeric.length > 0 && (
+        <Panel title="Telemetry" actions={numeric.length > 0 && (<>
+          <Button onClick={() => go("telemetry")}>Open in Telemetry</Button>
           <select aria-label="Trend variable" value={shown} onChange={(e) => setTrend(e.target.value)} style={{ minHeight: 32 }}>
             {numeric.map((c) => <option key={c}>{c}</option>)}
-          </select>)}>
+          </select></>)}>
           {preview && shown ? (
-            <TimeSeries name={shown} values={preview.series[shown]} stride={preview.series_stride} height={250}
+            <TimeSeries name={shown} values={preview.series[shown]} stride={preview.series_stride} height={250} events={shown !== "failure" ? failure : undefined}
               windows={r && regimeKey === ds?.dataset_id ? [{ label: "reference", ...r.reference_window, color: "#6b6f66" }, { label: "current", ...r.current_window, color: "#b5620a" }] : undefined} />
           ) : <Empty title={ds ? "Loading telemetry…" : "No telemetry loaded"}>{ds ? null : "The trend of any variable appears here once data is loaded."}</Empty>}
           {failure && <div className="row" style={{ marginTop: 10 }}>
@@ -70,8 +80,11 @@ export function Overview({ onOpenInvestigation }: { onOpenInvestigation: (id: st
         </Panel>
 
         <div className="stack">
-          <Panel title="Regime">
+          <Panel title="Regime" actions={r && <Button onClick={() => go("telemetry")}>Compare</Button>}>
             <StatusBadge status={r?.report.status} />
+            {r && r.report.distribution_changes.length > 0 && (
+              <table style={{ marginTop: 8 }}><thead><tr><th>Variable</th><th>Severity</th><th className="num">Effect</th></tr></thead>
+                <tbody>{r.report.distribution_changes.slice(0, 4).map((c) => <tr key={c.variable}><td className="mono">{c.variable}</td><td>{c.severity}</td><td className="num">{fmt(c.effect_size, 2)}</td></tr>)}</tbody></table>)}
             <p className="muted" style={{ marginBottom: 0 }}>
               {r ? `Rows [${r.reference_window.start}, ${r.reference_window.end}) vs [${r.current_window.start}, ${r.current_window.end}) of ${r.dataset_id}. ` +
                    (r.report.affected_variables.length ? `Affected: ${r.report.affected_variables.join(", ")}.` : "")
@@ -86,6 +99,7 @@ export function Overview({ onOpenInvestigation }: { onOpenInvestigation: (id: st
                 <div className="row"><span className="muted">Identification</span><StatusBadge status={s.identification?.identification.status} />
                   {s.identification && <span className="mono">{s.identification.identification.treatment} → {s.identification.identification.outcome}</span>}</div>
                 <div className="row"><span className="muted">Estimate</span><StatusBadge status={s.estimate?.estimate.status} /></div>
+                <div className="row"><Button onClick={() => go("graph")}>Graph</Button><Button onClick={() => go("intervention")}>Intervention</Button>{s.identification && <Button onClick={() => go("results")}>Results</Button>}</div>
               </div>
             ) : <p className="muted" style={{ margin: 0 }}>No discovery has been run in this session.</p>}
           </Panel>

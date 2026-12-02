@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 const PAGES = ["Overview", "Investigate", "Telemetry", "Discovery", "Causal graph", "Intervention", "Results", "History", "Causal memory"];
-const SIZES = [["desktop", 1440, 900], ["tablet", 820, 1180], ["mobile", 390, 844]] as const;
+const SIZES = [["wide", 1600, 900], ["desktop", 1366, 768]] as const;
 
-test("every page stays inside the viewport at desktop, tablet and mobile, with and without data", async ({ page }) => {
+test("every page stays inside the viewport at desktop widths, with and without data", async ({ page }) => {
   await page.goto("/");
   for (const loaded of [false, true]) {
     if (loaded) {
@@ -17,7 +17,6 @@ test("every page stays inside the viewport at desktop, tablet and mobile, with a
     for (const [size, width, height] of SIZES) {
       await page.setViewportSize({ width, height });
       for (const name of PAGES) {
-        if (width <= 900) await page.getByRole("button", { name: "Open navigation" }).click();
         await page.getByRole("navigation").getByRole("button", { name, exact: true }).click();
         await page.waitForTimeout(150);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
