@@ -13,5 +13,6 @@ import sys
 from twinie.evaluation.routing_decisions import run_evaluation, to_markdown
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # the table uses check marks; Windows consoles default to cp1252
     result = run_evaluation()
     print(json.dumps(result, indent=1, default=str) if "--json" in sys.argv else to_markdown(result))
