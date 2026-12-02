@@ -391,6 +391,7 @@ export interface GraphUncertainty {
 }
 
 export interface InvestigationRun {
+  execution?: ExecutionRecord | null;
   run_id: string | null; created_at: string; title: string | null; workflow: string; status: RunStatus; headline: string;
   dataset_id: string; treatment: string; outcome: string; stages: InvestigationStage[];
   abstentions: { stage: string; reason: string }[]; failures: { stage: string; reason: string }[];
@@ -415,4 +416,33 @@ export interface InvestigateRequest {
   dataset_id: string; treatment: string; outcome: string; routing_decision_id?: string | null;
   setpoints_exogenous_confirmed?: boolean; target_value?: number | null; baseline_value?: number | null;
   single_regime_confirmed?: boolean; temporal_continuity_confirmed?: boolean; title?: string | null;
+}
+
+// ---- execution records (execution_v1) ----
+export type ExecStatus = "PENDING" | "QUEUED" | "RUNNING" | "COMPLETED" | "ABSTAINED" | "AWAITING_INPUT" | "FAILED" | "SKIPPED";
+export interface ExecStage {
+  stage_id: string; stage_name: string; status: ExecStatus; started_at: string | null; finished_at: string | null;
+  duration_ms: number | null; dependencies: string[]; summary: string | null; input_reference: unknown; output_reference: unknown;
+  configuration: unknown; evidence: unknown[]; assumptions: string[]; warnings: string[]; error: string | null; skip_reason: string | null;
+}
+export interface ExecEvent {
+  event_id: string; run_id: string; stage_id: string | null; type: string; timestamp: string; sequence: number; payload: Record<string, unknown>;
+}
+export interface ExecutionRecord {
+  run_id: string; execution_version: string; workflow_version: string; dataset_id: string; dataset_fingerprint: string | null;
+  treatment: string; outcome: string; configuration_fingerprint: string | null; canonical_configuration: Record<string, unknown> | null;
+  started_at: string; finished_at: string | null; duration_ms: number | null; overall_status: ExecStatus | "RUNNING";
+  headline: string | null; graph: { nodes: string[]; edges: [string, string][] }; warnings: { stage: string; message: string }[];
+  failures: { stage: string; reason: string }[]; abstentions: { stage: string; reason: string }[];
+  stages: ExecStage[]; events: ExecEvent[]; interrupted?: boolean;
+}
+export interface ExecutionSummary {
+  run_id: string; dataset_id: string; treatment: string; outcome: string; started_at: string; finished_at: string | null;
+  duration_ms: number | null; overall_status: string; headline: string | null; configuration_fingerprint: string | null; dataset_fingerprint: string | null;
+}
+export interface Experiment { experiment_id: string; created_at: string; mode: string; run_id: string; other_run_id: string | null }
+export interface DurationStats { n: number; min?: number; max?: number; mean?: number; p50?: number; p95?: number; percentiles_withheld?: string }
+export interface OperationalMetrics {
+  runs: number; by_status: Record<string, number>; run_duration_ms: DurationStats; stage_duration_ms: Record<string, DurationStats>;
+  stage_status: Record<string, Record<string, number>>; discovery_cache_hits: number; min_samples_for_percentiles: number; note: string;
 }

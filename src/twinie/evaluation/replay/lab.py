@@ -173,3 +173,25 @@ def operational_metrics(svc: TwinieService) -> dict[str, Any]:
             "stage_duration_ms": {k: _stats(v) for k, v in stage_d.items()}, "stage_status": stage_status,
             "discovery_cache_hits": cache_hits, "min_samples_for_percentiles": MIN_SAMPLES_FOR_PERCENTILES,
             "note": "Computed from recorded executions in this data directory. Durations include only stages that ran."}
+
+
+def run_experiment(svc: TwinieService, mode: str, run_id: str, other_run_id: str | None = None) -> dict[str, Any]:
+    """Run a replay-lab experiment and save the result (write-once). Lives here, not in the service: the service
+    must never import the evaluation package (see tests/test_mcp_server.py)."""
+    import uuid
+    from datetime import datetime, timezone
+
+    if mode == "exact":
+        result = exact_replay(svc, run_id)
+    elif mode == "reexecute":
+        result = reexecute(svc, run_id)
+    elif mode == "compare":
+        if not other_run_id:
+            raise ServiceError("compare needs other_run_id.")
+        result = compare_runs(svc, run_id, other_run_id)
+    else:
+        raise ServiceError("mode must be exact, reexecute or compare.")
+    eid = f"exp_{uuid.uuid4().hex[:12]}"
+    svc.experiments.add({"experiment_id": eid, "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                         "mode": mode, "run_id": run_id, "other_run_id": other_run_id, "result": result})
+    return {"experiment_id": eid, **result, "mode": mode}

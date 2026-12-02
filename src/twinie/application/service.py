@@ -426,9 +426,11 @@ class TwinieService:
         key = json.dumps([dataset_id, asdict(cfg), regime_label], sort_keys=True, default=str)
         cached = self._report_cache.get(key)
         fresh = fresh or getattr(self._tls, "fresh", False)
+        self._tls.cache_hit = False
         if cached is not None and not fresh:  # fresh=True is for replay re-execution: really recompute
             self._record_route_outcome(decision, self._reports[cached])
-            return {**self._reports[cached], "served_from_cache": True}
+            self._tls.cache_hit = True  # per-thread note for the execution record; the public result is unchanged
+            return self._reports[cached]
         from twinie.engine.discovery.engine import CausalDiscoveryEngine
 
         try:
@@ -438,7 +440,7 @@ class TwinieService:
         report_id = self.registry.register_report(report, dataset_id=dataset_id)
         result = {"dataset_id": dataset_id, "report_id": report_id, "config": asdict(cfg),
                   "setpoint_exogeneity_assumed": cfg.enforce_setpoint_tiers, "report": report.to_dict(),
-                  "created_at": _now(), "served_from_cache": False}
+                  "created_at": _now()}
         with self._lock:
             self._reports[report_id] = result
             self._report_cache[key] = report_id
@@ -634,25 +636,6 @@ class TwinieService:
         from twinie.application.workflow import run_investigation
 
         return run_investigation(self, dataset_id, treatment, outcome, **options)
-
-    def run_experiment(self, mode: str, run_id: str, other_run_id: str | None = None) -> dict[str, Any]:
-        """Run a replay-lab experiment and save the result (write-once) so it can be reopened."""
-        from twinie.evaluation import replay
-
-        if mode == "exact":
-            result = replay.exact_replay(self, run_id)
-        elif mode == "reexecute":
-            result = replay.reexecute(self, run_id)
-        elif mode == "compare":
-            if not other_run_id:
-                raise ServiceError("compare needs other_run_id.")
-            result = replay.compare_runs(self, run_id, other_run_id)
-        else:
-            raise ServiceError("mode must be exact, reexecute or compare.")
-        eid = f"exp_{uuid.uuid4().hex[:12]}"
-        self.experiments.add({"experiment_id": eid, "created_at": _now(), "mode": mode, "run_id": run_id,
-                              "other_run_id": other_run_id, "result": result})
-        return {"experiment_id": eid, "mode": mode, **result}
 
     def get_experiment(self, experiment_id: str) -> dict[str, Any]:
         rec = self.experiments.get(experiment_id)

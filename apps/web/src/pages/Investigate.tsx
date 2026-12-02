@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import type { ConditionalSlope, DatasetSummary, InvestigationRun, InvestigationRunSummary } from "../api/types";
+import { ExecutionStudio, useExecution } from "../components/ExecutionStudio";
+import { RoutingInspector } from "../components/RoutingInspector";
 import { PagGraph } from "../components/PagGraph";
 import { EstimateView, IdentificationView } from "../components/Report";
 import { Button, Callout, ErrorText, ExogeneityBanner, KV, List, Panel, StatusBadge, fmt, useAction } from "../components/ui";
@@ -27,6 +29,10 @@ export function Investigate() {
   const [history, setHistory] = useState<InvestigationRunSummary[]>([]);
   const act = useAction();
   const load = useAction();
+  // A run in progress survives a page refresh: its id is kept for the tab and the server holds the real record.
+  const [liveId, setLiveId] = useState<string | null>(() => sessionStorage.getItem("twinie.liveRun"));
+  const live = useExecution(liveId);
+  const liveStatus = live.rec?.overall_status;
 
   useEffect(() => { load.run(async () => setDatasets(await api.datasets())); }, []);
   const ds = datasets.find((d) => d.dataset_id === datasetId) ?? null;
@@ -37,14 +43,23 @@ export function Investigate() {
     dataset_id: datasetId, treatment, outcome, routing_decision_id, setpoints_exogenous_confirmed: exogenous,
     single_regime_confirmed: singleRegime, temporal_continuity_confirmed: continuity,
   });
-  const start = () => act.run(async () => {
-    setRun(await api.investigate(request(null)));
-    refreshHistory(datasetId);
-  });
+  const begin = async (decisionId: string | null) => {
+    const { run_id } = await api.startExecution(request(decisionId));
+    sessionStorage.setItem("twinie.liveRun", run_id);
+    setRun(null);
+    setLiveId(run_id);
+  };
+  // When the live run reaches a terminal state, load the saved result it produced.
+  useEffect(() => {
+    if (!liveId || !liveStatus || liveStatus === "RUNNING") return;
+    sessionStorage.removeItem("twinie.liveRun");
+    api.investigationRun(liveId).then((r) => { setRun(r); refreshHistory(r.dataset_id); }).catch(() => undefined);
+  }, [liveId, liveStatus]);
+  const running = liveStatus === "RUNNING";
+  const start = () => act.run(() => begin(null));
   const acceptAndRun = (decisionId: string) => act.run(async () => {
     await api.acceptRoute(decisionId, ack);
-    setRun(await api.investigate(request(decisionId)));
-    refreshHistory(datasetId);
+    await begin(decisionId);
   });
 
   if (!load.busy && datasets.length === 0)
@@ -92,13 +107,15 @@ export function Investigate() {
           <label className="row"><input type="checkbox" aria-label="Temporal continuity confirmed" checked={continuity} onChange={(e) => setContinuity(e.target.checked)} />
             Rows are consecutive in time (enables the block bootstrap)</label>
           <div className="row">
-            <Button primary busy={act.busy} disabled={!ready} onClick={start}>Run investigation</Button>
-            {act.busy && <span className="muted" role="status">Running the pipeline. Discovery can take from seconds to a few minutes.</span>}
+            <Button primary busy={act.busy || running} disabled={!ready} onClick={start}>Run investigation</Button>
+            {running && <span className="muted" role="status">Running. Progress below is reported by the server as each stage finishes.</span>}
           </div>
           <ErrorText error={act.error} />
         </div>
       </Panel>
 
+      {live.rec && (running || !run) && <ExecutionStudio rec={live.rec} title="Live execution" />}
+      {live.error && <ErrorText error={live.error} />}
       {run && <RunView run={run} ack={ack} setAck={setAck} tiers={tiers} busy={act.busy} onAccept={acceptAndRun} />}
 
       <Panel title="Earlier investigations of this dataset">
@@ -151,6 +168,7 @@ function RunView({ run, ack, setAck, tiers, busy, onAccept }: {
           ))}
         </ol>
       </Panel>
+      {run.execution && <ExecutionStudio rec={run.execution} title="Execution record" />}
 
       {run.status === "needs_acceptance" && d && (
         <Panel title="Accept the routing recommendation">
@@ -206,6 +224,7 @@ function RunView({ run, ack, setAck, tiers, busy, onAccept }: {
           ) : <p className="muted">No graph.</p>}
         </Panel>
       </div>
+      {d && <Panel title="Routing inspector"><RoutingInspector d={d} /></Panel>}
 
       {rep && rep.status === "SUCCESS" && (
         <Panel title="Causal graph (PAG)">

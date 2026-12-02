@@ -1,7 +1,7 @@
 import type {
   DatasetPreview, DatasetSummary, DiscoveryRequest, DiscoveryResult, EstimateRequest, EstimateResult, Health,
   IdentificationResult, Investigation, InvestigationSummary, ModelResult, QualityReport, RegimeResult, RouteDecision,
-  Contradiction, MemorySearchResult, InvestigateRequest, InvestigationRun, InvestigationRunSummary,
+  Contradiction, MemorySearchResult, InvestigateRequest, ExecutionRecord, ExecutionSummary, Experiment, OperationalMetrics, InvestigationRun, InvestigationRunSummary,
 } from "./types";
 
 /** An API error carrying the backend's own message (FastAPI `detail`). */
@@ -80,5 +80,13 @@ export const api = {
   investigate: (req: InvestigateRequest) => post<InvestigationRun>("/investigate", req),
   investigationRuns: (dataset_id: string) =>
     call<InvestigationRunSummary[]>(`/investigate/runs?dataset_id=${encodeURIComponent(dataset_id)}&limit=20`),
+  startExecution: (req: InvestigateRequest) => post<{ run_id: string; status: string }>("/executions/start", req),
+  execution: (run_id: string) => call<ExecutionRecord>(`/executions/${run_id}`),
+  executions: () => call<ExecutionSummary[]>("/executions"),
+  runExperiment: (req: { mode: "exact" | "reexecute" | "compare"; run_id: string; other_run_id?: string }) =>
+    post<Record<string, any>>("/experiments", req),
+  experiments: () => call<Experiment[]>("/experiments"),
+  experiment: (id: string) => call<{ experiment_id: string; result: Record<string, any> }>(`/experiments/${id}`),
+  operationalMetrics: () => call<OperationalMetrics>("/metrics/operations"),
   investigationRun: (run_id: string) => call<InvestigationRun>(`/investigate/runs/${run_id}`),
 };
