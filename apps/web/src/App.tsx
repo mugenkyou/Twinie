@@ -3,6 +3,7 @@ import { Discovery } from "./pages/Discovery";
 import { Graph } from "./pages/Graph";
 import { History } from "./pages/History";
 import { Intervention } from "./pages/Intervention";
+import { Investigate } from "./pages/Investigate";
 import { Memory } from "./pages/Memory";
 import { Overview } from "./pages/Overview";
 import { Results } from "./pages/Results";
@@ -11,6 +12,7 @@ import { SessionProvider, useSession, type Page } from "./state";
 
 const NAV: { page: Page; label: string; step: string }[] = [
   { page: "overview", label: "Overview", step: "" },
+  { page: "investigate", label: "Investigate", step: "" },
   { page: "telemetry", label: "Telemetry", step: "1" },
   { page: "discovery", label: "Discovery", step: "2" },
   { page: "graph", label: "Causal graph", step: "3" },
@@ -41,6 +43,7 @@ function Shell() {
       </nav>
       <main>
         {page === "overview" && <Overview onOpenInvestigation={openInvestigation} />}
+        {page === "investigate" && <Investigate />}
         {page === "telemetry" && <Telemetry />}
         {page === "discovery" && <Discovery />}
         {page === "graph" && <Graph />}

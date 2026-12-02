@@ -151,3 +151,41 @@ test("invalid CSV upload shows the backend's validation message", async ({ page 
   await page.getByRole("button", { name: "Upload CSV" }).click();
   await expect(page.getByTestId("preview-table")).toContainText("NaN");
 });
+
+test("unified investigation: one question through every stage, with explicit acceptance", async ({ page }) => {
+  await page.goto("/");
+  await nav(page, "Telemetry");
+  await page.getByRole("button", { name: "Load simulator telemetry" }).click();
+  await expect(page.getByTestId("preview-table")).toBeVisible();
+  await page.getByRole("button", { name: "Compare windows" }).click();
+  await expect(page.getByTestId("regime-result")).toContainText("CHANGE DETECTED");
+  await page.getByLabel("Window end").fill("5000");
+  await page.getByLabel("Window label").fill("pre_shift");
+  await page.getByRole("button", { name: "Create window dataset" }).click();
+  await expect(page.locator(".sidebar-foot")).toContainText("pre_shift");
+
+  await nav(page, "Investigate");
+  await page.getByLabel("Treatment").selectOption("coolant_setpoint");
+  await page.getByLabel("Outcome").selectOption("temperature");
+  await page.getByLabel("Setpoints exogenous").check();
+  await page.getByLabel("Single regime confirmed").check();
+  await page.getByLabel("Temporal continuity confirmed").check();
+  await page.getByRole("button", { name: "Run investigation" }).click();
+  await expect(page.getByTestId("run-headline")).toContainText("accept routing decision");
+  await expect(page.locator('[data-stage="discovery"] [data-status="skipped"]')).toBeVisible(); // nothing ran yet
+
+  const accept = page.getByRole("button", { name: "Accept recommendation and run" });
+  await expect(accept).toHaveAttribute("aria-disabled", "true"); // tiers need the acknowledgement
+  await page.getByLabel("Acknowledge setpoint exogeneity for this run").check();
+  const resp = page.waitForResponse((r) => r.url().endsWith("/api/investigate") && r.request().method() === "POST");
+  await accept.click();
+  const run = await (await resp).json();
+  expect(run.status).toBe("completed");
+  expect(run.setpoint_exogeneity_assumed).toBe(true);
+  await expect(page.getByTestId("run-headline")).toContainText("identified and estimated");
+  await expect(page.getByTestId("ci")).toContainText(fmt4(run.estimate.estimate.ci_lower));
+  await expect(page.getByTestId("pag-edge")).toHaveCount(run.discovery.report.edges.length);
+  await expect(page.getByTestId("slope-diagnostic")).toContainText("not proof");
+  await expect(page.getByTestId("exogeneity-banner")).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/11_unified_investigation.png`, fullPage: true });
+});

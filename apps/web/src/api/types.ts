@@ -359,3 +359,60 @@ export interface MemoryContext {
 }
 
 export interface MemorySearchResult { claims: ClaimView[]; sync: Record<string, unknown>; compared_with_dataset: string | null }
+
+// ------------------------------------------------------------------ unified investigation
+export type StageStatus = "ok" | "warning" | "needs_input" | "abstained" | "failed" | "skipped";
+export type RunStatus = "completed" | "abstained" | "needs_acceptance" | "failed";
+
+export interface InvestigationStage { stage: string; status: StageStatus; summary: string; [k: string]: unknown }
+
+export interface SlopeWindow {
+  label: string; status: "OK" | "INSUFFICIENT_DATA" | "UNSTABLE"; n_rows: number; beta: number | null;
+  ci: [number, number] | null; bootstrap_sd: number | null; block_length: number | null; r_squared: number | null;
+  residual_variation: number | null; curvature_r2_gain: number | null; treatment_range: [number, number] | null;
+  reasons: string[];
+}
+
+export interface SlopeComparison {
+  reference: string; window: string; difference: number | null; ci: [number, number] | null;
+  verdict: "slope_differs" | "no_detectable_difference" | "inconclusive"; warnings: string[];
+  treatment_range_overlap: number | null; control_mean_shift_sd: Record<string, number>;
+}
+
+export interface ConditionalSlope {
+  diagnostic: string; model: string; status: string; windows: SlopeWindow[]; comparisons: SlopeComparison[];
+  interpretation: string; assumptions: string[]; source_dataset_id: string; windows_from: string; controls_from: string;
+  config: { treatment: string; outcome: string; controls: string[] } & Record<string, unknown>;
+}
+
+export interface GraphUncertainty {
+  edges: number; by_notation: Record<string, number>; definite_directed: number; bidirected: number;
+  with_unresolved_endpoints: number; note: string;
+}
+
+export interface InvestigationRun {
+  run_id: string | null; created_at: string; title: string | null; workflow: string; status: RunStatus; headline: string;
+  dataset_id: string; treatment: string; outcome: string; stages: InvestigationStage[];
+  abstentions: { stage: string; reason: string }[]; failures: { stage: string; reason: string }[];
+  assumptions: string[]; limitations: string[]; contradictions: Contradiction[]; setpoint_exogeneity_assumed: boolean;
+  user_confirmations: { routing_decision_id: string | null; routing_accepted: boolean };
+  dataset: DatasetSummary; quality: QualityReport | null;
+  regime: { fit: { verdict: string; reason: string }; check: RegimeResult | null } | null;
+  routing: RouteDecision | null; discovery: DiscoveryResult | null; graph_uncertainty: GraphUncertainty | null;
+  model_id: string | null; identification: IdentificationResult | null;
+  estimate: (EstimateResult & { contrast: string }) | null;
+  diagnostics: { conditional_slope: ConditionalSlope } | null; memory_context: MemoryContext | null;
+  investigation_id: string | null; persistence: { investigation_id: string | null; run_id: string | null; errors: string[] };
+  integrity?: string | null;
+}
+
+export interface InvestigationRunSummary {
+  run_id: string; created_at: string; title: string | null; dataset_id: string; treatment: string; outcome: string;
+  status: RunStatus; headline: string; investigation_id: string | null; integrity: string | null;
+}
+
+export interface InvestigateRequest {
+  dataset_id: string; treatment: string; outcome: string; routing_decision_id?: string | null;
+  setpoints_exogenous_confirmed?: boolean; target_value?: number | null; baseline_value?: number | null;
+  single_regime_confirmed?: boolean; temporal_continuity_confirmed?: boolean; title?: string | null;
+}
