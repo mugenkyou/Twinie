@@ -120,7 +120,8 @@ _SAFETY_RULES = """Interpretation and safety:
 - Never invent sensor readings, regime windows, graph edges, or effect estimates, and do not expose raw telemetry values.
 - Do not recommend changing real industrial equipment based solely on this analysis.
 - `memory_context` and causal-memory tools are advisory history. Never use them to override the current analysis, and report their regime warnings and contradictions instead of picking the newest finding.
-- `recommend_discovery_config` is a recommendation, not an action. Show the user its status, `sufficiently_supported`, rejected candidates and `assumptions_to_confirm`; never accept it or confirm an assumption on the user's behalf. Its ranking is ordered rules, not a probability."""
+- `recommend_discovery_config` is a recommendation, not an action. Show the user its status, `sufficiently_supported`, rejected candidates and `assumptions_to_confirm`; never accept it or confirm an assumption on the user's behalf. Its ranking is ordered rules, not a probability.
+- `run_investigation` reports a status per stage. Report abstained, skipped and failed stages with their reasons; a `completed` run still carries assumptions, limitations and caveats. A conditional-slope difference is an association that changed, not proof that a mechanism changed."""
 
 
 @contextmanager
@@ -151,6 +152,9 @@ class CausalTwinServer(FastMCP):
             ("get_routing_decision", "One stored routing decision with its acceptances and recorded discovery outcomes.", self._get_routing_decision),
             ("list_routing_decisions", "Routing decision history, newest first, optionally for one dataset.", self._list_routing_decisions),
             ("accept_routing_decision", "Record that the user explicitly accepted a recommended configuration. Only call when the user asks. A setpoint-tier recommendation also needs acknowledge_setpoint_exogeneity=true, and discovery still needs its own acknowledgement.", self._accept_routing_decision),
+            ("run_investigation", "Run the whole pipeline for one causal question in one call: data quality, regime fit, routing, discovery, PAG/partial SCM, identification, estimation only when identified, the conditional-slope diagnostic across operating windows, and advisory causal memory. Persisted with provenance. Without an ACCEPTED routing_decision_id it stops after routing with status needs_acceptance; accept only when the user asks. single_regime_confirmed and temporal_continuity_confirmed are the user's confirmations and are never set on their behalf. Status is completed, abstained, needs_acceptance or failed; every stage reports its own status and reason.", self._run_investigation),
+            ("get_investigation_run", "One stored unified investigation result, with its integrity check.", self._get_investigation_run),
+            ("list_investigation_runs", "Unified investigation history, newest first, optionally for one dataset.", self._list_investigation_runs),
             ("discover_causal_graph", "Discover a PAG/CPDAG from a registered dataset. Defaults: FCI/KCI, 400 rows, no setpoint tiers. enforce_setpoint_tiers requires acknowledge_setpoint_exogeneity=true. Optional routing_decision_id (an accepted decision) records the run's outcome against that decision.", self._discover_causal_graph),
             ("get_discovery_report", "Return a discovery report (graph edges with endpoint marks, assumptions, limitations) and the full configuration used.", self._get_discovery_report),
             ("build_partial_scm", "Build a conservative PartialSCM from a registered dataset and discovery report.", self._build_partial_scm),
@@ -280,6 +284,30 @@ class CausalTwinServer(FastMCP):
                   "min_detectable_effect": min_detectable_effect, "effective_sample_size": effective_sample_size}
         with _route_discovery_stdout_to_stderr(), _tool_errors():
             return self.service.discover(dataset_id, config, acknowledge_setpoint_exogeneity, routing_decision_id)
+
+    def _run_investigation(
+        self, dataset_id: StrictStr, treatment: StrictStr, outcome: StrictStr,
+        routing_decision_id: StrictStr | None = None, setpoints_exogenous_confirmed: StrictBool = False,
+        target_value: StrictFloat | None = None, baseline_value: StrictFloat | None = None,
+        single_regime_confirmed: StrictBool = False, temporal_continuity_confirmed: StrictBool = False,
+        diagnostic_controls: list[StrictStr] | None = None, diagnostic_windows: list[dict[str, Any]] | None = None,
+        title: StrictStr | None = None,
+    ) -> dict[str, Any]:
+        with _route_discovery_stdout_to_stderr(), _tool_errors():
+            return self.service.investigate(
+                dataset_id, treatment, outcome, routing_decision_id=routing_decision_id,
+                setpoints_exogenous_confirmed=setpoints_exogenous_confirmed, target_value=target_value,
+                baseline_value=baseline_value, single_regime_confirmed=single_regime_confirmed,
+                temporal_continuity_confirmed=temporal_continuity_confirmed, diagnostic_controls=diagnostic_controls,
+                diagnostic_windows=diagnostic_windows, title=title)
+
+    def _get_investigation_run(self, run_id: StrictStr) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.get_investigation_run(run_id)
+
+    def _list_investigation_runs(self, dataset_id: StrictStr | None = None, limit: StrictInt = 50) -> dict[str, Any]:
+        with _tool_errors():
+            return {"runs": self.service.list_investigation_runs(dataset_id, limit)}
 
     # Kept for in-process callers of the Phase 3 helper name.
     def _run_discovery(self, dataset_id: str, config: Any, regime_label: str | None = None) -> dict[str, Any]:

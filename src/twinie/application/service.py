@@ -88,6 +88,8 @@ class TwinieService:
         routing_dir = Path(data_dir or default_data_dir()) / "routing"
         self.routing_decisions = InvestigationStore(routing_dir / "decisions", "rd", "decision_id")
         self.routing_events = InvestigationStore(routing_dir / "events", "re", "event_id")  # acceptances, outcomes
+        self.investigation_runs = InvestigationStore(Path(data_dir or default_data_dir()) / "investigation_runs",
+                                                     "run", "run_id")
         self._lock = threading.Lock()
         self._datasets: dict[str, dict[str, Any]] = {}
         self._quality: dict[str, dict[str, Any]] = {}
@@ -618,6 +620,26 @@ class TwinieService:
                       "Estimates from different data, windows or assumptions are not directly comparable."],
         }
 
+    # ------------------------------------------------------------------ unified investigation
+    def investigate(self, dataset_id: str, treatment: str, outcome: str, **options: Any) -> dict[str, Any]:
+        """Run the whole pipeline for one question and persist one result (see application/workflow.py)."""
+        from twinie.application.workflow import run_investigation
+
+        return run_investigation(self, dataset_id, treatment, outcome, **options)
+
+    def get_investigation_run(self, run_id: str) -> dict[str, Any]:
+        record = self.investigation_runs.get(run_id)
+        if record is None:
+            raise ServiceError(f"Unknown run_id {run_id!r}.", "not_found")
+        return record
+
+    def list_investigation_runs(self, dataset_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+        if not 1 <= limit <= 200:
+            raise ServiceError("limit must be between 1 and 200.")
+        runs = [r for r in self.investigation_runs.list() if dataset_id is None or r["dataset_id"] == dataset_id]
+        return [{k: r.get(k) for k in ("run_id", "created_at", "title", "dataset_id", "treatment", "outcome",
+                                       "status", "headline", "investigation_id", "integrity")} for r in runs[:limit]]
+
     # ------------------------------------------------------------------ causal memory (advisory)
     def _operating_summary(self, dataset_id: str) -> dict[str, Any]:
         """Per-column summary statistics of a registered dataset (no raw rows)."""
@@ -716,7 +738,8 @@ class TwinieService:
         return self.memory_claim(claim_id)
 
     def health(self) -> dict[str, Any]:
-        return {"datasets": len(self._datasets), "investigations": len(self.investigations)}
+        return {"datasets": len(self._datasets), "investigations": len(self.investigations),
+                "investigation_runs": len(self.investigation_runs)}
 
 
 def _edges(record: dict[str, Any]):
