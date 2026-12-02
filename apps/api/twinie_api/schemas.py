@@ -1,0 +1,313 @@
+"""Typed request/response contracts. Engine result models mirror the engine's own to_dict() output.
+
+The TypeScript mirror is apps/web/src/api/types.ts; keep the two in step.
+"""
+from __future__ import annotations
+
+from typing import Annotated, Any, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StringConstraints, model_validator
+
+HandleStr = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_]{1,64}$")]
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+# ------------------------------------------------------------------ datasets
+class DatasetSummary(BaseModel):
+    dataset_id: str
+    source: Literal["simulator", "csv_upload", "window"]
+    label: Optional[str]
+    parent_dataset_id: Optional[str]
+    window: Optional[dict[str, int]]  # {"start": .., "end": ..} rows of the parent, half-open
+    row_count: int
+    columns: list[str]
+    dtypes: dict[str, str]
+    missing: dict[str, int]
+    dataset_fingerprint: str
+    synthetic: bool
+    created_at: str
+
+
+class SimulatorRequest(_Strict):
+    sample_count: Optional[StrictInt] = Field(default=None, gt=0, le=100_000)
+    seed: Optional[StrictInt] = Field(default=None, ge=0)
+
+
+class WindowRequest(_Strict):
+    start: StrictInt = Field(ge=0)
+    end: StrictInt = Field(gt=0)
+    label: Optional[str] = Field(default=None, max_length=64)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> "WindowRequest":
+        if self.start >= self.end:
+            raise ValueError("start must be < end.")
+        return self
+
+
+class DatasetPreview(BaseModel):
+    dataset_id: str
+    offset: int
+    rows: list[dict[str, Any]]  # head rows, raw values
+    series: dict[str, list[Optional[float]]]  # evenly strided values across the whole dataset
+    series_stride: int
+
+
+class QualityRequest(_Strict):
+    min_observations: Optional[StrictInt] = None
+    constant_window: Optional[StrictInt] = None
+    stale_repeat_threshold: Optional[StrictInt] = None
+
+
+class RegimeRequest(_Strict):
+    reference_start: StrictInt
+    reference_end: StrictInt
+    current_start: StrictInt
+    current_end: StrictInt
+
+
+# ------------------------------------------------------------------ routing
+class RoutingRequest(_Strict):
+    dataset_id: HandleStr
+    setpoints_exogenous_confirmed: StrictBool = False
+
+
+class RouteDecision(BaseModel):
+    selected: Optional[dict[str, Any]]
+    rationale: list[str]
+    rejected: list[dict[str, str]]
+    assumptions: list[str]
+    limitations: list[str]
+    estimation_pathway: Optional[str]
+    router: str
+    adaptive: bool
+    evidence: str
+    inputs: dict[str, Any]
+
+
+# ------------------------------------------------------------------ discovery
+class DiscoveryRequest(_Strict):
+    dataset_id: HandleStr
+    algorithm: Literal["fci", "pc"] = "fci"
+    ci_test: Literal["kci", "fisherz", "fisherz_power"] = "kci"
+    alpha: StrictFloat = 0.05
+    max_samples: StrictInt = 400
+    seed: StrictInt = 42
+    min_detectable_effect: StrictFloat = 0.05
+    effective_sample_size: StrictBool = True
+    enforce_setpoint_tiers: StrictBool = False
+    # Must be true whenever enforce_setpoint_tiers is: the assumption is never enabled silently.
+    acknowledge_setpoint_exogeneity: StrictBool = False
+
+    @model_validator(mode="after")
+    def _explicit_exogeneity(self) -> "DiscoveryRequest":
+        if self.enforce_setpoint_tiers and not self.acknowledge_setpoint_exogeneity:
+            raise ValueError(
+                "enforce_setpoint_tiers assumes setpoints have no observed or latent causes; "
+                "set acknowledge_setpoint_exogeneity=true to accept that assumption explicitly."
+            )
+        return self
+
+
+class Edge(BaseModel):
+    source: str
+    target: str
+    source_endpoint: Literal["TAIL", "ARROW", "CIRCLE"]
+    target_endpoint: Literal["TAIL", "ARROW", "CIRCLE"]
+    notation: str
+
+
+class DiscoveryReport(BaseModel):
+    status: Literal["SUCCESS", "INSUFFICIENT_DATA"]
+    algorithm: str
+    ci_test: str
+    alpha: float
+    n_rows_input: int
+    n_rows_used: int
+    variables: list[str]
+    edges: list[Edge]
+    sampling_strategy: str
+    subsampled: bool
+    regime_label: Optional[str]
+    enforce_setpoint_tiers: bool
+    assumptions: list[str]
+    limitations: list[str]
+    reason: Optional[str]
+    min_detectable_effect: Optional[float] = None  # set only for ci_test=fisherz_power
+    effective_sample_size: Optional[bool] = None  # set only for ci_test=fisherz_power
+
+
+class DiscoveryResult(BaseModel):
+    dataset_id: str
+    report_id: str
+    config: dict[str, Any]  # the full DiscoveryConfig used, every field
+    setpoint_exogeneity_assumed: bool
+    report: DiscoveryReport
+    created_at: str
+
+
+# ------------------------------------------------------------------ SCM / identification / estimation
+class ModelRequest(_Strict):
+    dataset_id: HandleStr
+    report_id: HandleStr
+
+
+class ModelResult(BaseModel):
+    dataset_id: str
+    report_id: str
+    model_id: str
+    scm: dict[str, Any]
+
+
+class IdentificationRequest(_Strict):
+    dataset_id: HandleStr
+    report_id: HandleStr
+    model_id: HandleStr
+    treatment: str
+    outcome: str
+
+
+class Identification(BaseModel):
+    treatment: str
+    outcome: str
+    effect_type: str
+    method: str
+    status: Literal["IDENTIFIED", "INSUFFICIENT_INFORMATION", "UNSUPPORTED"]
+    adjustment_set: Optional[list[str]]
+    assumptions: list[str]
+    reasoning: list[str]
+    model_id: str
+    schema_version: str
+    latent_confounding_represented: bool
+    rigour: str
+    implied_null_effect: bool
+
+
+class IdentificationResult(BaseModel):
+    dataset_id: str
+    report_id: str
+    model_id: str
+    identification_id: str
+    identification: Identification
+
+
+class EstimateRequest(_Strict):
+    dataset_id: HandleStr
+    report_id: HandleStr
+    model_id: HandleStr
+    identification_id: HandleStr
+    target_value: StrictFloat
+    baseline_value: Optional[StrictFloat] = None
+    single_regime_confirmed: StrictBool = False
+    temporal_continuity_confirmed: StrictBool = False
+
+
+class Estimate(BaseModel):
+    treatment: str
+    outcome: str
+    target_value: float
+    baseline_value: Optional[float]
+    adjustment_set: list[str]
+    outcome_type: str
+    estimator_name: str
+    status: Literal["ESTIMATED", "INSUFFICIENT_DATA", "UNSUPPORTED"]
+    estimated_target_mean: Optional[float]
+    estimated_baseline_mean: Optional[float]
+    estimated_effect: Optional[float]
+    ci_lower: Optional[float]
+    ci_upper: Optional[float]
+    bootstrap_method: str
+    bootstrap_success_count: int
+    bootstrap_requested_count: int
+    bootstrap_success_rate: Optional[float]
+    n_rows_used: int
+    diagnostics: dict[str, Any]
+    assumptions: list[str]
+    limitations: list[str]
+    reasoning: list[str]
+    model_id: str
+
+
+class EstimateResult(BaseModel):
+    estimate_id: str
+    dataset_id: str
+    report_id: str
+    model_id: str
+    identification_id: str
+    estimate: Estimate
+    known_caveats: list[str]  # evaluation-derived limits the estimator cannot see (routing.known_estimate_caveats)
+    created_at: str
+
+
+# ------------------------------------------------------------------ investigations
+class InvestigationRequest(_Strict):
+    title: str = Field(min_length=1, max_length=120)
+    dataset_id: HandleStr
+    report_id: HandleStr
+    model_id: HandleStr
+    identification_id: HandleStr
+    estimate_id: Optional[HandleStr] = None
+    notes: Optional[str] = Field(default=None, max_length=2000)
+
+
+class InvestigationSummary(BaseModel):
+    investigation_id: str
+    title: str
+    created_at: str
+    dataset_id: str
+    report_id: str
+    model_id: str
+    identification_id: str
+    estimate_id: Optional[str]
+    treatment: str
+    outcome: str
+    identification_status: str
+    estimate_status: Optional[str]
+    ci_test: str
+    setpoint_exogeneity_assumed: bool
+    # "ok": the file matches the digest written at save time; "mismatch": edited after saving;
+    # "unverified": saved before Phase 3.5, when no digest was recorded.
+    integrity: Literal["ok", "mismatch", "unverified"] = "unverified"
+
+
+class Investigation(InvestigationSummary):
+    record_version: Optional[int] = None
+    integrity_sha256: Optional[str] = None
+    notes: Optional[str]
+    dataset: DatasetSummary
+    discovery: DiscoveryResult
+    scm: dict[str, Any]
+    identification: Identification
+    estimate: Optional[EstimateResult]
+    data_quality: Optional[dict[str, Any]]
+    regime: Optional[dict[str, Any]]
+
+
+class DatasetStats(BaseModel):
+    count: int
+    missing: int
+    mean: Optional[float]
+    std: Optional[float]
+    min: Optional[float]
+    max: Optional[float]
+
+
+class DatasetDescription(DatasetSummary):
+    summary: dict[str, DatasetStats]  # per numeric column; no raw rows
+    latest_quality_status: Optional[str]
+
+
+class CompareRequest(_Strict):
+    investigation_a: HandleStr
+    investigation_b: HandleStr
+
+
+class Health(BaseModel):
+    status: Literal["ok"]
+    service: str
+    version: str
+    datasets: int
+    investigations: int
