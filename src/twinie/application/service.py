@@ -1,0 +1,503 @@
+"""Twinie application service: the one implementation behind the MCP server and the HTTP API.
+
+Interfaces (integrations/mcp/server.py, apps/api/twinie_api/main.py) only translate transport details
+and errors. Validation, discovery, SCM building, identification, estimation, abstention and
+investigation persistence all happen here, by calling the engine.
+
+All results are JSON-safe dicts. Errors are ServiceError with a kind: "not_found", "invalid" or
+"too_large". Session artifacts live in memory; saved investigations live on disk (InvestigationStore).
+"""
+from __future__ import annotations
+
+from dataclasses import asdict
+from datetime import datetime, timezone
+from importlib import resources
+import io
+import json
+import math
+import os
+from pathlib import Path
+import threading
+from typing import Any, Literal
+from urllib.parse import urlsplit
+import uuid
+
+import pandas as pd
+
+from twinie.application.investigations import InvestigationStore
+from twinie.application.session import SessionRegistry
+from twinie.engine.causal_model.builder import canonical_edges, compute_dataset_fingerprint
+from twinie.engine.discovery.config import DiscoveryConfig
+from twinie.intelligence.routing import known_estimate_caveats, route_discovery
+
+ErrorKind = Literal["not_found", "invalid", "too_large"]
+
+PERMITTED_OBSERVABLE_COLUMNS = frozenset({
+    "machine_load_setpoint", "machine_load", "coolant_setpoint", "coolant_flow",
+    "temperature", "vibration", "pressure", "failure",
+})
+EXOGENEITY_ACK_MESSAGE = (
+    "enforce_setpoint_tiers assumes setpoints have no observed or latent causes; "
+    "set acknowledge_setpoint_exogeneity=true to accept that assumption explicitly."
+)
+TWINIE_ROOT = Path(__file__).resolve().parents[3]
+
+
+class ServiceError(ValueError):
+    def __init__(self, message: str, kind: ErrorKind = "invalid") -> None:
+        super().__init__(message)
+        self.kind = kind
+
+
+def default_data_dir() -> Path:
+    return Path(os.environ.get("TWINIE_DATA_DIR") or TWINIE_ROOT / "data")
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _json_rows(df: pd.DataFrame) -> list[dict[str, Any]]:
+    return df.astype(object).where(df.notna(), None).to_dict(orient="records")
+
+
+def _finite(x: Any) -> float | None:
+    x = float(x)
+    return x if math.isfinite(x) else None
+
+
+class TwinieService:
+    """Stateful session over the Twinie engine. Thread-safe for the API's worker threads."""
+
+    def __init__(self, data_dir: Path | None = None) -> None:
+        self.registry = SessionRegistry()
+        self.investigations = InvestigationStore(Path(data_dir or default_data_dir()) / "investigations")
+        self._lock = threading.Lock()
+        self._datasets: dict[str, dict[str, Any]] = {}
+        self._quality: dict[str, dict[str, Any]] = {}
+        self._regime: dict[str, dict[str, Any]] = {}
+        self._reports: dict[str, dict[str, Any]] = {}
+        self._report_cache: dict[str, str] = {}  # discovery is seeded: identical request -> same report
+        self._identifications: dict[str, dict[str, Any]] = {}
+        self._estimates: dict[str, dict[str, Any]] = {}
+
+    # ------------------------------------------------------------------ lookups
+    def _data(self, dataset_id: str) -> pd.DataFrame:
+        try:
+            return self.registry.get_dataset(dataset_id)
+        except KeyError as exc:
+            raise ServiceError(f"Unknown dataset_id {dataset_id!r}.", "not_found") from exc
+        except ValueError as exc:
+            raise ServiceError(f"Invalid dataset_id {dataset_id!r}: {exc}") from exc
+
+    def _report(self, report_id: str, dataset_id: str):
+        try:
+            return self.registry.get_report(report_id, dataset_id=dataset_id)
+        except KeyError as exc:
+            raise ServiceError(f"Unknown report_id {report_id!r}.", "not_found") from exc
+        except ValueError as exc:
+            raise ServiceError(f"Invalid report_id {report_id!r} for dataset_id {dataset_id!r}: {exc}") from exc
+
+    def _scm(self, model_id: str, dataset_id: str, report_id: str):
+        try:
+            return self.registry.get_scm(model_id, dataset_id=dataset_id, report_id=report_id)
+        except KeyError as exc:
+            raise ServiceError(f"Unknown model_id {model_id!r}.", "not_found") from exc
+        except ValueError as exc:
+            raise ServiceError(f"Invalid model_id {model_id!r} for the supplied dataset/report: {exc}") from exc
+
+    @staticmethod
+    def _stored(store: dict[str, Any], key: str, label: str) -> dict[str, Any]:
+        item = store.get(key)
+        if item is None:
+            raise ServiceError(f"Unknown {label} {key!r}.", "not_found")
+        return item
+
+    # ------------------------------------------------------------------ telemetry
+    @staticmethod
+    def check_observable_frame(data: pd.DataFrame) -> None:
+        """Reject frames with duplicate or non-observable columns (oracle columns included)."""
+        if data.columns.has_duplicates:
+            raise ServiceError("CSV file contains duplicate column names.")
+        unexpected = sorted(str(c) for c in data.columns if str(c) not in PERMITTED_OBSERVABLE_COLUMNS)
+        if unexpected:
+            raise ServiceError(f"CSV contains non-observable or unsupported columns: {unexpected}.")
+
+    def _register(self, data: pd.DataFrame, *, source: str, label: str | None,
+                  parent: str | None = None, window: dict[str, int] | None = None) -> dict[str, Any]:
+        try:
+            dataset_id = self.registry.register_dataset(data)
+        except (TypeError, ValueError) as exc:
+            raise ServiceError(str(exc)) from exc
+        meta = {
+            "dataset_id": dataset_id, "source": source, "label": label, "parent_dataset_id": parent,
+            "window": window, "row_count": int(len(data)), "columns": [str(c) for c in data.columns],
+            "dtypes": {str(c): str(t) for c, t in data.dtypes.items()},
+            "missing": {str(c): int(v) for c, v in data.isna().sum().items()},
+            "dataset_fingerprint": compute_dataset_fingerprint(data),
+            "synthetic": source == "simulator" or bool(parent and self._datasets[parent]["synthetic"]),
+            "created_at": _now(),
+        }
+        with self._lock:
+            self._datasets[dataset_id] = meta
+        return dict(meta)
+
+    def load_simulator(self, sample_count: int | None = None, seed: int | None = None) -> dict[str, Any]:
+        if sample_count is not None and sample_count <= 0:
+            raise ServiceError("sample_count must be a positive integer.")
+        if seed is not None and seed < 0:
+            raise ServiceError("seed must be a non-negative integer.")
+        from twinie.engine.simulator.simulator import OBSERVABLE_COLUMNS, FactorySimulator, load_simulator_config
+
+        config_resource = resources.files("twinie").joinpath("configs", "simulator.yaml")
+        with resources.as_file(config_resource) as config_path:
+            config = load_simulator_config(config_path)
+        data = FactorySimulator(config, seed=seed).run(n_samples=sample_count)
+        if tuple(data.columns) != OBSERVABLE_COLUMNS:
+            raise RuntimeError("FactorySimulator.run() returned columns that do not match OBSERVABLE_COLUMNS.")
+        return self._register(data, source="simulator",
+                              label=f"simulator seed={seed if seed is not None else 'config'}")
+
+    def load_csv_path(self, path: str) -> dict[str, Any]:
+        """Local CSV by path. MCP only (local stdio); the HTTP API never exposes filesystem paths."""
+        parsed = urlsplit(path)
+        is_windows_drive = len(parsed.scheme) == 1 and len(path) > 1 and path[1] == ":"
+        if (parsed.scheme and not is_windows_drive) or parsed.netloc:
+            raise ServiceError("path must be a local filesystem path, not a URL.")
+        if path.startswith(("\\\\", "//")):
+            raise ServiceError("network paths are not supported; provide a local CSV path.")
+        csv_path = Path(path)
+        if csv_path.suffix.lower() != ".csv":
+            raise ServiceError("path must refer to a .csv file.")
+        if not csv_path.exists():
+            raise ServiceError(f"CSV file does not exist: {path!r}.")
+        if not csv_path.is_file():
+            raise ServiceError(f"CSV path is not a file: {path!r}.")
+        try:
+            data = pd.read_csv(csv_path)
+        except (OSError, UnicodeDecodeError, pd.errors.EmptyDataError, pd.errors.ParserError) as exc:
+            raise ServiceError(f"Unable to read CSV file {path!r}: {exc}") from exc
+        self.check_observable_frame(data)
+        return self._register(data, source="csv_upload", label=csv_path.name[:64])
+
+    def load_csv_bytes(self, filename: str, raw: bytes, max_bytes: int) -> dict[str, Any]:
+        if not filename.lower().endswith(".csv"):
+            raise ServiceError("Upload must be a .csv file.")
+        if len(raw) > max_bytes:
+            raise ServiceError(f"CSV exceeds the {max_bytes // 2**20} MB upload limit.", "too_large")
+        try:
+            data = pd.read_csv(io.BytesIO(raw))
+        except (UnicodeDecodeError, pd.errors.EmptyDataError, pd.errors.ParserError) as exc:
+            raise ServiceError(f"Unable to parse CSV: {exc}") from exc
+        self.check_observable_frame(data)
+        if data.empty:
+            raise ServiceError("CSV has a header but no rows.")
+        non_numeric = [str(c) for c in data.columns if not pd.api.types.is_numeric_dtype(data[c])]
+        if non_numeric:
+            raise ServiceError(f"Columns must be numeric; non-numeric: {non_numeric}.")
+        return self._register(data, source="csv_upload", label=Path(filename).name[:64])
+
+    def create_window(self, dataset_id: str, start: int, end: int, label: str | None = None) -> dict[str, Any]:
+        parent = self.get_dataset(dataset_id)
+        if start < 0 or start >= end:
+            raise ServiceError("Window must satisfy 0 <= start < end.")
+        if end > parent["row_count"]:
+            raise ServiceError(f"Window end {end} exceeds the dataset's {parent['row_count']} rows.")
+        if label is not None and not (0 < len(label) <= 64):
+            raise ServiceError("label must be 1-64 characters.")
+        data = self._data(dataset_id).iloc[start:end]
+        return self._register(data, source="window", label=label or f"rows {start}-{end}",
+                              parent=dataset_id, window={"start": start, "end": end})
+
+    def list_datasets(self) -> list[dict[str, Any]]:
+        return [dict(m) for m in self._datasets.values()]
+
+    def get_dataset(self, dataset_id: str) -> dict[str, Any]:
+        return dict(self._stored(self._datasets, dataset_id, "dataset_id"))
+
+    def describe_dataset(self, dataset_id: str) -> dict[str, Any]:
+        """Metadata plus per-column summary statistics; no raw rows."""
+        meta = self.get_dataset(dataset_id)
+        data = self._data(dataset_id)
+        stats = {}
+        for c in data.columns:
+            col = data[c]
+            if pd.api.types.is_numeric_dtype(col):
+                stats[str(c)] = {"count": int(col.count()), "missing": int(col.isna().sum()),
+                                 "mean": _finite(col.mean()), "std": _finite(col.std()),
+                                 "min": _finite(col.min()), "max": _finite(col.max())}
+        return {**meta, "summary": stats, "latest_quality_status": (self._quality.get(dataset_id) or {}).get("status")}
+
+    def preview(self, dataset_id: str, offset: int = 0, limit: int = 25, points: int = 400) -> dict[str, Any]:
+        self.get_dataset(dataset_id)
+        data = self._data(dataset_id)
+        stride = max(1, len(data) // points)
+        strided = data.iloc[::stride]
+        return {"dataset_id": dataset_id, "offset": offset, "rows": _json_rows(data.iloc[offset:offset + limit]),
+                "series": {str(c): [None if pd.isna(v) else float(v) for v in strided[c]]
+                           for c in data.columns if pd.api.types.is_numeric_dtype(data[c])},
+                "series_stride": stride}
+
+    def assess_quality(self, dataset_id: str, **overrides: int | None) -> dict[str, Any]:
+        from twinie.engine.monitoring.data_quality import DataQualityConfig, TelemetryQualityMonitor
+
+        try:
+            config = DataQualityConfig(**{k: v for k, v in overrides.items() if v is not None})
+        except ValueError as exc:
+            raise ServiceError(f"Invalid data-quality configuration: {exc}") from exc
+        data = self._data(dataset_id)
+        result = {"dataset_id": dataset_id, **TelemetryQualityMonitor(config).assess(data).to_dict()}
+        with self._lock:
+            self._quality[dataset_id] = result
+        return result
+
+    def latest_quality(self, dataset_id: str) -> dict[str, Any]:
+        return self._stored(self._quality, dataset_id, "data-quality assessment for dataset_id")
+
+    def assess_regime(self, dataset_id: str, reference_start: int, reference_end: int, current_start: int,
+                      current_end: int, columns: list[str] | None = None, **overrides: Any) -> dict[str, Any]:
+        data = self._data(dataset_id)
+        if any(b < 0 for b in (reference_start, reference_end, current_start, current_end)):
+            raise ServiceError("Window boundaries must be non-negative row positions.")
+        if reference_start >= reference_end:
+            raise ServiceError("Reference window must be non-empty with start < end.")
+        if current_start >= current_end:
+            raise ServiceError("Current window must be non-empty with start < end.")
+        if reference_end > len(data) or current_end > len(data):
+            raise ServiceError(f"Window boundaries must be within dataset row positions [0, {len(data)}].")
+        if not (reference_end <= current_start or current_end <= reference_start):
+            raise ServiceError("Reference and current windows must not overlap.")
+        from twinie.engine.monitoring.regime_monitor import RegimeMonitor, RegimeMonitorConfig
+
+        cfg = {k: v for k, v in overrides.items() if v is not None}
+        if columns is not None:
+            cfg["columns"] = tuple(columns)
+        try:
+            config = RegimeMonitorConfig(**cfg)
+        except ValueError as exc:
+            raise ServiceError(f"Invalid regime-monitor configuration: {exc}") from exc
+        reference, current = data.iloc[reference_start:reference_end], data.iloc[current_start:current_end]
+        result = {
+            "dataset_id": dataset_id,
+            "reference_window": {"start": reference_start, "end": reference_end, "row_count": len(reference)},
+            "current_window": {"start": current_start, "end": current_end, "row_count": len(current)},
+            "report": RegimeMonitor(config).assess(reference, current).to_dict(),
+        }
+        with self._lock:
+            self._regime[dataset_id] = result
+        return result
+
+    def latest_regime(self, dataset_id: str) -> dict[str, Any]:
+        return self._stored(self._regime, dataset_id, "regime assessment for dataset_id")
+
+    # ------------------------------------------------------------------ routing and discovery
+    def route(self, dataset_id: str, setpoints_exogenous_confirmed: bool = False) -> dict[str, Any]:
+        meta = self.get_dataset(dataset_id)
+        return route_discovery(columns=meta["columns"], n_rows=meta["row_count"],
+                               data_quality_status=(self._quality.get(dataset_id) or {}).get("status"),
+                               setpoints_exogenous_confirmed=setpoints_exogenous_confirmed).to_dict()
+
+    def discover(self, dataset_id: str, config: dict[str, Any] | None = None,
+                 acknowledge_setpoint_exogeneity: bool = False) -> dict[str, Any]:
+        """Run discovery. `config` holds DiscoveryConfig overrides; omitted keys keep the engine defaults."""
+        try:
+            cfg = DiscoveryConfig(**{k: v for k, v in (config or {}).items() if v is not None})
+        except (TypeError, ValueError) as exc:
+            raise ServiceError(f"Invalid discovery configuration: {exc}") from exc
+        if cfg.enforce_setpoint_tiers and not acknowledge_setpoint_exogeneity:
+            raise ServiceError(EXOGENEITY_ACK_MESSAGE)
+        data = self._data(dataset_id)
+        meta = self._datasets.get(dataset_id) or {}
+        # Only a window carries a regime label; a dataset's own label (e.g. "simulator seed=42") is not a regime.
+        regime_label = meta.get("label") if meta.get("source") == "window" else None
+        key = json.dumps([dataset_id, asdict(cfg), regime_label], sort_keys=True, default=str)
+        cached = self._report_cache.get(key)
+        if cached is not None:
+            return self._reports[cached]
+        from twinie.engine.discovery.engine import CausalDiscoveryEngine
+
+        try:
+            report = CausalDiscoveryEngine(cfg).discover(data, regime_label=regime_label)
+        except ValueError as exc:
+            raise ServiceError(f"Discovery validation failed: {exc}") from exc
+        report_id = self.registry.register_report(report, dataset_id=dataset_id)
+        result = {"dataset_id": dataset_id, "report_id": report_id, "config": asdict(cfg),
+                  "setpoint_exogeneity_assumed": cfg.enforce_setpoint_tiers, "report": report.to_dict(),
+                  "created_at": _now()}
+        with self._lock:
+            self._reports[report_id] = result
+            self._report_cache[key] = report_id
+        return result
+
+    def list_reports(self) -> list[dict[str, Any]]:
+        return list(self._reports.values())
+
+    def get_report(self, report_id: str) -> dict[str, Any]:
+        return self._stored(self._reports, report_id, "report_id")
+
+    # ------------------------------------------------------------------ SCM, identification, estimation
+    def build_model(self, dataset_id: str, report_id: str, dataset_version: str | None = None,
+                    assumed_exogenous_roots: list[str] | None = None) -> dict[str, Any]:
+        data = self._data(dataset_id)
+        report = self._report(report_id, dataset_id)
+        from twinie.engine.causal_model.builder import SCMBuilder
+
+        try:
+            scm = SCMBuilder().fit(data, report, dataset_version=dataset_version,
+                                   assumed_exogenous_roots=tuple(assumed_exogenous_roots or ()))
+        except ValueError as exc:
+            raise ServiceError(f"Unable to build PartialSCM: {exc}") from exc
+        try:
+            model_id = self.registry.register_scm(scm, dataset_id=dataset_id, report_id=report_id)
+        except (KeyError, ValueError) as exc:
+            raise ServiceError(f"Unable to register PartialSCM: {exc}") from exc
+        return {"dataset_id": dataset_id, "report_id": report_id, "model_id": model_id, "scm": scm.to_dict()}
+
+    def graph(self, dataset_id: str, report_id: str, model_id: str) -> dict[str, Any]:
+        self._data(dataset_id)
+        report = self._report(report_id, dataset_id)
+        scm = self._scm(model_id, dataset_id, report_id)
+        return {"dataset_id": dataset_id, "report_id": report_id, "model_id": model_id,
+                "report": report.to_dict(), "scm": scm.to_dict()}
+
+    def identify(self, dataset_id: str, report_id: str, model_id: str, treatment: str, outcome: str) -> dict[str, Any]:
+        self._data(dataset_id)
+        report = self._report(report_id, dataset_id)
+        scm = self._scm(model_id, dataset_id, report_id)
+        if treatment == outcome:
+            raise ServiceError("treatment and outcome must be distinct variables.")
+        unknown = [v for v in (treatment, outcome) if v not in report.variables]
+        if unknown:
+            raise ServiceError(f"Unknown treatment/outcome variable(s) in report: {unknown}.")
+        from twinie.engine.identification.identifier import InterventionIdentifier
+
+        try:
+            result = InterventionIdentifier().identify(scm, report, treatment, outcome)
+        except ValueError as exc:
+            raise ServiceError(f"Intervention identification failed: {exc}") from exc
+        try:
+            identification_id = self.registry.register_identification(result, model_id=model_id, report_id=report_id)
+        except (KeyError, ValueError) as exc:
+            raise ServiceError(f"Unable to register intervention identification: {exc}") from exc
+        out = {"dataset_id": dataset_id, "report_id": report_id, "model_id": model_id,
+               "identification_id": identification_id, "identification": result.to_dict()}
+        with self._lock:
+            self._identifications[identification_id] = out
+        return out
+
+    def estimate(self, dataset_id: str, report_id: str, model_id: str, identification_id: str, target_value: float,
+                 baseline_value: float | None = None, single_regime_confirmed: bool = False,
+                 temporal_continuity_confirmed: bool = False) -> dict[str, Any]:
+        data = self._data(dataset_id)
+        self._report(report_id, dataset_id)
+        scm = self._scm(model_id, dataset_id, report_id)
+        try:
+            identification = self.registry.get_identification(
+                identification_id, model_id=model_id, report_id=report_id, dataset_id=dataset_id)
+        except KeyError as exc:
+            raise ServiceError(f"Unknown identification_id {identification_id!r}.", "not_found") from exc
+        except ValueError as exc:
+            raise ServiceError(
+                f"Invalid identification_id {identification_id!r} for the supplied lineage: {exc}") from exc
+        from twinie.engine.estimation.estimator import CausalEffectEstimator
+
+        try:
+            est = CausalEffectEstimator().estimate(
+                data, identification, scm, target_value=target_value, baseline_value=baseline_value,
+                single_regime_confirmed=single_regime_confirmed,
+                temporal_continuity_confirmed=temporal_continuity_confirmed).to_dict()
+        except ValueError as exc:
+            raise ServiceError(f"Unable to estimate causal effect: {exc}") from exc
+        cfg = (self._reports.get(report_id) or {}).get("config") or {}
+        caveats = known_estimate_caveats(
+            treatment=est["treatment"], enforce_setpoint_tiers=bool(cfg.get("enforce_setpoint_tiers")),
+            ci_test=str(cfg.get("ci_test", ""))) if est["status"] == "ESTIMATED" else []
+        out = {"estimate_id": f"est_{uuid.uuid4().hex[:12]}", "dataset_id": dataset_id, "report_id": report_id,
+               "model_id": model_id, "identification_id": identification_id, "estimate": est,
+               "known_caveats": caveats, "created_at": _now()}
+        with self._lock:
+            self._estimates[out["estimate_id"]] = out
+        return out
+
+    # ------------------------------------------------------------------ investigations
+    def save_investigation(self, title: str, dataset_id: str, report_id: str, model_id: str,
+                           identification_id: str, estimate_id: str | None = None,
+                           notes: str | None = None) -> dict[str, Any]:
+        if not title or len(title) > 120:
+            raise ServiceError("title must be 1-120 characters.")
+        if notes is not None and len(notes) > 2000:
+            raise ServiceError("notes must be at most 2000 characters.")
+        ds = self.get_dataset(dataset_id)
+        rep = self.get_report(report_id)
+        ident = self._stored(self._identifications, identification_id, "identification_id")
+        est = self._stored(self._estimates, estimate_id, "estimate_id") if estimate_id else None
+        chain = [(rep["dataset_id"], dataset_id), (ident["report_id"], report_id), (ident["model_id"], model_id)]
+        if est is not None:
+            chain.append((est["identification_id"], identification_id))
+        if any(a != b for a, b in chain):
+            raise ServiceError("Artifact lineage does not match: dataset, report, model, "
+                               "identification and estimate must come from one analysis chain.")
+        scm = self._scm(model_id, dataset_id, report_id)
+        parent = ds["parent_dataset_id"]
+        i = ident["identification"]
+        record = {
+            "investigation_id": f"inv_{uuid.uuid4().hex[:12]}", "title": title, "notes": notes, "created_at": _now(),
+            "dataset_id": dataset_id, "report_id": report_id, "model_id": model_id,
+            "identification_id": identification_id, "estimate_id": estimate_id,
+            "treatment": i["treatment"], "outcome": i["outcome"], "identification_status": i["status"],
+            "estimate_status": est["estimate"]["status"] if est else None,
+            "ci_test": rep["config"]["ci_test"], "setpoint_exogeneity_assumed": rep["setpoint_exogeneity_assumed"],
+            "dataset": ds, "discovery": rep, "scm": scm.to_dict(), "identification": i, "estimate": est,
+            "data_quality": self._quality.get(dataset_id) or (self._quality.get(parent) if parent else None),
+            "regime": self._regime.get(dataset_id) or (self._regime.get(parent) if parent else None),
+        }
+        return self.investigations.add(record)
+
+    def get_investigation(self, investigation_id: str) -> dict[str, Any]:
+        record = self.investigations.get(investigation_id)
+        if record is None:
+            raise ServiceError(f"Unknown investigation_id {investigation_id!r}.", "not_found")
+        return record
+
+    def list_investigations(self) -> list[dict[str, Any]]:
+        return self.investigations.list()
+
+    def compare_investigations(self, investigation_a: str, investigation_b: str) -> dict[str, Any]:
+        """Side-by-side differences of two saved investigations. Descriptive only: no statistical test."""
+        a, b = self.get_investigation(investigation_a), self.get_investigation(investigation_b)
+        ca, cb = a["discovery"]["config"], b["discovery"]["config"]
+        ea = {tuple(e[::2]): e for e in canonical_edges(_edges(a))}
+        eb = {tuple(e[::2]): e for e in canonical_edges(_edges(b))}
+
+        def est(x: dict) -> dict | None:
+            e = (x.get("estimate") or {}).get("estimate")
+            return None if e is None else {k: e[k] for k in ("status", "estimated_effect", "ci_lower", "ci_upper",
+                                                              "target_value", "baseline_value", "adjustment_set")}
+
+        return {
+            "investigations": [investigation_a, investigation_b],
+            "same_question": (a["treatment"], a["outcome"]) == (b["treatment"], b["outcome"]),
+            "same_data": a["dataset"]["dataset_fingerprint"] == b["dataset"]["dataset_fingerprint"],
+            "same_model": a["model_id"] == b["model_id"],
+            "questions": [f"{a['treatment']} -> {a['outcome']}", f"{b['treatment']} -> {b['outcome']}"],
+            "config_differences": {k: [ca.get(k), cb.get(k)] for k in sorted(set(ca) | set(cb)) if ca.get(k) != cb.get(k)},
+            "edges_only_in_a": [ea[k] for k in sorted(ea.keys() - eb.keys())],
+            "edges_only_in_b": [eb[k] for k in sorted(eb.keys() - ea.keys())],
+            "endpoint_mark_changes": [[ea[k], eb[k]] for k in sorted(ea.keys() & eb.keys()) if ea[k] != eb[k]],
+            "identification_status": [a["identification_status"], b["identification_status"]],
+            "adjustment_sets": [a["identification"]["adjustment_set"], b["identification"]["adjustment_set"]],
+            "estimates": [est(a), est(b)],
+            "setpoint_exogeneity_assumed": [a["setpoint_exogeneity_assumed"], b["setpoint_exogeneity_assumed"]],
+            "integrity": [a.get("integrity"), b.get("integrity")],
+            "notes": ["Descriptive comparison only: no statistical test of differences between estimates is performed.",
+                      "Estimates from different data, windows or assumptions are not directly comparable."],
+        }
+
+    def health(self) -> dict[str, Any]:
+        return {"datasets": len(self._datasets), "investigations": len(self.investigations)}
+
+
+def _edges(record: dict[str, Any]):
+    from twinie.engine.discovery.models import DiscoveredEdge
+
+    return [DiscoveredEdge(**e) for e in record["discovery"]["report"]["edges"]]
