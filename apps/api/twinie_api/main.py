@@ -196,6 +196,27 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
 
         return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
+    # ------------------------------------------------------------------ replay laboratory and operational metrics
+    @app.post("/api/experiments")
+    def run_experiment(req: S.ExperimentRequest):
+        with _service_errors():
+            return service.run_experiment(req.mode, req.run_id, req.other_run_id)
+
+    @app.get("/api/experiments")
+    def list_experiments(limit: int = 50):
+        with _service_errors():
+            return service.list_experiments(limit)
+
+    @app.get("/api/experiments/{experiment_id}")
+    def get_experiment(experiment_id: str):
+        with _service_errors():
+            return service.get_experiment(experiment_id)
+
+    @app.get("/api/metrics/operations")
+    def operational_metrics():
+        from twinie.evaluation.replay import operational_metrics as om
+        return om(service)
+
     @app.post("/api/discovery", response_model=S.DiscoveryResult)
     def discover(req: S.DiscoveryRequest):
         config = req.model_dump(exclude={"dataset_id", "acknowledge_setpoint_exogeneity", "routing_decision_id"})

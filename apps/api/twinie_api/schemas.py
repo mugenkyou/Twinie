@@ -395,6 +395,12 @@ class InvestigateRequest(_Strict):
     title: Optional[str] = Field(default=None, min_length=1, max_length=120)
 
 
+class ExperimentRequest(_Strict):
+    mode: Literal["exact", "reexecute", "compare"]
+    run_id: HandleStr
+    other_run_id: Optional[HandleStr] = None
+
+
 class InvestigationStage(BaseModel):
     model_config = ConfigDict(extra="allow")
     stage: str

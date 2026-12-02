@@ -249,7 +249,10 @@ def run_investigation(svc: TwinieService, dataset_id: str, treatment: str, outco
         return finish("abstained", "Discovery could not produce a graph from this data.")
     g = res["graph_uncertainty"]
     run.stage("discovery", "ok", f"{g['edges']} edges: {g['definite_directed']} definite -->, "
-                                 f"{g['with_unresolved_endpoints']} with unresolved endpoints.", report_id=disc["report_id"])
+                                 f"{g['with_unresolved_endpoints']} with unresolved endpoints."
+              + (" (served from the seeded discovery cache: duration is a cache hit, not a computation)"
+                 if disc.get("served_from_cache") else ""),
+              report_id=disc["report_id"], served_from_cache=bool(disc.get("served_from_cache")))
 
     # ---- PAG -> partial SCM
     run.begin("model", input_reference={"report_id": disc["report_id"]})
