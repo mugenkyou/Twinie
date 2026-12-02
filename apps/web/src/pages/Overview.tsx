@@ -92,7 +92,7 @@ export function Overview({ onOpenInvestigation }: { onOpenInvestigation: (id: st
         </div>
       </div>
 
-      <Panel title="Recent investigations" className="" actions={<Button onClick={() => go("history")}>All</Button>}>
+      <Panel title="Recent investigations" className="mt" actions={<Button onClick={() => go("history")}>All</Button>}>
         {recent.length ? (
           <div className="scroll-x"><table>
             <thead><tr><th>Investigation</th><th>Effect</th><th>Identification</th><th>Estimate</th><th>Saved</th></tr></thead>

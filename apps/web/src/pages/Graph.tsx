@@ -21,7 +21,7 @@ export function GraphExplorer({ discovery }: { discovery: DiscoveryResult }) {
   return (
     <div className="stack">
       <ExogeneityBanner active={discovery.setpoint_exogeneity_assumed} />
-      <div className="main-side" style={{ gridTemplateColumns: "minmax(0,1fr) 340px" }}>
+      <div className="main-side">
         <Panel title={`${rep.algorithm === "pc" ? "CPDAG" : "PAG"} · ${rep.variables.length} variables · ${rep.edges.length} edges`}>
           {rep.status !== "SUCCESS" ? <Callout tone="warning" title="Discovery did not produce a graph">{rep.reason}</Callout> : (
             <PagGraph variables={rep.variables} edges={rep.edges} algorithm={rep.algorithm}

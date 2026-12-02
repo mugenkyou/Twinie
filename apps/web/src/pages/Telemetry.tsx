@@ -161,7 +161,7 @@ export function Telemetry() {
 
           <Panel title="Variable explorer" className="">
             {!preview ? <Skeleton height={220} /> : (
-              <div className="main-side" style={{ gridTemplateColumns: "minmax(0,320px) minmax(0,1fr)" }}>
+              <div className="main-side explorer">
                 <div>
                   <div className="var-list" role="group" aria-label="Variables">
                     {ds.columns.map((c) => (
