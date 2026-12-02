@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "../api/client";
 import { EstimateView, IdentificationView, ProvenanceView } from "../components/Report";
+import { MemoryContextView } from "./Memory";
 import { Button, Callout, ErrorText, ExogeneityBanner, Panel, useAction } from "../components/ui";
 import { useSession } from "../state";
 
@@ -54,6 +55,7 @@ export function Results({ onOpenInvestigation }: { onOpenInvestigation: (id: str
         </Panel>
       </div>
       {s.estimate && <Panel title="Identification behind this estimate" className=""><IdentificationView ident={i} /></Panel>}
+      <MemoryContextView ctx={s.estimate?.memory_context ?? id.memory_context} />
       <div style={{ marginTop: 16 }}>
         <ProvenanceView dataset={s.datasets.find((d) => d.dataset_id === s.discovery!.dataset_id) ?? null} discovery={s.discovery}
                         modelId={s.model.model_id} identificationId={id.identification_id} estimateId={s.estimate?.estimate_id} />

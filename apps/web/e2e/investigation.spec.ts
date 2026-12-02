@@ -110,6 +110,17 @@ test("full investigation: telemetry → discovery → PAG → identification →
   await expect(page.getByTestId("integrity")).toHaveText("ok");
   await page.screenshot({ path: `${SHOTS}/08_history_report.png`, fullPage: true });
 
+  // 6b. Causal memory: both saved findings became claims; the abstention stays unidentified
+  await nav(page, "Causal memory");
+  const claims = page.getByTestId("claims-table");
+  await expect(claims.locator("tr", { hasText: "coolant_setpoint → temperature" }).locator('[data-status="supported"]')).toBeVisible();
+  await expect(claims.locator("tr", { hasText: "temperature → failure" }).locator('[data-status="unidentified"]')).toBeVisible();
+  await claims.getByText("coolant_setpoint → temperature").click();
+  await expect(page.getByTestId("claim-history")).toContainText("supported");
+  await page.screenshot({ path: `${SHOTS}/10_causal_memory.png`, fullPage: true });
+  await nav(page, "History");
+  await page.getByTestId("history-table").getByText("E2E: coolant setpoint → temperature").first().click();
+
   // 7. Responsive: the saved report and the graph stay usable without page-level horizontal overflow
   for (const [name, width, height] of [["desktop", 1440, 900], ["tablet", 820, 1180], ["mobile", 390, 844]] as const) {
     await page.setViewportSize({ width, height });

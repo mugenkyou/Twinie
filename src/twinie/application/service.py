@@ -6,6 +6,8 @@ investigation persistence all happen here, by calling the engine.
 
 All results are JSON-safe dicts. Errors are ServiceError with a kind: "not_found", "invalid" or
 "too_large". Session artifacts live in memory; saved investigations live on disk (InvestigationStore).
+Causal memory (twinie.memory) is advisory: it is read after an analysis step and written after a save, never fed
+into discovery, identification or estimation, and a memory failure never fails the analysis.
 """
 from __future__ import annotations
 
@@ -14,6 +16,7 @@ from datetime import datetime, timezone
 from importlib import resources
 import io
 import json
+import logging
 import math
 import os
 from pathlib import Path
@@ -29,6 +32,9 @@ from twinie.application.session import SessionRegistry
 from twinie.engine.causal_model.builder import canonical_edges, compute_dataset_fingerprint
 from twinie.engine.discovery.config import DiscoveryConfig
 from twinie.intelligence.routing import known_estimate_caveats, route_discovery
+from twinie.memory import CausalMemory, MemoryContext, RegimeMetadata, extract_evidence
+
+log = logging.getLogger("twinie.service")
 
 ErrorKind = Literal["not_found", "invalid", "too_large"]
 
@@ -72,6 +78,7 @@ class TwinieService:
     def __init__(self, data_dir: Path | None = None) -> None:
         self.registry = SessionRegistry()
         self.investigations = InvestigationStore(Path(data_dir or default_data_dir()) / "investigations")
+        self.memory = CausalMemory(Path(data_dir or default_data_dir()) / "memory")
         self._lock = threading.Lock()
         self._datasets: dict[str, dict[str, Any]] = {}
         self._quality: dict[str, dict[str, Any]] = {}
@@ -218,14 +225,7 @@ class TwinieService:
     def describe_dataset(self, dataset_id: str) -> dict[str, Any]:
         """Metadata plus per-column summary statistics; no raw rows."""
         meta = self.get_dataset(dataset_id)
-        data = self._data(dataset_id)
-        stats = {}
-        for c in data.columns:
-            col = data[c]
-            if pd.api.types.is_numeric_dtype(col):
-                stats[str(c)] = {"count": int(col.count()), "missing": int(col.isna().sum()),
-                                 "mean": _finite(col.mean()), "std": _finite(col.std()),
-                                 "min": _finite(col.min()), "max": _finite(col.max())}
+        stats = self._operating_summary(dataset_id)
         return {**meta, "summary": stats, "latest_quality_status": (self._quality.get(dataset_id) or {}).get("status")}
 
     def preview(self, dataset_id: str, offset: int = 0, limit: int = 25, points: int = 400) -> dict[str, Any]:
@@ -383,7 +383,7 @@ class TwinieService:
                "identification_id": identification_id, "identification": result.to_dict()}
         with self._lock:
             self._identifications[identification_id] = out
-        return out
+        return {**out, "memory_context": self._memory_context(out, None)}
 
     def estimate(self, dataset_id: str, report_id: str, model_id: str, identification_id: str, target_value: float,
                  baseline_value: float | None = None, single_regime_confirmed: bool = False,
@@ -417,7 +417,7 @@ class TwinieService:
                "known_caveats": caveats, "created_at": _now()}
         with self._lock:
             self._estimates[out["estimate_id"]] = out
-        return out
+        return {**out, "memory_context": self._memory_context(self._identifications.get(identification_id), out)}
 
     # ------------------------------------------------------------------ investigations
     def save_investigation(self, title: str, dataset_id: str, report_id: str, model_id: str,
@@ -451,7 +451,12 @@ class TwinieService:
             "data_quality": self._quality.get(dataset_id) or (self._quality.get(parent) if parent else None),
             "regime": self._regime.get(dataset_id) or (self._regime.get(parent) if parent else None),
         }
-        return self.investigations.add(record)
+        saved = self.investigations.add(record)
+        try:  # the investigation is already saved; a memory failure must not undo or fail that
+            self.memory.register(saved, operating_summary=self._operating_summary(dataset_id))
+        except Exception:  # noqa: BLE001
+            log.exception("Causal memory could not register investigation %s", saved["investigation_id"])
+        return saved
 
     def get_investigation(self, investigation_id: str) -> dict[str, Any]:
         record = self.investigations.get(investigation_id)
@@ -492,6 +497,103 @@ class TwinieService:
             "notes": ["Descriptive comparison only: no statistical test of differences between estimates is performed.",
                       "Estimates from different data, windows or assumptions are not directly comparable."],
         }
+
+    # ------------------------------------------------------------------ causal memory (advisory)
+    def _operating_summary(self, dataset_id: str) -> dict[str, Any]:
+        """Per-column summary statistics of a registered dataset (no raw rows)."""
+        data = self._data(dataset_id)
+        stats = {}
+        for c in data.columns:
+            col = data[c]
+            if pd.api.types.is_numeric_dtype(col):
+                stats[str(c)] = {"count": int(col.count()), "missing": int(col.isna().sum()),
+                                 "mean": _finite(col.mean()), "std": _finite(col.std()),
+                                 "min": _finite(col.min()), "max": _finite(col.max())}
+        return stats
+
+    def _current_regime(self, dataset_id: str) -> RegimeMetadata:
+        meta = self._datasets.get(dataset_id) or {}  # absent for frames registered straight into the registry
+        parent = meta.get("parent_dataset_id")
+        reg = (self._regime.get(dataset_id) or (self._regime.get(parent) if parent else None) or {}).get("report") or {}
+        return RegimeMetadata(regime_label=meta.get("label") if meta.get("source") == "window" else None,
+                              window=meta.get("window"), parent_dataset_id=parent, synthetic=meta.get("synthetic"),
+                              regime_assessment_status=reg.get("status"),
+                              regime_affected_variables=list(reg.get("affected_variables") or []),
+                              operating_summary=self._operating_summary(dataset_id))
+
+    def _memory_context(self, ident: dict[str, Any] | None, est: dict[str, Any] | None) -> dict[str, Any]:
+        """History for a live result. Read-only and advisory; on any failure returns an error note instead."""
+        try:
+            if ident is None:
+                raise LookupError("identification is not in this session")
+            ds_id, rep_id = ident["dataset_id"], ident["report_id"]
+            rep, i = self._reports.get(rep_id) or {}, ident["identification"]
+            current = {"investigation_id": "current", "created_at": _now(), "dataset_id": ds_id, "report_id": rep_id,
+                       "model_id": ident["model_id"], "treatment": i["treatment"], "outcome": i["outcome"],
+                       "identification_status": i["status"], "identification": i, "estimate": est, "discovery": rep,
+                       "ci_test": (rep.get("config") or {}).get("ci_test"),
+                       "setpoint_exogeneity_assumed": rep.get("setpoint_exogeneity_assumed"),
+                       "dataset": self._datasets.get(ds_id) or {}, "integrity": "ok"}
+            regime = self._current_regime(ds_id)
+            finding = extract_evidence(current, regime.operating_summary)
+            finding.regime = regime
+            self._sync_memory()
+            ctx = self.memory.context(i["treatment"], i["outcome"], regime, finding)
+        except Exception as exc:  # noqa: BLE001 - memory must never break an ordinary analysis
+            log.exception("Causal memory context failed")
+            ctx = MemoryContext(error=f"Causal memory unavailable: {type(exc).__name__}: {exc}")
+        return ctx.model_dump(mode="json")
+
+    def _sync_memory(self) -> dict[str, Any]:
+        """Bring evidence up to date with saved investigations (older records and the other process's saves)."""
+        return self.memory.sync(self.investigations.list()).model_dump()
+
+    def _regime_or_none(self, dataset_id: str | None) -> RegimeMetadata | None:
+        return self._current_regime(dataset_id) if dataset_id else None
+
+    def memory_search(self, treatment: str | None = None, outcome: str | None = None,
+                      variables: list[str] | None = None, status: str | None = None,
+                      dataset_id: str | None = None, limit: int = 50) -> dict[str, Any]:
+        if not 1 <= limit <= 200:
+            raise ServiceError("limit must be between 1 and 200.")
+        if dataset_id:
+            self.get_dataset(dataset_id)  # unknown dataset -> not_found, not a silent "unknown regime"
+        current = self._regime_or_none(dataset_id)
+        sync = self._sync_memory()
+        claims = self.memory.search(treatment, outcome, variables, current, status, limit)
+        return {"claims": [c.model_dump(mode="json") for c in claims], "sync": sync,
+                "compared_with_dataset": dataset_id}
+
+    def memory_claim(self, claim_id: str, dataset_id: str | None = None) -> dict[str, Any]:
+        if dataset_id:
+            self.get_dataset(dataset_id)
+        current = self._regime_or_none(dataset_id)
+        self._sync_memory()
+        try:
+            return self.memory.claim(claim_id, current).model_dump(mode="json")
+        except KeyError as exc:
+            raise ServiceError(f"Unknown claim_id {claim_id!r}.", "not_found") from exc
+
+    def memory_evidence(self, claim_id: str | None = None) -> list[dict[str, Any]]:
+        self._sync_memory()
+        return [e.model_dump(mode="json") for e in self.memory.evidence(claim_id)]
+
+    def memory_contradictions(self) -> list[dict[str, Any]]:
+        self._sync_memory()
+        return [c.model_dump(mode="json") for c in self.memory.contradictions()]
+
+    def review_claim(self, claim_id: str, status: str, reason: str) -> dict[str, Any]:
+        """Record a person's decision that a claim is superseded or invalidated. Appended; nothing is overwritten."""
+        if status not in ("superseded", "invalidated"):
+            raise ServiceError("status must be 'superseded' or 'invalidated'; other statuses follow from the evidence.")
+        if not reason or not reason.strip() or len(reason) > 2000:
+            raise ServiceError("reason must be 1-2000 characters.")
+        self._sync_memory()
+        try:
+            self.memory.review(claim_id, status, reason)  # type: ignore[arg-type]
+        except KeyError as exc:
+            raise ServiceError(f"Unknown claim_id {claim_id!r}.", "not_found") from exc
+        return self.memory_claim(claim_id)
 
     def health(self) -> dict[str, Any]:
         return {"datasets": len(self._datasets), "investigations": len(self.investigations)}
