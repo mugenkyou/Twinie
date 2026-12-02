@@ -66,7 +66,7 @@ export function Telemetry() {
                 addDataset(await api.uploadCsv(f));
               })}>Upload CSV</Button>
             </div>
-            <p className="muted">Numeric columns from the observable factory variables only; hidden simulator columns are rejected. The simulator is synthetic.</p>
+            <p className="muted">Numeric columns from the observable factory variables only; hidden simulator columns are rejected. The simulator is synthetic. <a href="/sample-telemetry.csv" download>Download a sample CSV</a> (5,000 synthetic rows, one regime) to try the upload.</p>
             <ErrorText error={load.error} />
           </div>
         </Panel>
