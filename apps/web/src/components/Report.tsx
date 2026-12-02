@@ -1,35 +1,38 @@
 import { useState } from "react";
 import type { DatasetSummary, DiscoveryResult, EstimateResult, Identification } from "../api/types";
-import { Callout, ExogeneityBanner, KV, List, Panel, StatusBadge, fmt } from "./ui";
+import { Callout, Disclosure, ExogeneityBanner, KV, List, Metric, Panel, StatusBadge, fmt } from "./ui";
 
 /** Point + interval against a zero reference. Positions backend values only; computes no statistic. */
-export function EffectInterval({ effect, lo, hi }: { effect: number; lo: number; hi: number }) {
+export function EffectInterval({ effect, lo, hi, outcome }: { effect: number; lo: number; hi: number; outcome?: string }) {
   const [hover, setHover] = useState(false);
   const min = Math.min(lo, 0), max = Math.max(hi, 0);
   const pad = (max - min || Math.abs(effect) || 1) * 0.15;
   const a = min - pad, b = max + pad;
-  const W = 520, x = (v: number) => 20 + ((v - a) / (b - a)) * (W - 40);
+  const W = 640, x = (v: number) => 24 + ((v - a) / (b - a)) * (W - 48);
   const ticks = Array.from({ length: 5 }, (_, i) => a + ((b - a) * i) / 4);
   return (
-    <div className="graph-wrap" style={{ maxWidth: 560 }}>
-      <svg viewBox={`0 0 ${W} 86`} role="img" data-testid="effect-interval"
+    <div className="graph-wrap" style={{ maxWidth: 680 }}>
+      <svg viewBox={`0 0 ${W} 112`} role="img" data-testid="effect-interval" style={{ background: "transparent" }}
            aria-label={`Estimated effect ${fmt(effect)}, 95% interval ${fmt(lo)} to ${fmt(hi)}`}>
-        <line x1={20} x2={W - 20} y1={58} y2={58} stroke="var(--border)" />
+        <rect x={x(Math.min(0, a))} y={14} width={Math.max(0, x(0) - x(a))} height={50} fill="var(--cream)" opacity={0.7} />
+        {ticks.map((t, i) => <line key={i} x1={x(t)} x2={x(t)} y1={14} y2={64} stroke="var(--border)" />)}
+        <line x1={24} x2={W - 24} y1={64} y2={64} stroke="var(--line)" />
         {ticks.map((t, i) => (
           <g key={i}>
-            <line x1={x(t)} x2={x(t)} y1={58} y2={62} stroke="var(--text-secondary)" />
-            <text x={x(t)} y={76} textAnchor="middle" fontSize={10.5} fill="var(--text-secondary)">{fmt(t, 3)}</text>
+            <line x1={x(t)} x2={x(t)} y1={64} y2={69} stroke="var(--line)" />
+            <text x={x(t)} y={84} textAnchor="middle" fontSize={12} fill="var(--ink-2)">{fmt(t, 3)}</text>
           </g>
         ))}
-        <line x1={x(0)} x2={x(0)} y1={8} y2={58} stroke="var(--text-secondary)" strokeDasharray="3 3" />
-        <text x={x(0) + 4} y={16} fontSize={10.5} fill="var(--text-secondary)">no effect</text>
+        <line x1={x(0)} x2={x(0)} y1={10} y2={64} stroke="var(--ink)" strokeWidth={1.5} />
+        <text x={x(0) + 6} y={22} fontSize={12} fill="var(--ink)" fontWeight={600}>no effect (0)</text>
         <g onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-          <rect x={x(lo) - 2} y={22} width={Math.max(4, x(hi) - x(lo) + 4)} height={24} fill="transparent" />
-          <line x1={x(lo)} x2={x(hi)} y1={34} y2={34} stroke="var(--accent)" strokeWidth={3} strokeLinecap="round" />
-          <line x1={x(lo)} x2={x(lo)} y1={27} y2={41} stroke="var(--accent)" strokeWidth={2} />
-          <line x1={x(hi)} x2={x(hi)} y1={27} y2={41} stroke="var(--accent)" strokeWidth={2} />
-          <circle cx={x(effect)} cy={34} r={6} fill="var(--accent-strong)" stroke="var(--surface-1)" strokeWidth={2} />
+          <rect x={x(lo) - 4} y={28} width={Math.max(8, x(hi) - x(lo) + 8)} height={30} fill="transparent" />
+          <line x1={x(lo)} x2={x(hi)} y1={43} y2={43} stroke="var(--chart-1)" strokeWidth={3} strokeLinecap="round" />
+          <line x1={x(lo)} x2={x(lo)} y1={35} y2={51} stroke="var(--chart-1)" strokeWidth={2.5} />
+          <line x1={x(hi)} x2={x(hi)} y1={35} y2={51} stroke="var(--chart-1)" strokeWidth={2.5} />
+          <circle cx={x(effect)} cy={43} r={7.5} fill="var(--sun)" stroke="var(--ink)" strokeWidth={2} />
         </g>
+        <text x={W / 2} y={106} textAnchor="middle" fontSize={12} fill="var(--ink-2)">change in {outcome ?? "outcome"} under the stated contrast</text>
       </svg>
       {hover && <div className="tooltip" style={{ left: 24, top: 0 }}>effect {fmt(effect)} · 95% CI [{fmt(lo)}, {fmt(hi)}]</div>}
     </div>
@@ -63,8 +66,8 @@ export function IdentificationView({ ident }: { ident: Identification }) {
         ["Effect type", ident.effect_type],
         ["Latent confounding represented", ident.latent_confounding_represented ? "yes" : "no"],
       ]} />
-      <div><h3>Identification reasoning</h3><List items={ident.reasoning} /></div>
-      <div><h3>Identification assumptions</h3><List items={ident.assumptions} /></div>
+      <Disclosure title="Identification reasoning" count={ident.reasoning.length} open={ident.status !== "IDENTIFIED"}><List items={ident.reasoning} /></Disclosure>
+      <Disclosure title="Identification assumptions" count={ident.assumptions.length}><List items={ident.assumptions} /></Disclosure>
     </div>
   );
 }
@@ -72,52 +75,48 @@ export function IdentificationView({ ident }: { ident: Identification }) {
 export function EstimateView({ result }: { result: EstimateResult }) {
   const e = result.estimate;
   const estimated = e.status === "ESTIMATED" && e.estimated_effect !== null;
+  const warned = result.known_caveats.length > 0;
   return (
     <div className="stack" data-testid="estimate-view">
-      <div className="row"><StatusBadge status={e.status} /><span className="mono">{e.estimator_name}</span></div>
+      <div className="row"><StatusBadge status={e.status} />{estimated && warned && <span className="badge warning">! estimated with warnings</span>}<span className="mono">{e.estimator_name}</span></div>
       {estimated ? (
         <>
           <div>
-            <div className="stat-label">Estimated causal contrast</div>
+            <div className="stat-label">Estimated causal contrast · {e.treatment} → {e.outcome}</div>
             <div className="effect-hero" data-testid="effect-value">{fmt(e.estimated_effect)}</div>
             <div className="muted">
               E[{e.outcome} | do({e.treatment} = {fmt(e.target_value)})] − E[{e.outcome} | do({e.treatment} ={" "}
               {e.baseline_value === null ? "observed" : fmt(e.baseline_value)})] · 95% CI{" "}
               <span data-testid="ci">[{fmt(e.ci_lower)}, {fmt(e.ci_upper)}]</span>
+              {e.estimated_effect !== null && e.estimated_effect !== 0 && <> · direction: <b>{e.estimated_effect > 0 ? "increases" : "decreases"} {e.outcome}</b></>}
             </div>
           </div>
-          {e.ci_lower !== null && e.ci_upper !== null && <EffectInterval effect={e.estimated_effect!} lo={e.ci_lower} hi={e.ci_upper} />}
-          <p className="muted">The interval reflects sampling uncertainty under the stated assumptions. It does not measure
+          {e.ci_lower !== null && e.ci_upper !== null && <EffectInterval effect={e.estimated_effect!} lo={e.ci_lower} hi={e.ci_upper} outcome={e.outcome} />}
+          <p className="muted" style={{ margin: 0 }}>The interval reflects sampling uncertainty under the stated assumptions. It does not measure
             whether the causal assumptions hold: identification and estimation are separate steps.</p>
         </>
       ) : (
-        <Callout tone="warning" title={`Abstained: ${e.status.replace(/_/g, " ")}`}>
+        <Callout tone="abstain" title={`Twinie did not estimate this effect (${e.status.replace(/_/g, " ").toLowerCase()})`}>
           <span data-testid="abstention-reason">{e.reasoning[e.reasoning.length - 1] ?? "No reason given."}</span>
-          <span className="muted"> No effect estimate is reported.</span>
+          <span className="muted"> No effect estimate is reported. This is an abstention, not a failure and not a zero effect.</span>
         </Callout>
       )}
       {result.known_caveats.map((c, i) => <Callout key={i} tone="warning" title="Known limitation for this estimand">{c}</Callout>)}
-      <div className="grid cols-2">
-        <div>
-          <h3>Bootstrap</h3>
-          <KV rows={[
-            ["Method", e.bootstrap_method],
-            ["Replicates", `${e.bootstrap_success_count} of ${e.bootstrap_requested_count} succeeded`],
-            ["Success rate", e.bootstrap_success_rate === null ? "—" : `${(e.bootstrap_success_rate * 100).toFixed(1)}%`],
-            ["Rows used", e.n_rows_used],
-            ["Outcome type", e.outcome_type],
-            ["Target / baseline means", `${fmt(e.estimated_target_mean)} / ${fmt(e.estimated_baseline_mean)}`],
-          ]} />
-        </div>
-        <div>
-          <h3>Diagnostics</h3>
-          <KV rows={Object.entries(e.diagnostics).map(([k, v]) => [k, typeof v === "number" ? fmt(v) : <code>{JSON.stringify(v)}</code>])} />
+      <div><h3>Diagnostics</h3>
+        <div className="grid cols-3" style={{ gap: 10 }}>
+          <Metric label="Bootstrap replicates" value={`${e.bootstrap_success_count}/${e.bootstrap_requested_count}`} sub={e.bootstrap_method} />
+          <Metric label="Success rate" value={e.bootstrap_success_rate === null ? "—" : `${(e.bootstrap_success_rate * 100).toFixed(1)}%`} />
+          <Metric label="Rows used" value={e.n_rows_used?.toLocaleString?.() ?? e.n_rows_used} sub={`outcome: ${e.outcome_type}`} />
         </div>
       </div>
-      <div><h3>Estimation reasoning</h3><List items={e.reasoning} /></div>
+      <Disclosure title="All diagnostics" count={Object.keys(e.diagnostics).length}>
+        <KV rows={[["Target / baseline means", `${fmt(e.estimated_target_mean)} / ${fmt(e.estimated_baseline_mean)}`],
+          ...Object.entries(e.diagnostics).map(([k, v]): [string, React.ReactNode] => [k, typeof v === "number" ? fmt(v) : <code>{JSON.stringify(v)}</code>])]} />
+      </Disclosure>
+      <Disclosure title="Estimation reasoning" count={e.reasoning.length}><List items={e.reasoning} /></Disclosure>
       <div className="grid cols-2">
-        <div><h3>Assumptions</h3><List items={e.assumptions} /></div>
-        <div><h3>Limitations</h3><List items={e.limitations} /></div>
+        <Disclosure title="Assumptions" count={e.assumptions.length}><List items={e.assumptions} /></Disclosure>
+        <Disclosure title="Limitations" count={e.limitations.length}><List items={e.limitations} /></Disclosure>
       </div>
     </div>
   );

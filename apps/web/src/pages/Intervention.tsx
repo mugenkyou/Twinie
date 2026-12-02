@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { IdentificationView } from "../components/Report";
-import { Button, Callout, ErrorText, ExogeneityBanner, Panel, StatusBadge, useAction } from "../components/ui";
+import { Button, Empty, ErrorText, ExogeneityBanner, Panel, StatusBadge, Stepper, useAction, type StepState } from "../components/ui";
+import { Callout } from "../components/ui";
 import { useSession } from "../state";
 
 export function Intervention() {
@@ -26,28 +27,38 @@ export function Intervention() {
     }).catch(() => undefined);
   }, [treatment, s.dataset?.dataset_id]);
 
-  if (!s.discovery || !s.model) return <Callout tone="info" title="No causal model yet">Run causal discovery first.</Callout>;
+  if (!s.discovery || !s.model) return <Empty title="No causal model yet" action={<Button primary onClick={() => go("discovery")}>Go to Discovery</Button>}>Run causal discovery first.</Empty>;
   const ident = s.identification?.identification;
   const canEstimate = ident?.status === "IDENTIFIED" && target.trim() !== "" && !Number.isNaN(Number(target));
 
+  const blocked = !!ident && ident.status !== "IDENTIFIED";
+  const steps: { label: string; note?: string; state: StepState }[] = [
+    { label: "Define", note: "treatment and outcome", state: treatment && outcome ? "done" : "current" },
+    { label: "Identify", note: "check the graph", state: ident ? "done" : treatment && outcome ? "current" : "pending" },
+    { label: "Estimate", note: "choose do(T = t)", state: blocked ? "blocked" : s.estimate ? "done" : ident ? "current" : "pending" },
+    { label: "Results", note: "estimate or abstention", state: s.estimate ? "done" : blocked ? "current" : "pending" },
+  ];
+  const outside = range && target.trim() !== "" && !Number.isNaN(Number(target)) && (Number(target) < range[0] || Number(target) > range[1]);
   return (
     <>
       <div className="page-head">
         <div>
+          <div className="eyebrow">Analysis · 4</div>
           <h1>Intervention analysis</h1>
-          <p>Ask what would happen to an outcome if a variable were set to a value: do(T = t). Twinie first checks whether the
-            graph identifies the effect (PAG generalised adjustment criterion) and estimates it only if it does.</p>
+          <p>What would happen to an outcome if a variable were set to a value, do(T = t)? Twinie checks that the graph identifies the effect and estimates it only if it does.</p>
         </div>
       </div>
+      <Stepper steps={steps} />
       <ExogeneityBanner active={s.discovery.setpoint_exogeneity_assumed} />
       <div className="grid cols-2" style={{ marginTop: 12 }}>
-        <Panel title="1 · Identification">
+        <Panel title="Identification">
           <div className="stack">
             <div className="form-grid">
               <label className="field">Treatment
                 <select aria-label="Treatment" value={treatment} onChange={(e) => setTreatment(e.target.value)}>
                   <option value="">choose…</option>{vars.map((v) => <option key={v}>{v}</option>)}
                 </select>
+                {treatment && s.dataset && <span className="muted" style={{ fontWeight: 400 }}>{s.dataset.dtypes[treatment]}{s.dataset.missing[treatment] ? ` · ${s.dataset.missing[treatment]} missing` : ""}</span>}
               </label>
               <label className="field">Outcome
                 <select aria-label="Outcome" value={outcome} onChange={(e) => setOutcome(e.target.value)}>
@@ -66,9 +77,9 @@ export function Intervention() {
           </div>
         </Panel>
 
-        <Panel title="2 · Estimation">
+        <Panel title="Estimation">
           <div className="stack">
-            {!ident && <p className="muted">Identify an effect first.</p>}
+            {!ident && <Empty title="Waiting for identification">Define a treatment and outcome, then run identification.</Empty>}
             {ident && ident.status !== "IDENTIFIED" && (
               <Callout tone="warning" title="Estimation is unavailable">The identifier returned {ident.status.replace(/_/g, " ")}, so no estimate is attempted.</Callout>
             )}
@@ -78,12 +89,13 @@ export function Intervention() {
                   <label className="field">Target value do({ident.treatment} = …)<input aria-label="Target value" value={target} onChange={(e) => setTarget(e.target.value)} /></label>
                   <label className="field">Baseline value (blank = observed)<input aria-label="Baseline value" value={baseline} onChange={(e) => setBaseline(e.target.value)} /></label>
                 </div>
-                {range && <p className="muted">Observed {ident.treatment} range in this window: {range[0].toFixed(3)} to {range[1].toFixed(3)}. Values outside the data's support make the estimator abstain.</p>}
+                {range && <p className="muted" style={{ margin: 0 }}>Observed {ident.treatment} range in this window: <b>{range[0].toFixed(3)} to {range[1].toFixed(3)}</b>. Values outside the data's support make the estimator abstain.</p>}
+                {outside && <Callout tone="warning" title="Target is outside the observed support">The estimator will likely abstain rather than extrapolate.</Callout>}
                 <label className="check"><input type="checkbox" aria-label="Single regime confirmed" checked={singleRegime} onChange={(e) => setSingleRegime(e.target.checked)} />
                   <span>I confirm this window is a single operating regime (see the regime check on the Telemetry page)</span></label>
                 <label className="check"><input type="checkbox" aria-label="Temporal continuity confirmed" checked={continuity} onChange={(e) => setContinuity(e.target.checked)} />
                   <span>I confirm rows are contiguous in time (needed for the block bootstrap)</span></label>
-                <p className="muted">These confirmations are recorded. If they are left unchecked, the estimator may abstain or record a weaker assumption.</p>
+                <p className="muted" style={{ margin: 0 }}>These confirmations are recorded. Left unchecked, the estimator may abstain or record a weaker assumption.</p>
               </>
             )}
             <div className="row">

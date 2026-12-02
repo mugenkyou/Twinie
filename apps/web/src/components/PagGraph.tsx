@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Edge, Endpoint } from "../api/types";
 
 export type EdgeClass = "definite" | "bidirected" | "uncertain" | "undirected";
@@ -45,14 +45,15 @@ const COLORS: Record<EdgeClass, string> = {
 };
 const DASH: Record<EdgeClass, string | undefined> = { definite: undefined, bidirected: "9 5", uncertain: "4 4", undirected: "1 4" };
 
-const W = 860, H = 540, NH = 30;
-const nodeW = (name: string) => Math.max(70, name.length * 7.4 + 22);
+const W = 960, H = 600, NH = 32;
+const nodeW = (name: string) => Math.max(76, name.length * 7.6 + 24);
+type Pos = Record<string, { x: number; y: number }>;
 
-function layout(vars: string[]): Record<string, { x: number; y: number }> {
-  const pos: Record<string, { x: number; y: number }> = {};
+function layout(vars: string[]): Pos {
+  const pos: Pos = {};
   vars.forEach((v, i) => {
     const t = (2 * Math.PI * i) / vars.length - Math.PI / 2;
-    pos[v] = { x: W / 2 + 315 * Math.cos(t), y: H / 2 + 205 * Math.sin(t) };
+    pos[v] = { x: W / 2 + 350 * Math.cos(t), y: H / 2 + 220 * Math.sin(t) };
   });
   return pos;
 }
@@ -66,76 +67,133 @@ function exitPoint(x: number, y: number, tx: number, ty: number, w: number) {
 
 function Mark({ mark, x, y, ux, uy, color }: { mark: Endpoint; x: number; y: number; ux: number; uy: number; color: string }) {
   if (mark === "ARROW") {
-    // arrowhead pointing into the node (direction -u from the node boundary point)
     const bx = x + ux * 12, by = y + uy * 12, px = -uy * 5.5, py = ux * 5.5;
     return <polygon data-mark="ARROW" points={`${x},${y} ${bx + px},${by + py} ${bx - px},${by - py}`} fill={color} />;
   }
   if (mark === "CIRCLE")
-    return <circle data-mark="CIRCLE" cx={x + ux * 6} cy={y + uy * 6} r={5} fill="var(--surface-1)" stroke={color} strokeWidth={2} />;
+    return <circle data-mark="CIRCLE" cx={x + ux * 6} cy={y + uy * 6} r={5} fill="var(--white)" stroke={color} strokeWidth={2} />;
   return null; // TAIL: no glyph
 }
+
+const FULL = { x: 0, y: 0, w: W, h: H };
 
 export function PagGraph({ variables, edges, algorithm, selectedNode, selectedEdge, onSelectNode, onSelectEdge }: {
   variables: string[]; edges: Edge[]; algorithm: string;
   selectedNode: string | null; selectedEdge: number | null;
   onSelectNode: (v: string | null) => void; onSelectEdge: (i: number | null) => void;
 }) {
-  const pos = layout(variables);
+  const [pos, setPos] = useState<Pos>(() => layout(variables));
+  const [view, setView] = useState(FULL);
+  const [full, setFull] = useState(false);
   const [hover, setHover] = useState<{ x: number; y: number; text: string } | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const drag = useRef<{ kind: "pan" | "node"; node?: string; sx: number; sy: number; moved: boolean; view: typeof FULL } | null>(null);
   const incident = (e: Edge) => !selectedNode || e.source === selectedNode || e.target === selectedNode;
 
+  useEffect(() => { setPos(layout(variables)); setView(FULL); }, [variables.join("|")]);
+
+  const zoom = (f: number, cx = view.x + view.w / 2, cy = view.y + view.h / 2) =>
+    setView((v) => { const w = Math.min(W * 3, Math.max(W / 6, v.w * f)), h = w * (H / W); return { x: cx - ((cx - v.x) / v.w) * w, y: cy - ((cy - v.y) / v.h) * h, w, h }; });
+  // wheel needs a non-passive listener to stop the page scrolling while zooming the canvas
+  useEffect(() => {
+    const el = svgRef.current; if (!el) return;
+    const h = (ev: WheelEvent) => {
+      ev.preventDefault();
+      const r = el.getBoundingClientRect();
+      zoom(ev.deltaY > 0 ? 1.12 : 1 / 1.12, view.x + ((ev.clientX - r.left) / r.width) * view.w, view.y + ((ev.clientY - r.top) / r.height) * view.h);
+    };
+    el.addEventListener("wheel", h, { passive: false });
+    return () => el.removeEventListener("wheel", h);
+  });
+
+  const toSvg = (ev: { clientX: number; clientY: number }) => {
+    const r = svgRef.current!.getBoundingClientRect();
+    return { x: view.x + ((ev.clientX - r.left) / r.width) * view.w, y: view.y + ((ev.clientY - r.top) / r.height) * view.h, k: view.w / r.width };
+  };
+  const onDown = (ev: React.PointerEvent, node?: string) => {
+    (ev.currentTarget as Element).setPointerCapture?.(ev.pointerId);
+    drag.current = { kind: node ? "node" : "pan", node, sx: ev.clientX, sy: ev.clientY, moved: false, view };
+    if (node) ev.stopPropagation();
+  };
+  const onMove = (ev: React.PointerEvent) => {
+    const d = drag.current; if (!d) return;
+    const dx = ev.clientX - d.sx, dy = ev.clientY - d.sy;
+    if (Math.hypot(dx, dy) > 3) d.moved = true;
+    if (!d.moved) return;
+    const k = toSvg(ev).k;
+    if (d.kind === "pan") setView({ ...d.view, x: d.view.x - dx * k, y: d.view.y - dy * k });
+    else { const p = toSvg(ev); setPos((q) => ({ ...q, [d.node!]: { x: p.x, y: p.y } })); }
+  };
+  const onUp = () => { setTimeout(() => { drag.current = null; }, 0); };
+  const moved = () => !!drag.current?.moved;
+
   return (
-    <div className="graph-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Causal graph: ${variables.length} variables, ${edges.length} edges`}
-           onClick={() => { onSelectNode(null); onSelectEdge(null); }}>
-        {edges.map((e, i) => {
-          const a = pos[e.source], b = pos[e.target];
-          if (!a || !b) return null;
-          const cls = edgeClass(e);
-          const p = exitPoint(a.x, a.y, b.x, b.y, nodeW(e.source));
-          const q = exitPoint(b.x, b.y, a.x, a.y, nodeW(e.target));
-          const on = incident(e) && (selectedEdge === null || selectedEdge === i);
-          const color = COLORS[cls];
-          return (
-            <g key={i} data-testid="pag-edge" data-class={cls} data-notation={e.notation} opacity={on ? 1 : 0.18}
-               style={{ cursor: "pointer" }}
-               onClick={(ev) => { ev.stopPropagation(); onSelectEdge(i); }}
-               onMouseMove={(ev) => {
-                 const r = (ev.currentTarget.ownerSVGElement as SVGSVGElement).getBoundingClientRect();
-                 setHover({ x: ev.clientX - r.left + 12, y: ev.clientY - r.top + 12, text: `${e.notation} · ${cls}` });
-               }}
-               onMouseLeave={() => setHover(null)}>
-              <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="transparent" strokeWidth={14} />
-              <line x1={p.x + p.ux * (e.source_endpoint === "TAIL" ? 0 : 10)} y1={p.y + p.uy * (e.source_endpoint === "TAIL" ? 0 : 10)}
-                    x2={q.x + q.ux * (e.target_endpoint === "TAIL" ? 0 : 10)} y2={q.y + q.uy * (e.target_endpoint === "TAIL" ? 0 : 10)}
-                    stroke={color} strokeWidth={selectedEdge === i ? 3.5 : 2} strokeDasharray={DASH[cls]} strokeLinecap="round" />
-              <Mark mark={e.source_endpoint} x={p.x} y={p.y} ux={p.ux} uy={p.uy} color={color} />
-              <Mark mark={e.target_endpoint} x={q.x} y={q.y} ux={q.ux} uy={q.uy} color={color} />
-            </g>
-          );
-        })}
-        {variables.map((v) => {
-          const { x, y } = pos[v];
-          const w = nodeW(v);
-          const sel = selectedNode === v;
-          return (
-            <g key={v} data-testid="pag-node" role="button" tabIndex={0} aria-pressed={sel} aria-label={`Variable ${v}`}
-               style={{ cursor: "pointer" }}
-               onClick={(ev) => { ev.stopPropagation(); onSelectEdge(null); onSelectNode(sel ? null : v); }}
-               onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onSelectNode(sel ? null : v); } }}>
-              <rect x={x - w / 2} y={y - NH / 2} width={w} height={NH} rx={8} fill={sel ? "#0f2a38" : "var(--surface-3)"}
-                    stroke={sel ? "var(--accent)" : "var(--border)"} strokeWidth={sel ? 2 : 1} />
-              <text x={x} y={y + 4.5} textAnchor="middle" fill="var(--text-primary)" fontSize={12.5} fontFamily="var(--mono)">{v}</text>
-            </g>
-          );
-        })}
-      </svg>
-      {hover && <div className="tooltip" style={{ left: hover.x, top: hover.y }}>{hover.text}</div>}
-      <div className="legend" aria-label="Edge legend">
+    <div className={`graph-canvas${full ? " full" : ""}`} data-testid="graph-canvas">
+      <div className="graph-tools" role="toolbar" aria-label="Graph view controls">
+        <button className="btn small" aria-label="Zoom in" onClick={() => zoom(1 / 1.25)}>+</button>
+        <button className="btn small" aria-label="Zoom out" onClick={() => zoom(1.25)}>−</button>
+        <button className="btn small" onClick={() => setView(FULL)}>Fit</button>
+        <button className="btn small" onClick={() => { setPos(layout(variables)); setView(FULL); }}>Reset layout</button>
+        <button className="btn small" aria-pressed={full} onClick={() => setFull((f) => !f)}>{full ? "Exit full screen" : "Full screen"}</button>
+      </div>
+      <div className="graph-wrap" style={full ? { flex: 1, minHeight: 0 } : undefined}>
+        <svg ref={svgRef} viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} role="img" aria-label={`Causal graph: ${variables.length} variables, ${edges.length} edges`}
+             style={{ cursor: drag.current?.kind === "pan" ? "grabbing" : "grab", height: full ? "100%" : undefined }}
+             onPointerDown={(ev) => onDown(ev)} onPointerMove={onMove} onPointerUp={onUp}
+             onClick={() => { if (!moved()) { onSelectNode(null); onSelectEdge(null); } }}>
+          {edges.map((e, i) => {
+            const a = pos[e.source], b = pos[e.target];
+            if (!a || !b) return null;
+            const cls = edgeClass(e);
+            const p = exitPoint(a.x, a.y, b.x, b.y, nodeW(e.source));
+            const q = exitPoint(b.x, b.y, a.x, a.y, nodeW(e.target));
+            const on = incident(e) && (selectedEdge === null || selectedEdge === i);
+            const color = COLORS[cls], isSel = selectedEdge === i;
+            return (
+              <g key={i} data-testid="pag-edge" data-class={cls} data-notation={e.notation} opacity={on ? 1 : 0.18}
+                 style={{ cursor: "pointer" }}
+                 onPointerDown={(ev) => ev.stopPropagation()}
+                 onClick={(ev) => { ev.stopPropagation(); onSelectEdge(i); }}
+                 onMouseMove={(ev) => {
+                   const r = svgRef.current!.getBoundingClientRect();
+                   setHover({ x: ev.clientX - r.left + 12, y: ev.clientY - r.top + 12, text: `${e.notation} · ${cls}` });
+                 }}
+                 onMouseLeave={() => setHover(null)}>
+                <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="transparent" strokeWidth={16} />
+                {isSel && <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="var(--sun)" strokeWidth={9} strokeLinecap="round" opacity={0.9} />}
+                <line x1={p.x + p.ux * (e.source_endpoint === "TAIL" ? 0 : 10)} y1={p.y + p.uy * (e.source_endpoint === "TAIL" ? 0 : 10)}
+                      x2={q.x + q.ux * (e.target_endpoint === "TAIL" ? 0 : 10)} y2={q.y + q.uy * (e.target_endpoint === "TAIL" ? 0 : 10)}
+                      stroke={color} strokeWidth={isSel ? 3 : 2} strokeDasharray={DASH[cls]} strokeLinecap="round" />
+                <Mark mark={e.source_endpoint} x={p.x} y={p.y} ux={p.ux} uy={p.uy} color={color} />
+                <Mark mark={e.target_endpoint} x={q.x} y={q.y} ux={q.ux} uy={q.uy} color={color} />
+              </g>
+            );
+          })}
+          {variables.map((v) => {
+            const { x, y } = pos[v];
+            const w = nodeW(v);
+            const sel = selectedNode === v;
+            return (
+              <g key={v} data-testid="pag-node" role="button" tabIndex={0} aria-pressed={sel} aria-label={`Variable ${v}`}
+                 style={{ cursor: "pointer" }}
+                 onPointerDown={(ev) => onDown(ev, v)}
+                 onClick={(ev) => { ev.stopPropagation(); if (moved()) return; onSelectEdge(null); onSelectNode(sel ? null : v); }}
+                 onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onSelectNode(sel ? null : v); } }}>
+                <rect x={x - w / 2} y={y - NH / 2} width={w} height={NH} rx={9} fill={sel ? "var(--sun)" : "var(--cream)"}
+                      stroke={sel ? "var(--ink)" : "var(--line)"} strokeWidth={sel ? 2.5 : 1.2} />
+                <text x={x} y={y + 4.5} textAnchor="middle" fill="var(--ink)" fontSize={13} fontWeight={sel ? 700 : 500} fontFamily="var(--mono)" style={{ userSelect: "none" }}>{v}</text>
+              </g>
+            );
+          })}
+        </svg>
+        {hover && <div className="tooltip" style={{ left: hover.x, top: hover.y }}>{hover.text}</div>}
+      </div>
+      <div className="legend" aria-label="Edge legend" style={{ padding: "8px 14px 10px", marginTop: 0, borderTop: "1px solid var(--border)" }}>
         <LegendItem cls="definite" label={algorithm === "pc" ? "directed (CPDAG)" : "definite  -->"} glyph="arrow" />
         <LegendItem cls="uncertain" label="uncertain  o->  o-o" glyph="circle" />
         <LegendItem cls="bidirected" label="latent common cause  <->" glyph="arrow" />
         <LegendItem cls="undirected" label="undirected  ---" glyph="none" />
+        <span className="muted">Scroll to zoom · drag to pan · drag a node to rearrange</span>
       </div>
     </div>
   );
@@ -148,7 +206,7 @@ function LegendItem({ cls, label, glyph }: { cls: EdgeClass; label: string; glyp
       <svg width="40" height="12" aria-hidden>
         <line x1="2" y1="6" x2={glyph === "none" ? 38 : 28} y2="6" stroke={c} strokeWidth="2" strokeDasharray={DASH[cls]} />
         {glyph === "arrow" && <polygon points="38,6 28,1.5 28,10.5" fill={c} />}
-        {glyph === "circle" && <circle cx="33" cy="6" r="4.5" fill="var(--surface-1)" stroke={c} strokeWidth="2" />}
+        {glyph === "circle" && <circle cx="33" cy="6" r="4.5" fill="var(--white)" stroke={c} strokeWidth="2" />}
       </svg>
       <span className="mono">{label}</span>
     </span>

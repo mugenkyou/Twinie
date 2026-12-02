@@ -1,14 +1,19 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
-import type { Health, InvestigationSummary } from "../api/types";
-import { Button, Callout, Panel, Stat, StatusBadge } from "../components/ui";
+import type { DatasetPreview, Health, InvestigationSummary } from "../api/types";
+import { Sparkline, TimeSeries } from "../components/charts";
+import { Button, Callout, Disclosure, Empty, Metric, Panel, StatusBadge } from "../components/ui";
 import { useSession } from "../state";
+
+const TREND = ["temperature", "machine_load", "coolant_flow", "vibration", "pressure"];
 
 export function Overview({ onOpenInvestigation }: { onOpenInvestigation: (id: string) => void }) {
   const { s, go } = useSession();
   const [health, setHealth] = useState<Health | null>(null);
   const [offline, setOffline] = useState<string | null>(null);
   const [recent, setRecent] = useState<InvestigationSummary[]>([]);
+  const [preview, setPreview] = useState<DatasetPreview | null>(null);
+  const [trend, setTrend] = useState<string | null>(null);
 
   useEffect(() => {
     api.health().then(setHealth).catch((e) => setOffline(e.message));
@@ -16,67 +21,103 @@ export function Overview({ onOpenInvestigation }: { onOpenInvestigation: (id: st
   }, []);
 
   const ds = s.dataset;
+  useEffect(() => {
+    setPreview(null);
+    if (ds) api.preview(ds.dataset_id, 1, 600).then(setPreview).catch(() => undefined);
+  }, [ds?.dataset_id]);
+
   const q = ds ? s.quality[ds.dataset_id] ?? (ds.parent_dataset_id ? s.quality[ds.parent_dataset_id] : undefined) : undefined;
   const regimeKey = ds && (s.regime[ds.dataset_id] ? ds.dataset_id : ds.parent_dataset_id);
   const r = regimeKey ? s.regime[regimeKey] : undefined;
+  const numeric = preview ? Object.keys(preview.series) : [];
+  const shown = trend ?? TREND.find((c) => numeric.includes(c)) ?? numeric[0];
+  const failure = preview?.series["failure"];
+  const events = failure ? failure.filter((v) => v === 1).length : null;
 
   return (
     <>
       <div className="page-head">
         <div>
+          <div className="eyebrow">Workspace</div>
           <h1>Factory overview</h1>
-          <p>Current dataset, monitoring status and the state of the causal analysis chain. Every value comes from the Twinie API.</p>
+          <p>{ds ? <>Working on <span className="mono">{ds.label}</span>{r ? ` · regime ${r.report.status.replace(/_/g, " ").toLowerCase()}` : " · regime not yet compared"}.</> : "Load telemetry to start an analysis. Every value here comes from the Twinie API."}</p>
         </div>
         <Button primary onClick={() => go("telemetry")}>Load telemetry</Button>
       </div>
       {offline && <Callout tone="critical" title="API unreachable">{offline}</Callout>}
+
       <div className="grid cols-4">
-        <Stat label="Engine" value={<StatusBadge status={health ? "ok" : offline ? "OFFLINE" : null} />}
-              sub={health ? `${health.service} v${health.version}` : "checking…"} />
-        <Stat label="Current dataset" value={<span className="mono" style={{ fontSize: 16 }}>{ds?.label ?? "none"}</span>}
-              sub={ds ? `${ds.dataset_id}${ds.synthetic ? " · synthetic" : ""}` : "load simulator data or a CSV"} />
-        <Stat label="Observations" value={ds ? ds.row_count.toLocaleString() : "—"} sub={ds ? `${ds.columns.length} variables` : undefined} />
-        <Stat label="Data quality" value={<StatusBadge status={q?.status} />} sub={q ? `${q.n_issues} issue(s) on ${q.dataset_id}` : "not assessed"} />
+        <Metric accent label="Engine" value={<StatusBadge status={health ? "ok" : offline ? "OFFLINE" : null} />} sub={health ? `${health.service} v${health.version}` : "checking…"} />
+        <Metric label="Active dataset" value={<span className="mono" style={{ fontSize: 17 }}>{ds?.label ?? "none"}</span>}
+                sub={ds ? `${ds.dataset_id}${ds.synthetic ? " · synthetic" : ""}` : "load simulator data or a CSV"} />
+        <Metric label="Observations" value={ds ? ds.row_count.toLocaleString() : "—"} sub={ds ? `${ds.columns.length} variables` : undefined} />
+        <Metric label="Data quality" value={<StatusBadge status={q?.status} />} sub={q ? `${q.n_issues} issue(s) on ${q.dataset_id}` : "not assessed"} />
       </div>
-      <div className="grid cols-3" style={{ marginTop: 16 }}>
-        <Panel title="Regime">
-          <StatusBadge status={r?.report.status} />
-          <p className="muted">
-            {r ? `Rows [${r.reference_window.start}, ${r.reference_window.end}) vs [${r.current_window.start}, ${r.current_window.end}) of ${r.dataset_id}. ` +
-                 (r.report.affected_variables.length ? `Affected: ${r.report.affected_variables.join(", ")}.` : "")
-               : "Compare two windows on the Telemetry page. Twinie does not detect regime boundaries automatically."}
-          </p>
+
+      <div className="main-side" style={{ marginTop: 16 }}>
+        <Panel title="Telemetry" actions={numeric.length > 0 && (
+          <select aria-label="Trend variable" value={shown} onChange={(e) => setTrend(e.target.value)} style={{ minHeight: 32 }}>
+            {numeric.map((c) => <option key={c}>{c}</option>)}
+          </select>)}>
+          {preview && shown ? (
+            <TimeSeries name={shown} values={preview.series[shown]} stride={preview.series_stride} height={250}
+              windows={r && regimeKey === ds?.dataset_id ? [{ label: "reference", ...r.reference_window, color: "#6b6f66" }, { label: "current", ...r.current_window, color: "#b5620a" }] : undefined} />
+          ) : <Empty title={ds ? "Loading telemetry…" : "No telemetry loaded"}>{ds ? null : "The trend of any variable appears here once data is loaded."}</Empty>}
+          {failure && <div className="row" style={{ marginTop: 10 }}>
+            <span className="stat-label">Failure flag</span><div style={{ width: 160 }}><Sparkline values={failure} color="var(--critical)" /></div>
+            <span className="muted">{events} of {failure.length} sampled rows flagged (every {preview!.series_stride === 1 ? "" : `${preview!.series_stride}th `}row)</span>
+          </div>}
         </Panel>
-        <Panel title="Latest causal analysis">
-          {s.discovery ? (
-            <div className="stack">
-              <div className="row"><span className="muted">Discovery</span><StatusBadge status={s.discovery.report.status} />
-                <span className="mono">{s.discovery.config.algorithm}/{s.discovery.config.ci_test}</span></div>
-              <div className="row"><span className="muted">Identification</span><StatusBadge status={s.identification?.identification.status} />
-                {s.identification && <span className="mono">{s.identification.identification.treatment} → {s.identification.identification.outcome}</span>}</div>
-              <div className="row"><span className="muted">Estimate</span><StatusBadge status={s.estimate?.estimate.status} /></div>
-            </div>
-          ) : <p className="muted">No discovery has been run in this session.</p>}
-        </Panel>
-        <Panel title="Recent investigations" actions={<Button onClick={() => go("history")}>All</Button>}>
-          {recent.length ? (
-            <table><tbody>
+
+        <div className="stack">
+          <Panel title="Regime">
+            <StatusBadge status={r?.report.status} />
+            <p className="muted" style={{ marginBottom: 0 }}>
+              {r ? `Rows [${r.reference_window.start}, ${r.reference_window.end}) vs [${r.current_window.start}, ${r.current_window.end}) of ${r.dataset_id}. ` +
+                   (r.report.affected_variables.length ? `Affected: ${r.report.affected_variables.join(", ")}.` : "")
+                 : "Compare two windows on the Telemetry page. Twinie does not detect regime boundaries automatically."}
+            </p>
+          </Panel>
+          <Panel title="Latest causal analysis">
+            {s.discovery ? (
+              <div className="stack">
+                <div className="row"><span className="muted">Discovery</span><StatusBadge status={s.discovery.report.status} />
+                  <span className="mono">{s.discovery.config.algorithm}/{s.discovery.config.ci_test}</span></div>
+                <div className="row"><span className="muted">Identification</span><StatusBadge status={s.identification?.identification.status} />
+                  {s.identification && <span className="mono">{s.identification.identification.treatment} → {s.identification.identification.outcome}</span>}</div>
+                <div className="row"><span className="muted">Estimate</span><StatusBadge status={s.estimate?.estimate.status} /></div>
+              </div>
+            ) : <p className="muted" style={{ margin: 0 }}>No discovery has been run in this session.</p>}
+          </Panel>
+        </div>
+      </div>
+
+      <Panel title="Recent investigations" className="" actions={<Button onClick={() => go("history")}>All</Button>}>
+        {recent.length ? (
+          <div className="scroll-x"><table>
+            <thead><tr><th>Investigation</th><th>Effect</th><th>Identification</th><th>Estimate</th><th>Saved</th></tr></thead>
+            <tbody>
               {recent.map((i) => (
                 <tr key={i.investigation_id} className="clickable" onClick={() => onOpenInvestigation(i.investigation_id)}>
-                  <td>{i.title}</td><td><StatusBadge status={i.estimate_status ?? i.identification_status} /></td>
+                  <td>{i.title}</td><td className="mono">{i.treatment} → {i.outcome}</td>
+                  <td><StatusBadge status={i.identification_status} /></td><td><StatusBadge status={i.estimate_status} /></td>
+                  <td className="muted">{new Date(i.created_at).toLocaleDateString()}</td>
                 </tr>
               ))}
-            </tbody></table>
-          ) : <p className="muted">None saved yet.</p>}
-        </Panel>
+            </tbody>
+          </table></div>
+        ) : <Empty title="No saved investigations">Run an analysis and save it from the Results page.</Empty>}
+      </Panel>
+
+      <div style={{ marginTop: 16 }}>
+        <Disclosure title="How to read Twinie">
+          <ul className="plain">
+            <li><b>Establishes:</b> an effect only after the graph identifies it <i>and</i> the estimator's checks pass. An association is not a cause.</li>
+            <li><b>Abstains:</b> when it cannot answer, and says why. An abstention is a result, not an error.</li>
+            <li><b>Synthetic:</b> the built-in simulator is synthetic. Nothing here is validated on real equipment, and Twinie never operates equipment.</li>
+          </ul>
+        </Disclosure>
       </div>
-      <Callout tone="info" title="How to read Twinie">
-        <ul>
-          <li>An association in telemetry is not a cause. Twinie reports an effect only after the graph identifies it <i>and</i> the estimator's checks pass.</li>
-          <li>When it cannot answer, it abstains and says why. An abstention is a result, not an error.</li>
-          <li>The built-in simulator is synthetic. Nothing here has been validated on real equipment, and Twinie never operates equipment.</li>
-        </ul>
-      </Callout>
     </>
   );
 }

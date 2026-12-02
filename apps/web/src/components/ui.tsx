@@ -67,9 +67,9 @@ export function Button({ children, onClick, primary, disabled, busy, title }: {
   );
 }
 
-export function Callout({ tone = "info", title, children }: { tone?: "info" | "warning" | "critical"; title: ReactNode; children?: ReactNode }) {
+export function Callout({ tone = "info", title, children }: { tone?: "info" | "warning" | "critical" | "abstain"; title: ReactNode; children?: ReactNode }) {
   return (
-    <div className={`callout ${tone}`} role={tone === "info" ? "note" : "alert"}>
+    <div className={`callout ${tone}`} role={tone === "info" || tone === "abstain" ? "note" : "alert"}>
       <strong>{title}</strong>
       {children}
     </div>
