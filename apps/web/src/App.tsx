@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { api } from "./api/client";
 import { Discovery } from "./pages/Discovery";
 import { Graph } from "./pages/Graph";
 import { History } from "./pages/History";
@@ -36,8 +37,10 @@ const NAV: { page: Page; label: string; group?: string }[] = [
 ];
 
 function Shell() {
-  const { s, page, go } = useSession();
+  const { s, page, go, addDataset } = useSession();
   const [openId, setOpenId] = useState<string | null>(null);
+  // The API keeps registered datasets across a browser refresh; list them again without selecting one.
+  useEffect(() => { api.datasets().then((l) => l.forEach((d) => addDataset(d, false))).catch(() => undefined); }, []);
   const openInvestigation = (id: string | null) => { setOpenId(id); go("history"); };
   return (
     <div className="shell">

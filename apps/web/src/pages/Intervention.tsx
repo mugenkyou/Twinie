@@ -21,10 +21,12 @@ export function Intervention() {
     setRange(null);
     if (!treatment || !s.dataset) return;
     // Observed range, shown only to help the user pick values inside the data's support.
+    let alive = true;
     api.preview(s.dataset.dataset_id, 1).then((p) => {
       const v = (p.series[treatment] ?? []).filter((x): x is number => x !== null);
-      if (v.length) setRange([Math.min(...v), Math.max(...v)]);
+      if (alive && v.length) setRange([Math.min(...v), Math.max(...v)]);
     }).catch(() => undefined);
+    return () => { alive = false; };
   }, [treatment, s.dataset?.dataset_id]);
 
   if (!s.discovery || !s.model) return <Empty title="No causal model yet" action={<Button primary onClick={() => go("discovery")}>Go to Discovery</Button>}>Run causal discovery first.</Empty>;

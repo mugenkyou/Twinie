@@ -16,7 +16,12 @@ export function GraphExplorer({ discovery }: { discovery: DiscoveryResult }) {
   const shown = rep.edges.map((e, i) => [e, i] as const).filter(([e]) => !node || e.source === node || e.target === node);
 
   const [prev, setPrev] = useState<DatasetPreview | null>(null);
-  useEffect(() => { api.preview(discovery.dataset_id, 1, 400).then(setPrev).catch(() => setPrev(null)); }, [discovery.dataset_id]);
+  useEffect(() => {
+    let alive = true;
+    setPrev(null);
+    api.preview(discovery.dataset_id, 1, 400).then((p) => { if (alive) setPrev(p); }).catch(() => { if (alive) setPrev(null); });
+    return () => { alive = false; };
+  }, [discovery.dataset_id]);
   const rel = (v: string) => {
     const out: string[] = [], inc: string[] = [], other: string[] = [];
     for (const e of rep.edges) {

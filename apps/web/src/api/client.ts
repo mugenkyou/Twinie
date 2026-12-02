@@ -13,7 +13,13 @@ export class ApiError extends Error {
 
 function detailText(detail: unknown): string {
   if (typeof detail === "string") return detail;
-  if (Array.isArray(detail)) return detail.map((d) => (d && typeof d === "object" && "msg" in d ? String(d.msg) : String(d))).join("; ");
+  if (Array.isArray(detail)) {
+    return detail.map((d) => {
+      if (!d || typeof d !== "object" || !("msg" in d)) return String(d);
+      const loc = "loc" in d && Array.isArray(d.loc) ? d.loc.filter((p: unknown) => p !== "body").join(".") : "";
+      return loc ? `${loc}: ${String(d.msg)}` : String(d.msg);
+    }).join("; ");
+  }
   return JSON.stringify(detail);
 }
 

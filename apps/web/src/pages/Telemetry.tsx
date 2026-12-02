@@ -27,10 +27,12 @@ export function Telemetry() {
     setPreview(null);
     if (!ds) return;
     setPicked([ds.columns.includes("temperature") ? "temperature" : ds.columns[0]]);
-    api.preview(ds.dataset_id, 25, 2000).then(setPreview).catch(() => undefined);
+    let alive = true; // ignore a slow response for a dataset the user has already left
+    api.preview(ds.dataset_id, 25, 2000).then((p) => { if (alive) setPreview(p); }).catch(() => undefined);
     const half = Math.floor(ds.row_count / 2);
     setReg({ rs: "0", re: String(half), cs: String(half), ce: String(ds.row_count) }); // editable default: halves
     setWin({ start: "0", end: String(half), label: "" });
+    return () => { alive = false; };
   }, [ds?.dataset_id]);
 
   const q = ds ? s.quality[ds.dataset_id] : undefined;
@@ -53,7 +55,12 @@ export function Telemetry() {
               <label className="field">Seed<input aria-label="Simulator seed" value={seed} onChange={(e) => setSeed(e.target.value)} style={{ width: 90 }} /></label>
               <label className="field">Samples (blank = config)<input aria-label="Simulator samples" value={samples} onChange={(e) => setSamples(e.target.value)} style={{ width: 150 }} /></label>
               <div style={{ alignSelf: "flex-end" }}>
-                <Button primary busy={load.busy} onClick={() => load.run(async () => addDataset(await api.loadSimulator(num(seed), num(samples))))}>
+                <Button primary busy={load.busy} onClick={() => load.run(async () => {
+                  const sd = num(seed), n = num(samples);
+                  if ((sd !== null && (!Number.isInteger(sd) || sd < 0)) || (n !== null && (!Number.isInteger(n) || n < 1)))
+                    throw new Error("Seed must be a whole number ≥ 0 and samples a whole number ≥ 1 (or blank).");
+                  addDataset(await api.loadSimulator(sd, n));
+                })}>
                   Load simulator telemetry
                 </Button>
               </div>

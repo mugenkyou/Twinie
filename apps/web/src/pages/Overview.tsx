@@ -16,14 +16,18 @@ export function Overview({ onOpenInvestigation }: { onOpenInvestigation: (id: st
   const [trend, setTrend] = useState<string | null>(null);
 
   useEffect(() => {
-    api.health().then(setHealth).catch((e) => setOffline(e.message));
-    api.investigations().then((r) => setRecent(r.slice(0, 6))).catch(() => undefined);
+    let alive = true;
+    api.health().then((h) => { if (alive) setHealth(h); }).catch((e) => { if (alive) setOffline(e.message); });
+    api.investigations().then((r) => { if (alive) setRecent(r.slice(0, 6)); }).catch(() => undefined);
+    return () => { alive = false; };
   }, []);
 
   const ds = s.dataset;
   useEffect(() => {
     setPreview(null);
-    if (ds) api.preview(ds.dataset_id, 1, 600).then(setPreview).catch(() => undefined);
+    let alive = true;
+    if (ds) api.preview(ds.dataset_id, 1, 600).then((p) => { if (alive) setPreview(p); }).catch(() => undefined);
+    return () => { alive = false; };
   }, [ds?.dataset_id]);
 
   const q = ds ? s.quality[ds.dataset_id] ?? (ds.parent_dataset_id ? s.quality[ds.parent_dataset_id] : undefined) : undefined;

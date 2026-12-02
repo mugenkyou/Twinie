@@ -23,3 +23,13 @@ test("telemetry chart: select rows, zoom, reset and hand the range to the window
   await page.getByRole("button", { name: "Reset zoom" }).click();
   await page.screenshot({ path: "test-results/screenshots/12_explorer.png", fullPage: true });
 });
+
+test("a browser refresh keeps the API's datasets selectable", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("navigation").getByRole("button", { name: "Telemetry", exact: true }).click();
+  await page.getByRole("button", { name: "Load simulator telemetry" }).click();
+  await expect(page.getByTestId("preview-table")).toBeVisible();
+  await page.reload();
+  await page.getByRole("navigation").getByRole("button", { name: "Telemetry", exact: true }).click();
+  await expect(page.getByText("simulator seed=42").first()).toBeVisible();
+});
