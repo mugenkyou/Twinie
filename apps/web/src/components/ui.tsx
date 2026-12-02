@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 export function Panel({ title, actions, children, className = "" }: {
   title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string;
@@ -133,4 +133,62 @@ export function useAction() {
     }
   }
   return { busy, error, run, setError };
+}
+
+/** Collapsible detail: keeps methodology, assumptions and provenance one click away without crowding the page. */
+export function Disclosure({ title, children, open, count }: { title: ReactNode; children: ReactNode; open?: boolean; count?: number }) {
+  return (
+    <details className="disclosure" open={open}>
+      <summary><span>{title}{count !== undefined && <span className="muted"> · {count}</span>}</span></summary>
+      <div className="body">{children}</div>
+    </details>
+  );
+}
+
+export function Metric({ label, value, sub, accent }: { label: string; value: ReactNode; sub?: ReactNode; accent?: boolean }) {
+  return (
+    <div className={`metric${accent ? " accent" : ""}`}>
+      <div className="stat-label">{label}</div>
+      <div className="stat-value">{value}</div>
+      {sub && <div className="stat-sub">{sub}</div>}
+    </div>
+  );
+}
+
+export function Empty({ title, children, action }: { title: ReactNode; children?: ReactNode; action?: ReactNode }) {
+  return <div className="empty"><strong>{title}</strong>{children}{action && <div style={{ marginTop: 12 }}>{action}</div>}</div>;
+}
+
+export function Skeleton({ height = 18, width = "100%" }: { height?: number; width?: number | string }) {
+  return <div className="skeleton" role="status" aria-label="Loading" style={{ height, width }} />;
+}
+
+export type StepState = "done" | "current" | "pending" | "blocked";
+export function Stepper({ steps }: { steps: { label: string; note?: string; state: StepState }[] }) {
+  return (
+    <ol className="stepper" aria-label="Analysis progress">
+      {steps.map((st, i) => (
+        <li key={st.label} className="step" data-state={st.state} aria-current={st.state === "current" ? "step" : undefined}>
+          <span className="n" aria-hidden>{st.state === "done" ? "✓" : i + 1}</span>
+          <span><b>{st.label}</b><small>{st.state === "blocked" ? "blocked" : st.state === "done" ? "complete" : st.note ?? st.state}</small></span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const listeners = new Set<(m: string) => void>();
+export const toast = (m: string) => listeners.forEach((l) => l(m));
+export function Toasts() {
+  const [items, setItems] = useState<{ id: number; m: string }[]>([]);
+  useEffect(() => {
+    const l = (m: string) => {
+      const id = Date.now() + Math.random();
+      setItems((x) => [...x, { id, m }]);
+      setTimeout(() => setItems((x) => x.filter((i) => i.id !== id)), 3500);
+    };
+    listeners.add(l);
+    return () => { listeners.delete(l); };
+  }, []);
+  return <div className="toasts" role="status" aria-live="polite">{items.map((i) => <div key={i.id} className="toast">{i.m}</div>)}</div>;
 }

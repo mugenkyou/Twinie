@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const SHOTS = "../../docs/screenshots";
+const SHOTS = "test-results/screenshots"; // ignored by git (test-results/)
 const nav = (page: Page, name: string) => page.getByRole("navigation").getByRole("button", { name, exact: true }).click();
 const fmt4 = (x: number) => x.toFixed(4);
 
