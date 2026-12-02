@@ -1,0 +1,258 @@
+// Mirror of apps/api/twinie_api/schemas.py. Keep the two in step.
+
+export type Endpoint = "TAIL" | "ARROW" | "CIRCLE";
+
+export interface DatasetSummary {
+  dataset_id: string;
+  source: "simulator" | "csv_upload" | "window";
+  label: string | null;
+  parent_dataset_id: string | null;
+  window: { start: number; end: number } | null;
+  row_count: number;
+  columns: string[];
+  dtypes: Record<string, string>;
+  missing: Record<string, number>;
+  dataset_fingerprint: string;
+  synthetic: boolean;
+  created_at: string;
+}
+
+export interface DatasetPreview {
+  dataset_id: string;
+  offset: number;
+  rows: Record<string, number | null>[];
+  series: Record<string, (number | null)[]>;
+  series_stride: number;
+}
+
+export interface QualityIssue {
+  code: string;
+  severity: "WARNING" | "FAIL";
+  message: string;
+  affected_columns: string[];
+  count: number;
+  example_indices: unknown[];
+}
+
+export interface QualityReport {
+  dataset_id: string;
+  status: "PASS" | "WARNING" | "FAIL";
+  n_rows: number;
+  n_issues: number;
+  issues: QualityIssue[];
+}
+
+export interface RegimeResult {
+  dataset_id: string;
+  reference_window: { start: number; end: number; row_count: number };
+  current_window: { start: number; end: number; row_count: number };
+  report: {
+    status: "STABLE" | "CHANGE_DETECTED" | "INSUFFICIENT_DATA";
+    n_reference_rows: number;
+    n_current_rows: number;
+    monitored_columns: string[];
+    skipped_columns: string[];
+    distribution_changes: { variable: string; shift_types: string[]; severity: "LOW" | "MEDIUM" | "HIGH"; effect_size: number | null }[];
+    relationship_changes: {
+      variables: [string, string]; severity: "LOW" | "MEDIUM" | "HIGH"; reference_correlation: number;
+      current_correlation: number; correlation_difference: number; direction_reversed: boolean;
+    }[];
+    affected_variables: string[];
+    [k: string]: unknown;
+  };
+}
+
+export interface DiscoveryConfig {
+  algorithm: "fci" | "pc";
+  ci_test: "kci" | "fisherz" | "fisherz_power";
+  alpha: number;
+  max_samples: number;
+  seed: number;
+  enforce_setpoint_tiers: boolean;
+  min_failure_events: number;
+  subsampling_strategy: string;
+  min_detectable_effect: number;
+  effective_sample_size: boolean;
+}
+
+export interface RouteDecision {
+  selected: DiscoveryConfig | null;
+  rationale: string[];
+  rejected: { config: string; reason: string }[];
+  assumptions: string[];
+  limitations: string[];
+  estimation_pathway: string | null;
+  router: string;
+  adaptive: boolean;
+  evidence: string;
+  inputs: Record<string, unknown>;
+}
+
+export interface DiscoveryRequest {
+  dataset_id: string;
+  algorithm: DiscoveryConfig["algorithm"];
+  ci_test: DiscoveryConfig["ci_test"];
+  alpha: number;
+  max_samples: number;
+  seed: number;
+  min_detectable_effect: number;
+  effective_sample_size: boolean;
+  enforce_setpoint_tiers: boolean;
+  acknowledge_setpoint_exogeneity: boolean;
+}
+
+export interface Edge {
+  source: string;
+  target: string;
+  source_endpoint: Endpoint;
+  target_endpoint: Endpoint;
+  notation: string;
+}
+
+export interface DiscoveryReport {
+  status: "SUCCESS" | "INSUFFICIENT_DATA";
+  algorithm: string;
+  ci_test: string;
+  alpha: number;
+  n_rows_input: number;
+  n_rows_used: number;
+  variables: string[];
+  edges: Edge[];
+  sampling_strategy: string;
+  subsampled: boolean;
+  regime_label: string | null;
+  enforce_setpoint_tiers: boolean;
+  assumptions: string[];
+  limitations: string[];
+  reason: string | null;
+  min_detectable_effect?: number | null; // set only for ci_test=fisherz_power
+  effective_sample_size?: boolean | null; // set only for ci_test=fisherz_power
+}
+
+export interface DiscoveryResult {
+  dataset_id: string;
+  report_id: string;
+  config: DiscoveryConfig;
+  setpoint_exogeneity_assumed: boolean;
+  report: DiscoveryReport;
+  created_at: string;
+}
+
+export interface ModelResult {
+  dataset_id: string;
+  report_id: string;
+  model_id: string;
+  scm: Record<string, unknown>;
+}
+
+export interface Identification {
+  treatment: string;
+  outcome: string;
+  effect_type: string;
+  method: string;
+  status: "IDENTIFIED" | "INSUFFICIENT_INFORMATION" | "UNSUPPORTED";
+  adjustment_set: string[] | null;
+  assumptions: string[];
+  reasoning: string[];
+  model_id: string;
+  schema_version: string;
+  latent_confounding_represented: boolean;
+  rigour: string;
+  implied_null_effect: boolean;
+}
+
+export interface IdentificationResult {
+  dataset_id: string;
+  report_id: string;
+  model_id: string;
+  identification_id: string;
+  identification: Identification;
+}
+
+export interface EstimateRequest {
+  dataset_id: string;
+  report_id: string;
+  model_id: string;
+  identification_id: string;
+  target_value: number;
+  baseline_value: number | null;
+  single_regime_confirmed: boolean;
+  temporal_continuity_confirmed: boolean;
+}
+
+export interface Estimate {
+  treatment: string;
+  outcome: string;
+  target_value: number;
+  baseline_value: number | null;
+  adjustment_set: string[];
+  outcome_type: string;
+  estimator_name: string;
+  status: "ESTIMATED" | "INSUFFICIENT_DATA" | "UNSUPPORTED";
+  estimated_target_mean: number | null;
+  estimated_baseline_mean: number | null;
+  estimated_effect: number | null;
+  ci_lower: number | null;
+  ci_upper: number | null;
+  bootstrap_method: string;
+  bootstrap_success_count: number;
+  bootstrap_requested_count: number;
+  bootstrap_success_rate: number | null;
+  n_rows_used: number;
+  diagnostics: Record<string, unknown>;
+  assumptions: string[];
+  limitations: string[];
+  reasoning: string[];
+  model_id: string;
+}
+
+export interface EstimateResult {
+  estimate_id: string;
+  dataset_id: string;
+  report_id: string;
+  model_id: string;
+  identification_id: string;
+  estimate: Estimate;
+  known_caveats: string[];
+  created_at: string;
+}
+
+export interface InvestigationSummary {
+  investigation_id: string;
+  title: string;
+  created_at: string;
+  dataset_id: string;
+  report_id: string;
+  model_id: string;
+  identification_id: string;
+  estimate_id: string | null;
+  treatment: string;
+  outcome: string;
+  identification_status: string;
+  estimate_status: string | null;
+  ci_test: string;
+  setpoint_exogeneity_assumed: boolean;
+  /** "ok": file matches the digest written at save time; "mismatch": edited after saving; "unverified": pre-Phase-3.5 record. */
+  integrity: "ok" | "mismatch" | "unverified";
+}
+
+export interface Investigation extends InvestigationSummary {
+  record_version?: number | null;
+  integrity_sha256?: string | null;
+  notes: string | null;
+  dataset: DatasetSummary;
+  discovery: DiscoveryResult;
+  scm: Record<string, unknown>;
+  identification: Identification;
+  estimate: EstimateResult | null;
+  data_quality: QualityReport | null;
+  regime: RegimeResult | null;
+}
+
+export interface Health {
+  status: "ok";
+  service: string;
+  version: string;
+  datasets: number;
+  investigations: number;
+}

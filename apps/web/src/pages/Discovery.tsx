@@ -1,0 +1,170 @@
+import { useState } from "react";
+import { api } from "../api/client";
+import type { DiscoveryRequest, RouteDecision } from "../api/types";
+import { Button, Callout, ErrorText, ExogeneityBanner, List, Panel, StatusBadge, useAction } from "../components/ui";
+import { useSession } from "../state";
+
+const CI_BY_ALGORITHM: Record<string, DiscoveryRequest["ci_test"][]> = { fci: ["kci", "fisherz_power"], pc: ["fisherz"] };
+const CI_LABEL: Record<string, string> = {
+  kci: "KCI: kernel, non-parametric (engine default)",
+  fisherz_power: "Power-aware Fisher-Z (Phase 2)",
+  fisherz: "Fisher-Z: linear-Gaussian",
+};
+// Engine defaults (DiscoveryConfig). Nothing is pre-enabled beyond them.
+const DEFAULTS = { algorithm: "fci", ci_test: "kci", alpha: 0.05, max_samples: 400, seed: 42, min_detectable_effect: 0.05,
+  effective_sample_size: true, enforce_setpoint_tiers: false, acknowledge_setpoint_exogeneity: false } as const;
+
+/** Plain-language statement of what the selected configuration assumes. Descriptive only. */
+export function describeAssumptions(c: Omit<DiscoveryRequest, "dataset_id">): string[] {
+  const out = ["The window is one homogeneous operating regime (discovery does not split regimes)."];
+  out.push(c.algorithm === "fci"
+    ? "FCI allows latent confounders: the output is a PAG that keeps orientation uncertainty."
+    : "PC assumes causal sufficiency (no unobserved common causes). The factory has a latent cause, so treat PC as a comparison baseline only.");
+  if (c.ci_test === "kci") out.push("KCI is non-parametric; binary failure is encoded as 0/1.");
+  if (c.ci_test === "fisherz") out.push("Fisher-Z assumes linear-Gaussian relationships; binary failure is excluded.");
+  if (c.ci_test === "fisherz_power") {
+    out.push(`Power-aware Fisher-Z tests linear partial correlation and accepts independence only when a standardised effect of ${c.min_detectable_effect} was detectable with 80% power; otherwise the edge is kept.`);
+    if (c.effective_sample_size) out.push("Effective sample size uses autocorrelation, so rows must be in time order.");
+  }
+  out.push(`At most ${c.max_samples} rows are used (uniform random subsample, seed ${c.seed}).`);
+  if (c.enforce_setpoint_tiers) out.push("ASSUMED: setpoints have no observed or latent causes (exogenous). This is background knowledge, not a finding from the data.");
+  return out;
+}
+
+export function Discovery() {
+  const { s, setDiscovery, go } = useSession();
+  const ds = s.dataset;
+  const [cfg, setCfg] = useState<Omit<DiscoveryRequest, "dataset_id">>({ ...DEFAULTS });
+  const [confirmForRouting, setConfirmForRouting] = useState(false);
+  const [route, setRoute] = useState<RouteDecision | null>(null);
+  const routing = useAction(), run = useAction();
+  const hasSetpoints = !!ds && ["machine_load_setpoint", "coolant_setpoint"].every((c) => ds.columns.includes(c));
+  const blocked = cfg.enforce_setpoint_tiers && !cfg.acknowledge_setpoint_exogeneity;
+
+  if (!ds) return <Callout tone="info" title="No dataset selected">Load telemetry first.</Callout>;
+  const upd = (patch: Partial<typeof cfg>) => setCfg((c) => ({ ...c, ...patch }));
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Discovery configuration</h1>
+          <p>Configure the real discovery engine for <span className="mono">{ds.label}</span> ({ds.row_count.toLocaleString()} rows,{" "}
+            <code>{ds.dataset_id}</code>). Defaults are the engine's conservative defaults.</p>
+        </div>
+      </div>
+      <div className="grid cols-2">
+        <Panel title="Configuration">
+          <div className="stack">
+            <div className="form-grid">
+              <label className="field">Algorithm
+                <select aria-label="Algorithm" value={cfg.algorithm} onChange={(e) => {
+                  const algorithm = e.target.value as DiscoveryRequest["algorithm"];
+                  upd({ algorithm, ci_test: CI_BY_ALGORITHM[algorithm][0] });
+                }}>
+                  <option value="fci">FCI (latent-aware PAG)</option>
+                  <option value="pc">PC (baseline, CPDAG)</option>
+                </select>
+              </label>
+              <label className="field">CI test
+                <select aria-label="CI test" value={cfg.ci_test} onChange={(e) => upd({ ci_test: e.target.value as DiscoveryRequest["ci_test"] })}>
+                  {CI_BY_ALGORITHM[cfg.algorithm].map((t) => <option key={t} value={t}>{CI_LABEL[t]}</option>)}
+                </select>
+              </label>
+              <label className="field">alpha<input aria-label="alpha" type="number" step="0.01" value={cfg.alpha} onChange={(e) => upd({ alpha: Number(e.target.value) })} /></label>
+              <label className="field">Sample budget (max rows)<input aria-label="Max samples" type="number" value={cfg.max_samples} onChange={(e) => upd({ max_samples: Number(e.target.value) })} /></label>
+              <label className="field">Seed<input aria-label="Discovery seed" type="number" value={cfg.seed} onChange={(e) => upd({ seed: Number(e.target.value) })} /></label>
+            </div>
+            <div className="row"><Button onClick={() => upd({ max_samples: ds.row_count })}>Use all {ds.row_count.toLocaleString()} rows</Button></div>
+            {cfg.ci_test === "fisherz_power" && (
+              <div className="form-grid">
+                <label className="field">Min detectable effect (δ)
+                  <input aria-label="Min detectable effect" type="number" step="0.01" value={cfg.min_detectable_effect} onChange={(e) => upd({ min_detectable_effect: Number(e.target.value) })} />
+                </label>
+                <label className="check" style={{ alignSelf: "flex-end" }}>
+                  <input type="checkbox" checked={cfg.effective_sample_size} onChange={(e) => upd({ effective_sample_size: e.target.checked })} />
+                  <span>Bartlett effective sample size</span>
+                </label>
+              </div>
+            )}
+            <label className="check">
+              <input type="checkbox" aria-label="Enforce setpoint tiers" disabled={!hasSetpoints} checked={cfg.enforce_setpoint_tiers}
+                     onChange={(e) => upd({ enforce_setpoint_tiers: e.target.checked, acknowledge_setpoint_exogeneity: false })} />
+              <span>Enforce setpoint tiers (opt-in background knowledge){!hasSetpoints && <span className="muted">: needs both setpoint columns</span>}</span>
+            </label>
+            {cfg.enforce_setpoint_tiers && (
+              <Callout tone="warning" title="This adds an assumption the data cannot check">
+                <span>Setpoint tiers declare that setpoints have <b>no observed or latent causes</b>. Phase 2 found that with KCI this
+                  produced biased identifications; use it with power-aware Fisher-Z.</span>
+                <label className="check" style={{ marginTop: 8 }}>
+                  <input type="checkbox" aria-label="Acknowledge setpoint exogeneity" checked={cfg.acknowledge_setpoint_exogeneity}
+                         onChange={(e) => upd({ acknowledge_setpoint_exogeneity: e.target.checked })} />
+                  <span>I confirm that in this plant nothing (operators, control loops, other variables) sets these setpoints in response to the process.</span>
+                </label>
+              </Callout>
+            )}
+            <div>
+              <h3>What this run assumes</h3>
+              <List items={describeAssumptions(cfg)} />
+            </div>
+            <div className="row">
+              <Button primary busy={run.busy} disabled={blocked}
+                      title={blocked ? "Acknowledge the setpoint-exogeneity assumption first" : undefined}
+                      onClick={() => run.run(async () => {
+                        const d = await api.discover({ dataset_id: ds.dataset_id, ...cfg });
+                        const m = await api.buildModel(d.dataset_id, d.report_id);
+                        setDiscovery(d, m);
+                      })}>Run causal discovery</Button>
+              {run.busy && <span className="muted">Running the engine… KCI on large samples can take minutes.</span>}
+            </div>
+            <ErrorText error={run.error} />
+          </div>
+        </Panel>
+
+        <div className="stack">
+          <Panel title="Analysis routing" actions={<Button busy={routing.busy} onClick={() => routing.run(async () => setRoute(await api.route(ds.dataset_id, confirmForRouting)))}>Get recommendation</Button>}>
+            <p className="muted">A fixed, rule-based recommendation from data quality, the columns present and the Phase 2 evidence.
+              It does not learn or adapt, and it never enables an assumption for you.</p>
+            <label className="check">
+              <input type="checkbox" aria-label="Setpoints exogenous for routing" checked={confirmForRouting} onChange={(e) => setConfirmForRouting(e.target.checked)} />
+              <span>I can vouch that setpoints are exogenous in this plant</span>
+            </label>
+            <ErrorText error={routing.error} />
+            {route && (
+              <div className="stack" data-testid="route-decision" style={{ marginTop: 10 }}>
+                <div className="row"><span className="badge neutral">{route.router} · adaptive: {String(route.adaptive)}</span>
+                  {route.selected ? <span className="mono">{route.selected.algorithm}/{route.selected.ci_test}{route.selected.enforce_setpoint_tiers ? " + tiers" : ""}</span>
+                    : <StatusBadge status="UNSUPPORTED" />}</div>
+                <div><h3>Why</h3><List items={route.rationale} /></div>
+                {route.rejected.length > 0 && <div><h3>Rejected alternatives</h3>
+                  <List items={route.rejected.map((r) => `${r.config}: ${r.reason}`)} /></div>}
+                <div><h3>Assumptions required</h3><List items={route.assumptions} /></div>
+                <div><h3>Limitations</h3><List items={route.limitations} /></div>
+                <p className="muted">Evidence: <code>{route.evidence}</code></p>
+                {route.selected && (
+                  <Button onClick={() => {
+                    const r = route.selected!;
+                    setCfg({ algorithm: r.algorithm, ci_test: r.ci_test, alpha: r.alpha, max_samples: r.max_samples, seed: r.seed,
+                      min_detectable_effect: r.min_detectable_effect, effective_sample_size: r.effective_sample_size,
+                      enforce_setpoint_tiers: r.enforce_setpoint_tiers, acknowledge_setpoint_exogeneity: false });
+                  }}>Apply to form (you still acknowledge assumptions)</Button>
+                )}
+              </div>
+            )}
+          </Panel>
+
+          {s.discovery && (
+            <Panel title="Discovery result" actions={<Button primary onClick={() => go("graph")}>View graph →</Button>}>
+              <ExogeneityBanner active={s.discovery.setpoint_exogeneity_assumed} />
+              <div className="row" style={{ marginTop: 8 }}>
+                <StatusBadge status={s.discovery.report.status} />
+                <span className="mono">{s.discovery.report.edges.length} edges · {s.discovery.report.n_rows_used} rows used · {s.discovery.report_id}</span>
+              </div>
+              {s.discovery.report.reason && <p className="error">{s.discovery.report.reason}</p>}
+            </Panel>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
