@@ -1,0 +1,64 @@
+import type {
+  DatasetPreview, DatasetSummary, DiscoveryRequest, DiscoveryResult, EstimateRequest, EstimateResult, Health,
+  IdentificationResult, Investigation, InvestigationSummary, ModelResult, QualityReport, RegimeResult, RouteDecision,
+} from "./types";
+
+/** An API error carrying the backend's own message (FastAPI `detail`). */
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+function detailText(detail: unknown): string {
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) return detail.map((d) => (d && typeof d === "object" && "msg" in d ? String(d.msg) : String(d))).join("; ");
+  return JSON.stringify(detail);
+}
+
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, init);
+  } catch {
+    throw new ApiError(0, "Cannot reach the Twinie API. Is it running?");
+  }
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, body && "detail" in body ? detailText(body.detail) : `HTTP ${res.status}`);
+  return body as T;
+}
+
+const post = <T>(path: string, body: unknown) =>
+  call<T>(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+export const api = {
+  health: () => call<Health>("/health"),
+  datasets: () => call<DatasetSummary[]>("/datasets"),
+  loadSimulator: (seed: number | null, sample_count: number | null) =>
+    post<DatasetSummary>("/datasets/simulator", { seed, sample_count }),
+  uploadCsv: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return call<DatasetSummary>("/datasets/upload", { method: "POST", body: form });
+  },
+  createWindow: (id: string, start: number, end: number, label: string | null) =>
+    post<DatasetSummary>(`/datasets/${id}/windows`, { start, end, label }),
+  preview: (id: string, limit = 25) => call<DatasetPreview>(`/datasets/${id}/preview?limit=${limit}`),
+  assessQuality: (id: string) => post<QualityReport>(`/datasets/${id}/quality`, {}),
+  assessRegime: (id: string, w: { reference_start: number; reference_end: number; current_start: number; current_end: number }) =>
+    post<RegimeResult>(`/datasets/${id}/regime`, w),
+  route: (dataset_id: string, setpoints_exogenous_confirmed: boolean) =>
+    post<RouteDecision>("/routing/discovery", { dataset_id, setpoints_exogenous_confirmed }),
+  discover: (req: DiscoveryRequest) => post<DiscoveryResult>("/discovery", req),
+  reports: () => call<DiscoveryResult[]>("/reports"),
+  buildModel: (dataset_id: string, report_id: string) => post<ModelResult>("/models", { dataset_id, report_id }),
+  identify: (req: { dataset_id: string; report_id: string; model_id: string; treatment: string; outcome: string }) =>
+    post<IdentificationResult>("/identifications", req),
+  estimate: (req: EstimateRequest) => post<EstimateResult>("/estimates", req),
+  saveInvestigation: (req: {
+    title: string; dataset_id: string; report_id: string; model_id: string; identification_id: string;
+    estimate_id: string | null; notes: string | null;
+  }) => post<Investigation>("/investigations", req),
+  investigations: () => call<InvestigationSummary[]>("/investigations"),
+  investigation: (id: string) => call<Investigation>(`/investigations/${id}`),
+};
