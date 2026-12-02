@@ -357,6 +357,7 @@ class Health(BaseModel):
     version: str
     datasets: int
     investigations: int
+    investigation_runs: int
 
 
 # ------------------------------------------------------------------ causal memory (Phase 4)
@@ -369,3 +370,82 @@ class MemorySearchResult(BaseModel):
 class ClaimReviewRequest(_Strict):
     status: Literal["superseded", "invalidated"]
     reason: str = Field(min_length=1, max_length=2000)
+
+
+# ------------------------------------------------------------------ unified investigation
+class DiagnosticWindow(_Strict):
+    start: StrictInt
+    end: StrictInt
+    label: Optional[str] = Field(default=None, max_length=64)
+
+
+class InvestigateRequest(_Strict):
+    dataset_id: HandleStr
+    treatment: HandleStr
+    outcome: HandleStr
+    # Without an accepted decision the run stops after routing with status needs_acceptance.
+    routing_decision_id: Optional[HandleStr] = None
+    setpoints_exogenous_confirmed: StrictBool = False  # passed to routing only; never enables discovery tiers
+    target_value: Optional[StrictFloat] = None
+    baseline_value: Optional[StrictFloat] = None
+    single_regime_confirmed: StrictBool = False
+    temporal_continuity_confirmed: StrictBool = False
+    diagnostic_controls: Optional[list[HandleStr]] = Field(default=None, max_length=8)
+    diagnostic_windows: Optional[list[DiagnosticWindow]] = Field(default=None, min_length=2, max_length=6)
+    title: Optional[str] = Field(default=None, min_length=1, max_length=120)
+
+
+class InvestigationStage(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    stage: str
+    status: Literal["ok", "warning", "needs_input", "abstained", "failed", "skipped"]
+    summary: str
+
+
+class InvestigationRun(BaseModel):
+    run_id: Optional[str]
+    created_at: str
+    title: Optional[str]
+    workflow: str
+    status: Literal["completed", "abstained", "needs_acceptance", "failed"]
+    headline: str
+    dataset_id: str
+    treatment: str
+    outcome: str
+    stages: list[InvestigationStage]
+    abstentions: list[dict[str, str]]
+    failures: list[dict[str, str]]
+    assumptions: list[str]
+    limitations: list[str]
+    contradictions: list[dict[str, Any]]
+    setpoint_exogeneity_assumed: bool
+    user_confirmations: dict[str, Any]
+    dataset: dict[str, Any]
+    quality: Optional[dict[str, Any]]
+    regime: Optional[dict[str, Any]]
+    routing: Optional[dict[str, Any]]
+    discovery: Optional[dict[str, Any]]
+    graph_uncertainty: Optional[dict[str, Any]]
+    model_id: Optional[str]
+    identification: Optional[dict[str, Any]]
+    estimate: Optional[dict[str, Any]]
+    diagnostics: Optional[dict[str, Any]]
+    memory_context: Optional[dict[str, Any]]
+    investigation_id: Optional[str]
+    persistence: dict[str, Any]
+    record_version: Optional[int] = None
+    integrity_sha256: Optional[str] = None
+    integrity: Optional[str] = None
+
+
+class InvestigationRunSummary(BaseModel):
+    run_id: str
+    created_at: str
+    title: Optional[str]
+    dataset_id: str
+    treatment: str
+    outcome: str
+    status: str
+    headline: str
+    investigation_id: Optional[str]
+    integrity: Optional[str]

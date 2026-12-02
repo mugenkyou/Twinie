@@ -127,6 +127,23 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
         with _service_errors():
             return service.accept_routing_decision(decision_id, req.acknowledge_setpoint_exogeneity)
 
+    # ------------------------------------------------------------------ unified investigation
+    @app.post("/api/investigate", response_model=S.InvestigationRun)
+    def investigate(req: S.InvestigateRequest):
+        opts = req.model_dump(exclude={"dataset_id", "treatment", "outcome"})
+        with _service_errors():
+            return service.investigate(req.dataset_id, req.treatment, req.outcome, **opts)
+
+    @app.get("/api/investigate/runs", response_model=list[S.InvestigationRunSummary])
+    def list_investigation_runs(dataset_id: Optional[str] = None, limit: int = 50):
+        with _service_errors():
+            return service.list_investigation_runs(dataset_id, limit)
+
+    @app.get("/api/investigate/runs/{run_id}", response_model=S.InvestigationRun)
+    def get_investigation_run(run_id: str):
+        with _service_errors():
+            return service.get_investigation_run(run_id)
+
     @app.post("/api/discovery", response_model=S.DiscoveryResult)
     def discover(req: S.DiscoveryRequest):
         config = req.model_dump(exclude={"dataset_id", "acknowledge_setpoint_exogeneity", "routing_decision_id"})
