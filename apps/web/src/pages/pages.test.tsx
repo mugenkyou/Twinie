@@ -4,6 +4,7 @@ import { Discovery, describeAssumptions } from "./Discovery";
 import { Intervention } from "./Intervention";
 import { Results } from "./Results";
 import { History, InvestigationReport } from "./History";
+import { Memory, MemoryContextView } from "./Memory";
 import type { Investigation } from "../api/types";
 import { SessionProvider } from "../state";
 import { DATASET, IDENT, discovery, estimate } from "../test/fixtures";
@@ -103,5 +104,41 @@ describe("Saved investigation report", () => {
     expect(screen.getByRole("status").textContent).toContain("Loading investigations");
     resolve(new Response("[]", { status: 200 }));
     await waitFor(() => expect(screen.getByText(/No investigations saved yet/)).toBeTruthy());
+  });
+});
+
+describe("Causal memory", () => {
+  const claim = {
+    claim_id: "cl_1", treatment: "coolant_setpoint", outcome: "temperature", status: "contested" as const,
+    status_reason: "Opposing effect directions that recorded metadata does not explain", directions: ["negative", "positive"],
+    evidence_ids: ["ev_a", "ev_b"], excluded_evidence_ids: [], warnings: ["regime warning"],
+    history: [{ at: "2026-12-02T00:00:00+00:00", from_status: null, to_status: "supported" as const, reason: "first", trigger: "ev_a" },
+      { at: "2026-12-03T00:00:00+00:00", from_status: "supported" as const, to_status: "contested" as const, reason: "second", trigger: "ev_b" }],
+    contradictions: [{ claim_id: "cl_1", evidence_a: "ev_a", evidence_b: "ev_b", directions: ["negative", "positive"],
+      kind: "genuine_disagreement" as const, explanation: "both intervals exclude zero", regime: { verdict: "compatible" as const, reasons: [] } }],
+    evidence: [], regime_vs_current: {},
+  };
+
+  it("lists claims, opens history and shows contradictions", async () => {
+    fetchMock.mockImplementation((url: string) => url.includes("/contradictions") ? ok(claim.contradictions)
+      : ok({ claims: [claim], sync: {}, compared_with_dataset: null }));
+    render(<Memory onOpenInvestigation={() => undefined} />);
+    const table = await screen.findByTestId("claims-table");
+    expect(table.textContent).toContain("contested");
+    fireEvent.change(screen.getByLabelText("Memory treatment"), { target: { value: "coolant_setpoint" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search memory" }));
+    await waitFor(() => expect(fetchMock.mock.calls.some(([u]) => String(u) === "/api/memory/claims?treatment=coolant_setpoint")).toBe(true));
+    fireEvent.click(await screen.findByText("coolant_setpoint → temperature"));
+    expect((await screen.findByTestId("claim-history")).textContent).toContain("supported → contested");
+    expect(screen.getAllByTestId("contradictions")[0].textContent).toContain("Genuine disagreement");
+  });
+
+  it("shows advisory context, and a memory failure without hiding the result", () => {
+    const { unmount } = render(<MemoryContextView ctx={{ advisory: true, note: "Advisory only", claims: [claim],
+      contradictions_with_current: [], warnings: ["from a different regime"], error: null }} />);
+    expect(screen.getByTestId("memory-context").textContent).toContain("from a different regime");
+    unmount();
+    render(<MemoryContextView ctx={{ advisory: true, note: "", claims: [], contradictions_with_current: [], warnings: [], error: "Causal memory unavailable: disk" }} />);
+    expect(screen.getByText(/analysis above is unaffected/)).toBeTruthy();
   });
 });

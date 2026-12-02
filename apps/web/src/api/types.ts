@@ -167,6 +167,7 @@ export interface IdentificationResult {
   model_id: string;
   identification_id: string;
   identification: Identification;
+  memory_context?: MemoryContext | null;
 }
 
 export interface EstimateRequest {
@@ -215,6 +216,7 @@ export interface EstimateResult {
   estimate: Estimate;
   known_caveats: string[];
   created_at: string;
+  memory_context?: MemoryContext | null;
 }
 
 export interface InvestigationSummary {
@@ -256,3 +258,72 @@ export interface Health {
   datasets: number;
   investigations: number;
 }
+
+// ------------------------------------------------------------------ causal memory (Phase 4; mirrors twinie/memory/models.py)
+export type ClaimStatus = "proposed" | "supported" | "contested" | "superseded" | "invalidated" | "unidentified";
+
+export interface RegimeComparison { verdict: "compatible" | "different" | "unknown"; reasons: string[] }
+
+export interface MemoryEvidence {
+  evidence_id: string;
+  claim_id: string;
+  created_at: string;
+  investigation_id: string;
+  investigation_integrity: "ok" | "mismatch" | "unverified";
+  treatment: string;
+  outcome: string;
+  identification_status: string;
+  adjustment_set: string[] | null;
+  estimate_status: string | null;
+  estimated_effect: number | null;
+  ci_lower: number | null;
+  ci_upper: number | null;
+  target_value: number | null;
+  baseline_value: number | null;
+  assumptions: string[];
+  ci_test: string | null;
+  setpoint_exogeneity_assumed: boolean | null;
+  model_id: string;
+  dataset_id: string;
+  regime: { regime_label: string | null; synthetic: boolean | null; regime_assessment_status: string | null };
+  integrity?: "ok" | "mismatch" | "unverified" | null;
+}
+
+export interface Contradiction {
+  claim_id: string;
+  evidence_a: string;
+  evidence_b: string;
+  directions: string[];
+  kind: "genuine_disagreement" | "regime_difference" | "assumption_difference" | "missing_information";
+  explanation: string;
+  regime: RegimeComparison;
+}
+
+export interface StatusChange { at: string; from_status: ClaimStatus | null; to_status: ClaimStatus; reason: string; trigger: string }
+
+export interface ClaimView {
+  claim_id: string;
+  treatment: string;
+  outcome: string;
+  status: ClaimStatus;
+  status_reason: string;
+  directions: string[];
+  evidence_ids: string[];
+  excluded_evidence_ids: string[];
+  history: StatusChange[];
+  contradictions: Contradiction[];
+  warnings: string[];
+  evidence: MemoryEvidence[];
+  regime_vs_current: Record<string, RegimeComparison>;
+}
+
+export interface MemoryContext {
+  advisory: true;
+  note: string;
+  claims: ClaimView[];
+  contradictions_with_current: Contradiction[];
+  warnings: string[];
+  error: string | null;
+}
+
+export interface MemorySearchResult { claims: ClaimView[]; sync: Record<string, unknown>; compared_with_dataset: string | null }

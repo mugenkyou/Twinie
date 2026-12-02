@@ -32,6 +32,8 @@ const TONE: Record<string, { tone: string; icon: string }> = {
   WARNING: { tone: "warning", icon: "!" }, CHANGE_DETECTED: { tone: "serious", icon: "△" },
   INSUFFICIENT_DATA: { tone: "serious", icon: "○" }, INSUFFICIENT_INFORMATION: { tone: "serious", icon: "○" },
   UNSUPPORTED: { tone: "serious", icon: "⊘" }, FAIL: { tone: "critical", icon: "✕" }, OFFLINE: { tone: "critical", icon: "✕" },
+  supported: { tone: "good", icon: "✓" }, proposed: { tone: "neutral", icon: "?" }, contested: { tone: "warning", icon: "!" },
+  unidentified: { tone: "serious", icon: "⊘" }, superseded: { tone: "neutral", icon: "↷" }, invalidated: { tone: "critical", icon: "✕" },
 };
 
 /** Status shown as icon + label + color, never color alone. */

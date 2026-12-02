@@ -3,6 +3,7 @@ import { Discovery } from "./pages/Discovery";
 import { Graph } from "./pages/Graph";
 import { History } from "./pages/History";
 import { Intervention } from "./pages/Intervention";
+import { Memory } from "./pages/Memory";
 import { Overview } from "./pages/Overview";
 import { Results } from "./pages/Results";
 import { Telemetry } from "./pages/Telemetry";
@@ -16,6 +17,7 @@ const NAV: { page: Page; label: string; step: string }[] = [
   { page: "intervention", label: "Intervention", step: "4" },
   { page: "results", label: "Results", step: "5" },
   { page: "history", label: "History", step: "" },
+  { page: "memory", label: "Causal memory", step: "" },
 ];
 
 function Shell() {
@@ -45,6 +47,7 @@ function Shell() {
         {page === "intervention" && <Intervention />}
         {page === "results" && <Results onOpenInvestigation={openInvestigation} />}
         {page === "history" && <History openId={openId} onOpen={setOpenId} />}
+        {page === "memory" && <Memory onOpenInvestigation={openInvestigation} />}
       </main>
     </div>
   );

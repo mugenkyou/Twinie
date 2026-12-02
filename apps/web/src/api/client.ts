@@ -1,6 +1,7 @@
 import type {
   DatasetPreview, DatasetSummary, DiscoveryRequest, DiscoveryResult, EstimateRequest, EstimateResult, Health,
   IdentificationResult, Investigation, InvestigationSummary, ModelResult, QualityReport, RegimeResult, RouteDecision,
+  Contradiction, MemorySearchResult,
 } from "./types";
 
 /** An API error carrying the backend's own message (FastAPI `detail`). */
@@ -61,4 +62,10 @@ export const api = {
   }) => post<Investigation>("/investigations", req),
   investigations: () => call<InvestigationSummary[]>("/investigations"),
   investigation: (id: string) => call<Investigation>(`/investigations/${id}`),
+  memoryClaims: (q: { treatment?: string; outcome?: string; status?: string }) => {
+    const params = new URLSearchParams(Object.entries(q).filter(([, v]) => v) as [string, string][]);
+    const qs = params.toString();
+    return call<MemorySearchResult>(`/memory/claims${qs ? `?${qs}` : ""}`);
+  },
+  memoryContradictions: () => call<Contradiction[]>("/memory/contradictions"),
 };

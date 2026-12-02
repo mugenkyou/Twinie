@@ -1,16 +1,10 @@
-# memory/ — planned, not implemented
+# memory/ — causal memory ledger (Phase 4)
 
-No code here yet, and no `__init__.py`.
-
-Goal: a causal knowledge ledger that records what was concluded, from which dataset, under which assumptions, and when that conclusion was superseded.
-
-| Planned module | Purpose |
+| File | Purpose |
 |---|---|
-| `ledger/` | Append-only record of discovery reports, SCMs, identifications and estimates |
-| `provenance/` | Links each claim to `dataset_id` / fingerprint / `report_id` / `model_id` (the lineage IDs that `integrations/mcp/session.py` already issues) |
-| `temporal/` | Validity intervals per regime |
-| `conflicts/` | Flags contradictory claims (for example an edge found in one regime and absent in another) and never overwrites them silently |
-| `retrieval/` | Look up earlier conclusions for a variable pair or regime |
-| `schemas/` | Typed records (pydantic, already a dependency) |
+| `models.py` | Typed pydantic records: `Evidence`, `ClaimReview`, `Claim`, `Contradiction`, `RegimeComparison`, `MemoryContext` |
+| `ledger.py` | `CausalMemory`: write-once evidence and review storage (reuses `InvestigationStore`), sync from saved investigations, retrieval, advisory context |
+| `reasoning.py` | Pure rules: effect direction, regime compatibility, contradiction classification, claim replay |
 
-Design reference: Edgelore (MIT, `refrence/edgelore`). It uses fact nodes with a closed state machine (`tentative / accepted / conflict / superseded / rejected`), mandatory provenance on every write, and conflict flagging instead of overwrite. Twinie will reimplement these ideas in Python. No Edgelore code or Node.js runtime will be included.
+Design, data model and limitations: `docs/architecture/PHASE4_CAUSAL_MEMORY.md`.
+Design reference: Edgelore (MIT): closed status set, mandatory provenance, conflicts flagged instead of overwritten. No Edgelore code is included.

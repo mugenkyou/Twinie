@@ -25,10 +25,14 @@ def record_digest(record: dict[str, Any]) -> str:
 
 
 class InvestigationStore:
-    """Saved investigations, loaded from disk at start-up and appended to, never modified."""
+    """Saved investigations, loaded from disk at start-up and appended to, never modified.
 
-    def __init__(self, directory: Path) -> None:
+    `prefix` and `id_field` let the causal memory ledger (twinie.memory) reuse the same write-once store.
+    """
+
+    def __init__(self, directory: Path, prefix: str = "inv", id_field: str = "investigation_id") -> None:
         self.directory = Path(directory)
+        self.prefix, self.id_field = prefix, id_field
         self._lock = threading.Lock()
         self._records: dict[str, dict[str, Any]] = {}
         self._skipped: set[str] = set()
@@ -38,15 +42,15 @@ class InvestigationStore:
         """Load records written since the last scan, e.g. by another Twinie process (API and MCP share a dir)."""
         if not self.directory.is_dir():
             return
-        for path in sorted(self.directory.glob("inv_*.json")):
+        for path in sorted(self.directory.glob(f"{self.prefix}_*.json")):
             if path.stem in self._records or path.name in self._skipped:
                 continue
             try:
                 record = json.loads(path.read_text(encoding="utf-8"))
-                if not isinstance(record, dict) or record.get("investigation_id") != path.stem:
-                    raise ValueError("investigation_id does not match the file name")
+                if not isinstance(record, dict) or record.get(self.id_field) != path.stem:
+                    raise ValueError(f"{self.id_field} does not match the file name")
             except (OSError, ValueError) as exc:  # one bad file must not hide the others
-                log.warning("Skipping unreadable investigation %s: %s", path.name, exc)
+                log.warning("Skipping unreadable record %s: %s", path.name, exc)
                 self._skipped.add(path.name)
                 continue
             if "integrity_sha256" not in record:
@@ -54,8 +58,8 @@ class InvestigationStore:
             else:
                 record["integrity"] = "ok" if record["integrity_sha256"] == record_digest(record) else "mismatch"
             if record["integrity"] == "mismatch":
-                log.warning("Investigation %s does not match its stored digest", path.name)
-            self._records[record["investigation_id"]] = record
+                log.warning("Record %s does not match its stored digest", path.name)
+            self._records[record[self.id_field]] = record
 
     def add(self, record: dict[str, Any]) -> dict[str, Any]:
         record = {**record, "record_version": RECORD_VERSION}
@@ -63,15 +67,15 @@ class InvestigationStore:
         text = json.dumps(record, allow_nan=False, indent=1)
         with self._lock:
             self.directory.mkdir(parents=True, exist_ok=True)
-            path = self.directory / f"{record['investigation_id']}.json"
+            path = self.directory / f"{record[self.id_field]}.json"
             tmp = path.with_suffix(".tmp")
             tmp.write_text(text, encoding="utf-8")
             if path.exists():  # ids are random; refuse rather than overwrite history
                 tmp.unlink()
-                raise FileExistsError(f"Investigation {path.stem} already exists.")
+                raise FileExistsError(f"Record {path.stem} already exists.")
             tmp.replace(path)
-            self._records[record["investigation_id"]] = {**record, "integrity": "ok"}
-        return self.get(record["investigation_id"])
+            self._records[record[self.id_field]] = {**record, "integrity": "ok"}
+        return self.get(record[self.id_field])
 
     def get(self, investigation_id: str) -> dict[str, Any] | None:
         if investigation_id not in self._records:

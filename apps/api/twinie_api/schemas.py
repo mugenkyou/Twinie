@@ -8,6 +8,8 @@ from typing import Annotated, Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StringConstraints, model_validator
 
+from twinie.memory.models import ClaimView, MemoryContext
+
 HandleStr = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_]{1,64}$")]
 
 
@@ -192,6 +194,7 @@ class IdentificationResult(BaseModel):
     model_id: str
     identification_id: str
     identification: Identification
+    memory_context: Optional[MemoryContext] = None  # advisory history; never an input to the analysis
 
 
 class EstimateRequest(_Strict):
@@ -240,6 +243,7 @@ class EstimateResult(BaseModel):
     estimate: Estimate
     known_caveats: list[str]  # evaluation-derived limits the estimator cannot see (routing.known_estimate_caveats)
     created_at: str
+    memory_context: Optional[MemoryContext] = None  # advisory history; absent in saved investigations
 
 
 # ------------------------------------------------------------------ investigations
@@ -311,3 +315,15 @@ class Health(BaseModel):
     version: str
     datasets: int
     investigations: int
+
+
+# ------------------------------------------------------------------ causal memory (Phase 4)
+class MemorySearchResult(BaseModel):
+    claims: list[ClaimView]
+    sync: dict[str, Any]
+    compared_with_dataset: Optional[str]
+
+
+class ClaimReviewRequest(_Strict):
+    status: Literal["superseded", "invalidated"]
+    reason: str = Field(min_length=1, max_length=2000)

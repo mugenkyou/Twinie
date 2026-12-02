@@ -3,7 +3,7 @@ import type {
   DatasetSummary, DiscoveryResult, EstimateResult, IdentificationResult, ModelResult, QualityReport, RegimeResult,
 } from "./api/types";
 
-export type Page = "overview" | "telemetry" | "discovery" | "graph" | "intervention" | "results" | "history";
+export type Page = "overview" | "telemetry" | "discovery" | "graph" | "intervention" | "results" | "history" | "memory";
 
 export interface Session {
   datasets: DatasetSummary[];
