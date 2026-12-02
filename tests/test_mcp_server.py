@@ -287,6 +287,10 @@ def test_load_telemetry_csv_returns_registered_metadata(tmp_path) -> None:
         "get_investigation",
         "list_investigations",
         "compare_investigations",
+        "search_causal_memory",
+        "get_causal_claim",
+        "list_memory_contradictions",
+        "review_causal_claim",
     ]
     metadata = _structured_result(
         _call_tool(server, {"source": "csv", "path": str(csv_path)})
@@ -879,7 +883,9 @@ def test_identify_intervention_registers_gac_result() -> None:
         "model_id": model_id,
         "identification_id": result["identification_id"],
         "identification": stored.to_dict(),
+        "memory_context": result["memory_context"],  # Phase 4: advisory history, checked below
     }
+    assert result["memory_context"]["advisory"] is True and result["memory_context"]["error"] is None
     assert result["identification"]["status"] == "IDENTIFIED"
     assert result["identification"]["adjustment_set"] == ["V"]
     assert "98765.4321" not in repr(result)
@@ -1104,6 +1110,7 @@ def test_estimate_causal_effect_returns_default_and_explicit_baseline_estimates(
         "estimate",
         "known_caveats",
         "created_at",
+        "memory_context",
     }
     assert set(default_baseline["estimate"]) == {
         "treatment",
@@ -1616,6 +1623,10 @@ def test_stdio_client_end_to_end_mcp_workflow(tmp_path) -> None:
                         "get_investigation": {"investigation_id"},
                         "list_investigations": set(),
                         "compare_investigations": {"investigation_a", "investigation_b"},
+                        "search_causal_memory": {"treatment", "outcome", "variables", "status", "dataset_id", "limit"},
+                        "get_causal_claim": {"claim_id", "dataset_id"},
+                        "list_memory_contradictions": set(),
+                        "review_causal_claim": {"claim_id", "status", "reason"},
                         "build_partial_scm": {
                             "dataset_id",
                             "report_id",
