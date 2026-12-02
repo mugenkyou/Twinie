@@ -77,6 +77,11 @@ export function Discovery() {
                 </select>
               </label>
               </div>
+            <div className="row">
+              <Button onClick={() => setCfg({ ...DEFAULTS, ci_test: "fisherz_power", max_samples: Math.min(ds.row_count, 5000), enforce_setpoint_tiers: hasSetpoints })}>
+                Use the sample-data preset</Button>
+              <span className="muted">FCI + power-aware Fisher-Z + setpoint tiers. You still acknowledge the assumption below.</span>
+            </div>
             <Disclosure title="Statistical settings">
               <div className="form-grid">
               <label className="field">alpha<input aria-label="alpha" type="number" step="0.01" value={cfg.alpha} onChange={(e) => upd({ alpha: Number(e.target.value) })} /></label>

@@ -65,8 +65,14 @@ export function Telemetry() {
                 if (!f) throw new Error("Choose a CSV file first.");
                 addDataset(await api.uploadCsv(f));
               })}>Upload CSV</Button>
+              <Button busy={load.busy} onClick={() => load.run(async () => {
+                const res = await fetch("/sample-telemetry.csv");
+                if (!res.ok) throw new Error("Sample file is unavailable.");
+                addDataset(await api.uploadCsv(new File([await res.blob()], "sample-telemetry.csv", { type: "text/csv" })));
+                toast("Sample loaded: 5,000 synthetic rows, one regime. Next: Discovery");
+              })}>Load sample data</Button>
             </div>
-            <p className="muted">Numeric columns from the observable factory variables only; hidden simulator columns are rejected. The simulator is synthetic. <a href="/sample-telemetry.csv" download>Download a sample CSV</a> (5,000 synthetic rows, one regime) to try the upload.</p>
+            <p className="muted">Numeric columns from the observable factory variables only; hidden simulator columns are rejected. The simulator is synthetic. "Load sample data" uses 5,000 synthetic rows from one regime; <a href="/sample-telemetry.csv" download>download the CSV</a> to inspect it.</p>
             <ErrorText error={load.error} />
           </div>
         </Panel>
