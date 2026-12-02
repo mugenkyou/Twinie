@@ -33,8 +33,11 @@ test("full investigation: telemetry → discovery → PAG → identification →
   await page.getByLabel("Setpoints exogenous for routing").check();
   await page.getByRole("button", { name: "Get recommendation" }).click();
   await expect(page.getByTestId("route-decision")).toContainText("fisherz_power");
-  await expect(page.getByTestId("route-decision")).toContainText("adaptive: false");
-  await page.getByRole("button", { name: /Apply to form/ }).click();
+  await expect(page.getByTestId("route-decision")).toContainText("adaptive: true");
+  await expect(page.getByTestId("route-decision")).toContainText("Sufficiently supported"); // simulator window inside one checked regime
+  await expect(page.getByTestId("route-candidates")).toContainText("PC assumes causal sufficiency");
+  await page.getByRole("button", { name: /Accept and apply/ }).click();
+  await expect(page.getByRole("button", { name: "Accepted and applied to form" })).toBeVisible();
   await expect(page.getByLabel("CI test")).toHaveValue("fisherz_power");
   const run = page.getByRole("button", { name: "Run causal discovery" });
   await expect(run).toHaveAttribute("aria-disabled", "true"); // blocked until acknowledged
@@ -45,6 +48,7 @@ test("full investigation: telemetry → discovery → PAG → identification →
   const disc = await (await discResp).json();
   expect(disc.config.ci_test).toBe("fisherz_power");
   expect(disc.config.enforce_setpoint_tiers).toBe(true);
+  await expect(page.getByTestId("routing-history")).toContainText("SUCCESS"); // the run's outcome is recorded on the accepted decision
   await page.getByRole("button", { name: "View graph →" }).click();
 
   // 3. PAG: rendered edges are exactly the engine's edges, circle marks never drawn as arrows

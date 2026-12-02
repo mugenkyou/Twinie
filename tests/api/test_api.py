@@ -136,7 +136,7 @@ def test_regime_assessment_and_its_errors(client, sim) -> None:
 def test_routing_requires_quality_and_never_assumes_exogeneity(client, pre) -> None:
     fresh = client.post(f"/api/datasets/{pre['dataset_id']}/windows", json={"start": 0, "end": 1000}).json()
     unassessed = client.post("/api/routing/discovery", json={"dataset_id": fresh["dataset_id"]}).json()
-    assert unassessed["selected"] is None and unassessed["adaptive"] is False
+    assert unassessed["selected"] is None and unassessed["status"] == "needs_input" and unassessed["adaptive"] is True
 
     default = client.post("/api/routing/discovery", json={"dataset_id": pre["dataset_id"]}).json()
     assert default["selected"] == asdict(DiscoveryConfig())

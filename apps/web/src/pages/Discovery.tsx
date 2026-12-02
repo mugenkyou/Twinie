@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import type { DiscoveryRequest, RouteDecision } from "../api/types";
 import { Button, Callout, ErrorText, ExogeneityBanner, List, Panel, StatusBadge, useAction } from "../components/ui";
@@ -37,7 +37,11 @@ export function Discovery() {
   const [cfg, setCfg] = useState<Omit<DiscoveryRequest, "dataset_id">>({ ...DEFAULTS });
   const [confirmForRouting, setConfirmForRouting] = useState(false);
   const [route, setRoute] = useState<RouteDecision | null>(null);
+  const [acceptedId, setAcceptedId] = useState<string | null>(null);
+  const [history, setHistory] = useState<RouteDecision[]>([]);
   const routing = useAction(), run = useAction();
+  const loadHistory = () => { if (ds) api.routingHistory(ds.dataset_id).then(setHistory).catch(() => setHistory([])); };
+  useEffect(loadHistory, [ds?.dataset_id]);
   const hasSetpoints = !!ds && ["machine_load_setpoint", "coolant_setpoint"].every((c) => ds.columns.includes(c));
   const blocked = cfg.enforce_setpoint_tiers && !cfg.acknowledge_setpoint_exogeneity;
 
@@ -111,7 +115,8 @@ export function Discovery() {
               <Button primary busy={run.busy} disabled={blocked}
                       title={blocked ? "Acknowledge the setpoint-exogeneity assumption first" : undefined}
                       onClick={() => run.run(async () => {
-                        const d = await api.discover({ dataset_id: ds.dataset_id, ...cfg });
+                        const d = await api.discover({ dataset_id: ds.dataset_id, ...cfg, routing_decision_id: acceptedId });
+                        loadHistory();
                         const m = await api.buildModel(d.dataset_id, d.report_id);
                         setDiscovery(d, m);
                       })}>Run causal discovery</Button>
@@ -122,9 +127,12 @@ export function Discovery() {
         </Panel>
 
         <div className="stack">
-          <Panel title="Analysis routing" actions={<Button busy={routing.busy} onClick={() => routing.run(async () => setRoute(await api.route(ds.dataset_id, confirmForRouting)))}>Get recommendation</Button>}>
-            <p className="muted">A fixed, rule-based recommendation from data quality, the columns present and the Phase 2 evidence.
-              It does not learn or adapt, and it never enables an assumption for you.</p>
+          <Panel title="Analysis routing" actions={<Button busy={routing.busy} onClick={() => routing.run(async () => {
+            setRoute(await api.route(ds.dataset_id, confirmForRouting)); setAcceptedId(null); loadHistory();
+          })}>Get recommendation</Button>}>
+            <p className="muted">Adaptive, rule-based recommendation from this dataset's quality, regime checks, size, the assumptions
+              you confirm, the evaluation evidence that applies to it and earlier routing outcomes. Causal memory is shown as context only.
+              It runs nothing and never enables an assumption for you.</p>
             <label className="check">
               <input type="checkbox" aria-label="Setpoints exogenous for routing" checked={confirmForRouting} onChange={(e) => setConfirmForRouting(e.target.checked)} />
               <span>I can vouch that setpoints are exogenous in this plant</span>
@@ -133,25 +141,60 @@ export function Discovery() {
             {route && (
               <div className="stack" data-testid="route-decision" style={{ marginTop: 10 }}>
                 <div className="row"><span className="badge neutral">{route.router} · adaptive: {String(route.adaptive)}</span>
-                  {route.selected ? <span className="mono">{route.selected.algorithm}/{route.selected.ci_test}{route.selected.enforce_setpoint_tiers ? " + tiers" : ""}</span>
-                    : <StatusBadge status="UNSUPPORTED" />}</div>
+                  <StatusBadge status={route.status} />
+                  {route.selected && <span className="mono">{route.selected.algorithm}/{route.selected.ci_test}{route.selected.enforce_setpoint_tiers ? " + tiers" : ""}</span>}</div>
+                {route.selected && (route.sufficiently_supported
+                  ? <Callout tone="info" title="Sufficiently supported">Documented evaluation evidence applies to this dataset and its regime is verified.</Callout>
+                  : <Callout tone="warning" title="Not sufficiently supported">{route.support_reasons.join("; ")}. Treat this as the conservative fallback.</Callout>)}
+                {route.missing_inputs.length > 0 && <Callout tone="warning" title="Missing inputs"><List items={route.missing_inputs} /></Callout>}
+                {route.assumptions_to_confirm.length > 0 && <Callout tone="info" title="Assumptions only you can confirm"><List items={route.assumptions_to_confirm} /></Callout>}
                 <div><h3>Why</h3><List items={route.rationale} /></div>
-                {route.rejected.length > 0 && <div><h3>Rejected alternatives</h3>
-                  <List items={route.rejected.map((r) => `${r.config}: ${r.reason}`)} /></div>}
-                <div><h3>Assumptions required</h3><List items={route.assumptions} /></div>
+                {route.warnings.length > 0 && <Callout tone="warning" title="Warnings"><List items={route.warnings} /></Callout>}
+                {route.candidates.length > 0 && <div><h3>Candidates</h3>
+                  <div className="scroll-x"><table data-testid="route-candidates">
+                    <thead><tr><th>Rank</th><th>Configuration</th><th>Status</th><th>Reasons</th></tr></thead>
+                    <tbody>{[...route.candidates].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99)).map((c) => (
+                      <tr key={c.key}><td>{c.rank ?? "—"}</td><td className="mono">{c.label}</td>
+                        <td>{c.eligible ? "eligible" : "rejected"}{c.evidence_applies ? " · evidence applies" : ""}</td>
+                        <td>{c.reasons.join(" ") || "Selected."}</td></tr>
+                    ))}</tbody>
+                  </table></div>
+                  <p className="muted">{route.score_note}</p></div>}
+                {route.assumptions.length > 0 && <div><h3>Assumptions required</h3><List items={route.assumptions} /></div>}
+                <div><h3>Causal memory (context only)</h3>
+                  {route.memory.error ? <p className="muted">Unavailable: {route.memory.error}</p>
+                    : route.memory.claims.length === 0 ? <p className="muted">No earlier findings on these variables.</p>
+                    : <List items={route.memory.claims.map((c) => `${c.treatment} → ${c.outcome}: ${c.status}, ${c.evidence} evidence record(s), configurations used: ${c.configurations_used.join(", ")}`)} />}</div>
                 <div><h3>Limitations</h3><List items={route.limitations} /></div>
-                <p className="muted">Evidence: <code>{route.evidence}</code></p>
-                {route.selected && (
-                  <Button onClick={() => {
-                    const r = route.selected!;
+                <p className="muted">Evidence: <code>{route.evidence}</code> · decision <code>{route.decision_id}</code></p>
+                {route.status === "recommended" && route.selected && (
+                  <Button onClick={() => routing.run(async () => {
+                    const accepted = await api.acceptRoute(route.decision_id, confirmForRouting);
+                    const r = accepted.selected!;
+                    setRoute(accepted); setAcceptedId(accepted.decision_id); loadHistory();
                     setCfg({ algorithm: r.algorithm, ci_test: r.ci_test, alpha: r.alpha, max_samples: r.max_samples, seed: r.seed,
                       min_detectable_effect: r.min_detectable_effect, effective_sample_size: r.effective_sample_size,
                       enforce_setpoint_tiers: r.enforce_setpoint_tiers, acknowledge_setpoint_exogeneity: false });
-                  }}>Apply to form (you still acknowledge assumptions)</Button>
+                  })} disabled={acceptedId === route.decision_id}>
+                    {acceptedId === route.decision_id ? "Accepted and applied to form" : "Accept and apply to form (you still acknowledge assumptions)"}</Button>
                 )}
               </div>
             )}
           </Panel>
+
+          {history.length > 0 && (
+            <Panel title="Routing decision history">
+              <div className="scroll-x"><table data-testid="routing-history">
+                <thead><tr><th>When</th><th>Status</th><th>Selected</th><th>Supported</th><th>Accepted</th><th>Discovery outcomes</th></tr></thead>
+                <tbody>{history.map((h) => (
+                  <tr key={h.decision_id}><td className="muted">{new Date(h.created_at).toLocaleString()}</td>
+                    <td><StatusBadge status={h.status} /></td><td className="mono">{h.selected_candidate ?? "—"}</td>
+                    <td>{h.selected ? (h.sufficiently_supported ? "yes" : "no") : "—"}</td><td>{h.accepted ? "yes" : "no"}</td>
+                    <td className="mono">{h.outcomes.map((o) => `${o.discovery_status}${o.followed ? "" : " (config changed)"}`).join(", ") || "—"}</td></tr>
+                ))}</tbody>
+              </table></div>
+            </Panel>
+          )}
 
           {s.discovery && (
             <Panel title="Discovery result" actions={<Button primary onClick={() => go("graph")}>View graph →</Button>}>

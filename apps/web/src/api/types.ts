@@ -75,17 +75,48 @@ export interface DiscoveryConfig {
   effective_sample_size: boolean;
 }
 
-export interface RouteDecision {
-  selected: DiscoveryConfig | null;
-  rationale: string[];
-  rejected: { config: string; reason: string }[];
+export interface RoutingCandidate {
+  key: string;
+  label: string;
+  config: DiscoveryConfig;
+  eligible: boolean;
+  reasons: string[];
   assumptions: string[];
-  limitations: string[];
-  estimation_pathway: string | null;
+  evidence: Record<string, unknown> | null;
+  evidence_applies: boolean;
+  rank: number | null;
+  rank_key: number[] | null;
+}
+
+export interface RouteDecision {
+  decision_id: string;
+  created_at: string;
+  dataset_id: string;
   router: string;
   adaptive: boolean;
+  status: "recommended" | "needs_input" | "abstained";
+  selected: DiscoveryConfig | null;
+  selected_candidate: string | null;
+  sufficiently_supported: boolean;
+  support_reasons: string[];
+  rationale: string[];
+  candidates: RoutingCandidate[];
+  rejected: { config: string; reason: string }[];
+  assumptions: string[];
+  assumptions_to_confirm: string[];
+  missing_inputs: string[];
+  limitations: string[];
+  warnings: string[];
+  estimation_pathway: string | null;
   evidence: string;
+  score_note: string;
+  fixed_router_selected: DiscoveryConfig | null;
   inputs: Record<string, unknown>;
+  memory: { note?: string; error: string | null; claims: { claim_id: string; treatment: string; outcome: string; status: string;
+    evidence: number; configurations_used: string[]; different_regime_evidence: number }[]; contradictions: Contradiction[] };
+  acceptances: Record<string, unknown>[];
+  outcomes: { report_id: string; followed: boolean; discovery_status: string; edges: number; created_at: string }[];
+  accepted: boolean;
 }
 
 export interface DiscoveryRequest {
@@ -99,6 +130,7 @@ export interface DiscoveryRequest {
   effective_sample_size: boolean;
   enforce_setpoint_tiers: boolean;
   acknowledge_setpoint_exogeneity: boolean;
+  routing_decision_id?: string | null;
 }
 
 export interface Edge {

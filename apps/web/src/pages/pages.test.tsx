@@ -17,8 +17,10 @@ const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body),
 describe("Discovery page", () => {
   it("keeps engine defaults and requires explicit acknowledgement before enabling setpoint tiers", async () => {
     fetchMock.mockImplementation((url: string) =>
-      url.endsWith("/api/discovery") ? ok(discovery(true)) : ok({ dataset_id: "ds_abc", report_id: "rep_1", model_id: "m1", scm: {} }));
+      url.includes("/routing/decisions") ? ok([])
+        : url.endsWith("/api/discovery") ? ok(discovery(true)) : ok({ dataset_id: "ds_abc", report_id: "rep_1", model_id: "m1", scm: {} }));
     render(<SessionProvider initial={{ datasets: [DATASET], dataset: DATASET }}><Discovery /></SessionProvider>);
+    const discoveryCalls = () => fetchMock.mock.calls.filter(([u]) => u === "/api/discovery");
     expect((screen.getByLabelText("CI test") as HTMLSelectElement).value).toBe("kci");
     expect((screen.getByLabelText("Enforce setpoint tiers") as HTMLInputElement).checked).toBe(false);
 
@@ -28,16 +30,50 @@ describe("Discovery page", () => {
     const run = screen.getByRole("button", { name: "Run causal discovery" });
     expect(run.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(run);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(discoveryCalls()).toHaveLength(0);
 
     fireEvent.click(screen.getByLabelText("Acknowledge setpoint exogeneity"));
     fireEvent.click(run);
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("/api/discovery");
+    await waitFor(() => expect(discoveryCalls()).toHaveLength(1));
+    const [, init] = discoveryCalls()[0];
     expect(JSON.parse(init.body)).toMatchObject({ dataset_id: "ds_abc", ci_test: "fisherz_power", min_detectable_effect: 0.1,
       enforce_setpoint_tiers: true, acknowledge_setpoint_exogeneity: true, max_samples: 400 });
     await screen.findByTestId("exogeneity-banner");
+  });
+
+  it("shows an adaptive decision, needs explicit acceptance, and links the run to it", async () => {
+    const selected = { algorithm: "fci", ci_test: "kci", alpha: 0.05, max_samples: 400, seed: 42, enforce_setpoint_tiers: false,
+      min_failure_events: 15, subsampling_strategy: "uniform_random", min_detectable_effect: 0.05, effective_sample_size: true };
+    const decision = { decision_id: "rd_1", created_at: "2026-12-02T00:00:00+00:00", dataset_id: "ds_abc", router: "adaptive_rules_v1",
+      adaptive: true, status: "recommended", selected, selected_candidate: "fci_kci", sufficiently_supported: false,
+      support_reasons: ["no comparable evaluation evidence"], rationale: ["Fell back to the engine default."],
+      candidates: [{ key: "fci_kci", label: "fci / kci", config: selected, eligible: true, reasons: [], assumptions: [], evidence: null,
+        evidence_applies: false, rank: 1, rank_key: [1, 0, 0, 2, 0] },
+        { key: "pc_fisherz", label: "pc / fisherz", config: selected, eligible: false, reasons: ["PC assumes causal sufficiency."],
+          assumptions: [], evidence: null, evidence_applies: false, rank: null, rank_key: null }],
+      rejected: [], assumptions: ["one regime"], assumptions_to_confirm: ["Setpoint exogeneity: confirm only if..."],
+      missing_inputs: [], limitations: ["x"], warnings: [], estimation_pathway: null, evidence: "doc.md", score_note: "Not a probability.",
+      fixed_router_selected: selected, inputs: {}, memory: { error: null, claims: [], contradictions: [] },
+      acceptances: [], outcomes: [], accepted: false };
+    fetchMock.mockImplementation((url: string) =>
+      url.endsWith("/routing/discovery") ? ok(decision)
+        : url.endsWith("/accept") ? ok({ ...decision, accepted: true })
+        : url.includes("/routing/decisions") ? ok([])
+        : url.endsWith("/api/discovery") ? ok(discovery(false)) : ok({ dataset_id: "ds_abc", report_id: "rep_1", model_id: "m1", scm: {} }));
+    render(<SessionProvider initial={{ datasets: [DATASET], dataset: DATASET }}><Discovery /></SessionProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Get recommendation" }));
+    const box = await screen.findByTestId("route-decision");
+    expect(box.textContent).toContain("Not sufficiently supported");
+    expect(box.textContent).toContain("PC assumes causal sufficiency.");
+    expect(box.textContent).toContain("Assumptions only you can confirm");
+    fireEvent.click(screen.getByRole("button", { name: /Accept and apply/ }));
+    await screen.findByRole("button", { name: "Accepted and applied to form" });
+    const accept = fetchMock.mock.calls.find(([u]) => u.endsWith("/accept"))!;
+    expect(JSON.parse(accept[1].body)).toEqual({ acknowledge_setpoint_exogeneity: false });
+    fireEvent.click(screen.getByRole("button", { name: "Run causal discovery" }));
+    await waitFor(() => expect(fetchMock.mock.calls.some(([u]) => u === "/api/discovery")).toBe(true));
+    const run = fetchMock.mock.calls.find(([u]) => u === "/api/discovery")!;
+    expect(JSON.parse(run[1].body)).toMatchObject({ routing_decision_id: "rd_1", ci_test: "kci", enforce_setpoint_tiers: false });
   });
 
   it("states the exogeneity assumption only when tiers are on", () => {

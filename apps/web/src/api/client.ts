@@ -50,6 +50,9 @@ export const api = {
     post<RegimeResult>(`/datasets/${id}/regime`, w),
   route: (dataset_id: string, setpoints_exogenous_confirmed: boolean) =>
     post<RouteDecision>("/routing/discovery", { dataset_id, setpoints_exogenous_confirmed }),
+  routingHistory: (dataset_id: string) => call<RouteDecision[]>(`/routing/decisions?dataset_id=${encodeURIComponent(dataset_id)}&limit=10`),
+  acceptRoute: (decision_id: string, acknowledge_setpoint_exogeneity: boolean) =>
+    post<RouteDecision>(`/routing/decisions/${decision_id}/accept`, { acknowledge_setpoint_exogeneity }),
   discover: (req: DiscoveryRequest) => post<DiscoveryResult>("/discovery", req),
   reports: () => call<DiscoveryResult[]>("/reports"),
   buildModel: (dataset_id: string, report_id: string) => post<ModelResult>("/models", { dataset_id, report_id }),

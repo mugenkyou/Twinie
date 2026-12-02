@@ -278,6 +278,9 @@ def test_load_telemetry_csv_returns_registered_metadata(tmp_path) -> None:
         "assess_data_quality",
         "assess_regime_shift",
         "recommend_discovery_config",
+        "get_routing_decision",
+        "list_routing_decisions",
+        "accept_routing_decision",
         "discover_causal_graph",
         "get_discovery_report",
         "build_partial_scm",
@@ -683,6 +686,7 @@ def test_discover_causal_graph_registers_default_report_without_mutating_data() 
         "min_detectable_effect",
         "effective_sample_size",
         "acknowledge_setpoint_exogeneity",
+        "routing_decision_id",
     }
     assert discovery_tool.inputSchema["required"] == ["dataset_id"]
 
@@ -1605,11 +1609,15 @@ def test_stdio_client_end_to_end_mcp_workflow(tmp_path) -> None:
                             "min_detectable_effect",
                             "effective_sample_size",
                             "acknowledge_setpoint_exogeneity",
+                            "routing_decision_id",
                         },
                         "list_datasets": set(),
                         "describe_dataset": {"dataset_id"},
                         "create_window": {"dataset_id", "start", "end", "label"},
-                        "recommend_discovery_config": {"dataset_id", "setpoints_exogenous_confirmed"},
+                        "recommend_discovery_config": {"dataset_id", "setpoints_exogenous_confirmed", "treatment", "outcome"},
+                        "get_routing_decision": {"decision_id"},
+                        "list_routing_decisions": {"dataset_id", "limit"},
+                        "accept_routing_decision": {"decision_id", "acknowledge_setpoint_exogeneity"},
                         "get_discovery_report": {"report_id"},
                         "save_investigation": {
                             "title",

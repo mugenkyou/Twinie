@@ -116,10 +116,11 @@ def test_mcp_routing_never_assumes_exogeneity_unconfirmed(both) -> None:
     ds = both["mcp_ds"]["dataset_id"]
     _mcp(both["server"], "assess_data_quality", {"dataset_id": ds})
     decision = _mcp(both["server"], "recommend_discovery_config", {"dataset_id": ds})
-    assert decision["selected"]["enforce_setpoint_tiers"] is False and decision["adaptive"] is False
+    assert decision["selected"]["enforce_setpoint_tiers"] is False and decision["adaptive"] is True
     _rest(both["client"], "POST", f"/api/datasets/{both['rest_ds']['dataset_id']}/quality")
     rest = _rest(both["client"], "POST", "/api/routing/discovery", {"dataset_id": both["rest_ds"]["dataset_id"]})
-    assert rest == decision
+    volatile = ("decision_id", "created_at", "dataset_id", "integrity_sha256", "inputs", "memory")
+    assert {k: v for k, v in rest.items() if k not in volatile} == {k: v for k, v in decision.items() if k not in volatile}
 
 
 def test_mcp_describe_dataset_has_stats_but_no_rows(both) -> None:
