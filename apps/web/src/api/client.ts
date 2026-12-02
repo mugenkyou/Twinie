@@ -44,7 +44,7 @@ export const api = {
   },
   createWindow: (id: string, start: number, end: number, label: string | null) =>
     post<DatasetSummary>(`/datasets/${id}/windows`, { start, end, label }),
-  preview: (id: string, limit = 25) => call<DatasetPreview>(`/datasets/${id}/preview?limit=${limit}`),
+  preview: (id: string, limit = 25, points?: number) => call<DatasetPreview>(`/datasets/${id}/preview?limit=${limit}${points ? `&points=${points}` : ""}`),
   assessQuality: (id: string) => post<QualityReport>(`/datasets/${id}/quality`, {}),
   assessRegime: (id: string, w: { reference_start: number; reference_end: number; current_start: number; current_end: number }) =>
     post<RegimeResult>(`/datasets/${id}/regime`, w),

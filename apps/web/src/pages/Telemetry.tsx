@@ -1,26 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { DatasetPreview } from "../api/types";
-import { Button, Callout, ErrorText, Panel, StatusBadge, fmt, useAction } from "../components/ui";
+import { DistributionCompare, Sparkline, TimeSeries } from "../components/charts";
+import { Button, Disclosure, Empty, ErrorText, Panel, Skeleton, StatusBadge, fmt, useAction } from "../components/ui";
 import { useSession } from "../state";
-
-function Sparkline({ values }: { values: (number | null)[] }) {
-  const nums = values.filter((v): v is number => v !== null);
-  if (nums.length < 2) return <span className="muted">no numeric data</span>;
-  let lo = Infinity, hi = -Infinity;
-  for (const v of nums) { if (v < lo) lo = v; if (v > hi) hi = v; }
-  const span = hi - lo || 1;
-  const pts = values.map((v, i) => (v === null ? null : `${(i / (values.length - 1)) * 300},${32 - ((v - lo) / span) * 30}`));
-  const segs: string[][] = [[]];
-  pts.forEach((p) => (p ? segs[segs.length - 1].push(p) : segs.push([]))); // gaps for missing values
-  return (
-    <svg viewBox="0 0 300 34" preserveAspectRatio="none" aria-hidden>
-      {segs.filter((s) => s.length > 1).map((s, i) => (
-        <polyline key={i} points={s.join(" ")} fill="none" stroke="var(--accent)" strokeWidth={1.4} vectorEffect="non-scaling-stroke" />
-      ))}
-    </svg>
-  );
-}
 
 function num(v: string): number | null {
   return v.trim() === "" ? null : Number(v);
@@ -34,13 +17,15 @@ export function Telemetry() {
   const [preview, setPreview] = useState<DatasetPreview | null>(null);
   const [win, setWin] = useState({ start: "0", end: "", label: "" });
   const [reg, setReg] = useState({ rs: "", re: "", cs: "", ce: "" });
+  const [picked, setPicked] = useState<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   const load = useAction(), quality = useAction(), regime = useAction(), windowAct = useAction();
 
   useEffect(() => {
     setPreview(null);
     if (!ds) return;
-    api.preview(ds.dataset_id).then(setPreview).catch(() => undefined);
+    setPicked([ds.columns.includes("temperature") ? "temperature" : ds.columns[0]]);
+    api.preview(ds.dataset_id, 25, 2000).then(setPreview).catch(() => undefined);
     const half = Math.floor(ds.row_count / 2);
     setReg({ rs: "0", re: String(half), cs: String(half), ce: String(ds.row_count) }); // editable default: halves
     setWin({ start: "0", end: String(half), label: "" });
@@ -53,14 +38,14 @@ export function Telemetry() {
     <>
       <div className="page-head">
         <div>
+          <div className="eyebrow">Analysis · 1</div>
           <h1>Telemetry</h1>
-          <p>Load data, check its quality and regime, and choose the observation window that discovery will use.
-            Discovery assumes one homogeneous regime: split windows at known changes.</p>
+          <p>Load data, check quality and regime, and choose the observation window discovery will use. Discovery assumes one regime: split at known changes.</p>
         </div>
       </div>
 
       <div className="grid cols-2">
-        <Panel title="Load data">
+        <Panel title="Load data" className="">
           <div className="stack">
             <div className="row">
               <label className="field">Seed<input aria-label="Simulator seed" value={seed} onChange={(e) => setSeed(e.target.value)} style={{ width: 90 }} /></label>
@@ -79,7 +64,7 @@ export function Telemetry() {
                 addDataset(await api.uploadCsv(f));
               })}>Upload CSV</Button>
             </div>
-            <p className="muted">CSV columns must be a subset of the observable factory variables and numeric. Hidden simulator columns are rejected.</p>
+            <p className="muted">Numeric columns from the observable factory variables only; hidden simulator columns are rejected. The simulator is synthetic.</p>
             <ErrorText error={load.error} />
           </div>
         </Panel>
@@ -89,8 +74,8 @@ export function Telemetry() {
               <thead><tr><th>Dataset</th><th>Source</th><th>Rows</th><th>Lineage</th></tr></thead>
               <tbody>
                 {s.datasets.map((d) => (
-                  <tr key={d.dataset_id} className="clickable" onClick={() => selectDataset(d)}
-                      style={d.dataset_id === ds?.dataset_id ? { boxShadow: "inset 2px 0 0 var(--accent)" } : undefined}>
+                  <tr key={d.dataset_id} onClick={() => selectDataset(d)}
+                      className={`clickable${d.dataset_id === ds?.dataset_id ? " active" : ""}`}>
                     <td><div>{d.label}</div><code className="muted">{d.dataset_id}</code></td>
                     <td>{d.source}{d.synthetic ? " · synthetic" : ""}</td>
                     <td>{d.row_count.toLocaleString()}</td>
@@ -99,13 +84,13 @@ export function Telemetry() {
                 ))}
               </tbody>
             </table></div>
-          ) : <p className="muted">Nothing loaded yet.</p>}
+          ) : <Empty title="Nothing loaded yet">Load simulator telemetry or upload a CSV to start.</Empty>}
         </Panel>
       </div>
 
       {ds && (
-        <>
-          <div className="grid cols-2" style={{ marginTop: 16 }}>
+        <div className="stack" style={{ marginTop: 16 }}>
+          <div className="grid cols-2">
             <Panel title="Data quality" actions={<Button primary busy={quality.busy} onClick={() => quality.run(async () => setQuality(await api.assessQuality(ds.dataset_id)))}>Assess quality</Button>}>
               <div className="stack">
                 <div className="row"><StatusBadge status={q?.status} />{q && <span className="muted">{q.n_rows.toLocaleString()} rows · {q.n_issues} issue(s)</span>}</div>
@@ -139,6 +124,17 @@ export function Telemetry() {
                           <tr key={c.variable}><td className="mono">{c.variable}</td><td>{c.shift_types.join(", ")}</td><td>{c.severity}</td><td>{fmt(c.effect_size, 2)}</td></tr>
                         ))}</tbody></table></div>
                     )}
+                    {preview && r.report.distribution_changes.length > 0 && (
+                      <Disclosure title="Why it was detected: reference vs current distributions" open>
+                        <div className="grid cols-2">
+                          {r.report.distribution_changes.slice(0, 4).map((c) => preview.series[c.variable] && (
+                            <DistributionCompare key={c.variable} name={c.variable} values={preview.series[c.variable]} stride={preview.series_stride}
+                              ref={{ start: r.reference_window.start, end: r.reference_window.end }} cur={{ start: r.current_window.start, end: r.current_window.end }} />
+                          ))}
+                        </div>
+                        <p className="muted">Histograms use the sampled rows (every {preview.series_stride === 1 ? "" : `${preview.series_stride}th `}row) inside each window, with shared bins.</p>
+                      </Disclosure>
+                    )}
                   </div>
                 )}
                 <ErrorText error={regime.error} />
@@ -163,31 +159,46 @@ export function Telemetry() {
             <ErrorText error={windowAct.error} />
           </Panel>
 
-          <div className="grid cols-2" style={{ marginTop: 16 }}>
-            <Panel title={`Variables · ${ds.label}`}>
-              {preview ? ds.columns.map((c) => (
-                <div className="spark" key={c}>
-                  <span className="mono">{c}<br /><span className="muted">{ds.dtypes[c]}</span></span>
-                  <Sparkline values={preview.series[c] ?? []} />
-                  <span className={ds.missing[c] ? "error" : "muted"}>{ds.missing[c] ? `${ds.missing[c]} missing` : "0 missing"}</span>
+          <Panel title="Variable explorer" className="">
+            {!preview ? <Skeleton height={220} /> : (
+              <div className="main-side" style={{ gridTemplateColumns: "minmax(0,320px) minmax(0,1fr)" }}>
+                <div>
+                  <div className="var-list" role="group" aria-label="Variables">
+                    {ds.columns.map((c) => (
+                      <button key={c} className="var-row" aria-pressed={picked.includes(c)} onClick={() => setPicked((p) => p.includes(c) ? p.filter((x) => x !== c) : [...p.slice(-2), c])}>
+                        <span><span className="mono">{c}</span><br /><span className="muted" style={{ fontSize: 12.5 }}>{ds.dtypes[c]} · <span className={ds.missing[c] ? "error" : ""}>{ds.missing[c] ?? 0} missing</span></span></span>
+                        <Sparkline values={preview.series[c] ?? []} />
+                      </button>
+                    ))}
+                  </div>
+                  <p className="muted" style={{ fontSize: 12.5 }}>Select up to 3 variables to compare. Each chart has its own axis.</p>
                 </div>
-              )) : <p className="muted">Loading preview…</p>}
-              {preview && <p className="muted">Sparklines show every {preview.series_stride}th row, in row order.</p>}
-            </Panel>
-            <Panel title="Preview (first 25 rows)">
-              {preview && (
-                <div className="table-wrap"><table data-testid="preview-table">
-                  <thead><tr>{ds.columns.map((c) => <th key={c} className="mono">{c}</th>)}</tr></thead>
-                  <tbody>{preview.rows.map((row, i) => (
-                    <tr key={i}>{ds.columns.map((c) => <td key={c}>{row[c] === null ? <span className="error">NaN</span> : fmt(row[c] as number, 3)}</td>)}</tr>
-                  ))}</tbody>
-                </table></div>
-              )}
-            </Panel>
-          </div>
-        </>
+                <div className="stack">
+                  {picked.map((c) => preview.series[c] && (
+                    <div key={c}><h3 className="mono" style={{ textTransform: "none" }}>{c}</h3>
+                      <TimeSeries name={c} values={preview.series[c]} stride={preview.series_stride} height={picked.length > 1 ? 190 : 280}
+                        windows={r ? [{ label: "reference", ...r.reference_window, color: "#6b6f66" }, { label: "current", ...r.current_window, color: "#b5620a" }] : undefined} />
+                    </div>
+                  ))}
+                  {picked.length === 0 && <Empty title="Pick a variable">Choose one or more variables to see their trend.</Empty>}
+                </div>
+              </div>
+            )}
+          </Panel>
+
+          <Panel title="Preview (first 25 rows)" className="">
+            {preview && (
+              <div className="table-wrap"><table data-testid="preview-table">
+                <thead><tr><th className="num">row</th>{ds.columns.map((c) => <th key={c} className="mono num">{c}</th>)}</tr></thead>
+                <tbody>{preview.rows.map((row, i) => (
+                  <tr key={i}><td className="num muted">{preview.offset + i}</td>{ds.columns.map((c) => <td key={c} className="num">{row[c] === null ? <span className="error">NaN</span> : fmt(row[c] as number, 3)}</td>)}</tr>
+                ))}</tbody>
+              </table></div>
+            )}
+          </Panel>
+        </div>
       )}
-      {!ds && <Callout tone="info" title="No dataset selected">Load simulator telemetry or upload a CSV to begin.</Callout>}
+      {!ds && <div style={{ marginTop: 16 }}><Empty title="No dataset selected">Load simulator telemetry or upload a CSV to begin.</Empty></div>}
     </>
   );
 }

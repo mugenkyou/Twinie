@@ -8,37 +8,65 @@ import { Memory } from "./pages/Memory";
 import { Overview } from "./pages/Overview";
 import { Results } from "./pages/Results";
 import { Telemetry } from "./pages/Telemetry";
+import { Toasts } from "./components/ui";
 import { SessionProvider, useSession, type Page } from "./state";
 
-const NAV: { page: Page; label: string; step: string }[] = [
-  { page: "overview", label: "Overview", step: "" },
-  { page: "investigate", label: "Investigate", step: "" },
-  { page: "telemetry", label: "Telemetry", step: "1" },
-  { page: "discovery", label: "Discovery", step: "2" },
-  { page: "graph", label: "Causal graph", step: "3" },
-  { page: "intervention", label: "Intervention", step: "4" },
-  { page: "results", label: "Results", step: "5" },
-  { page: "history", label: "History", step: "" },
-  { page: "memory", label: "Causal memory", step: "" },
+const I = (d: string) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false"><path d={d} /></svg>;
+const ICON: Record<Page, string> = {
+  overview: "M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z",
+  investigate: "M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5",
+  telemetry: "M3 12h4l3-8 4 16 3-8h4",
+  discovery: "M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 100 6 3 3 0 000-6z",
+  graph: "M6 6a2 2 0 100 .01M18 6a2 2 0 100 .01M12 18a2 2 0 100 .01M7.5 7.5l3.5 9M16.5 7.5L13 16.5M8 6h8",
+  intervention: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4",
+  results: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+  history: "M3 12a9 9 0 109-9 9 9 0 00-7 3.4M3 4v4h4M12 7v5l3 2",
+  memory: "M5 5h14v14H5zM9 9h6M9 13h6",
+};
+const NAV: { page: Page; label: string; group?: string }[] = [
+  { page: "overview", label: "Overview", group: "Workspace" },
+  { page: "investigate", label: "Investigate" },
+  { page: "telemetry", label: "Telemetry", group: "Analysis" },
+  { page: "discovery", label: "Discovery" },
+  { page: "graph", label: "Causal graph" },
+  { page: "intervention", label: "Intervention" },
+  { page: "results", label: "Results" },
+  { page: "history", label: "History", group: "Records" },
+  { page: "memory", label: "Causal memory" },
 ];
 
 function Shell() {
   const { s, page, go } = useSession();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [drawer, setDrawer] = useState(false);
   const openInvestigation = (id: string | null) => { setOpenId(id); go("history"); };
   return (
     <div className="shell">
-      <nav className="sidebar" aria-label="Main">
-        <div className="brand"><div className="brand-mark">T</div><div>Twinie<small>causal intelligence</small></div></div>
+      <div className="mobile-bar">
+        <button className="btn small" aria-label="Open navigation" aria-expanded={drawer} onClick={() => setDrawer(true)}>☰ Menu</button>
+        <span>Twinie</span>
+      </div>
+      {drawer && <div className="scrim" onClick={() => setDrawer(false)} />}
+      <nav className={`sidebar${drawer ? " open" : ""}`} aria-label="Main">
+        <div className="brand">
+          <div className="brand-mark" aria-hidden>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#20221e" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="3.2" fill="#20221e" />{Array.from({ length: 8 }, (_, i) => { const a = (i * Math.PI) / 4; return <path key={i} d={`M${12 + 6 * Math.cos(a)} ${12 + 6 * Math.sin(a)}L${12 + 9.5 * Math.cos(a)} ${12 + 9.5 * Math.sin(a)}`} />; })}</svg>
+          </div>
+          <div>Twinie<small>causal intelligence</small></div>
+        </div>
         {NAV.map((n) => (
-          <button key={n.page} className="nav-btn" aria-current={page === n.page ? "page" : undefined}
-                  onClick={() => { if (n.page === "history") setOpenId(null); go(n.page); }}>
-            <span className="nav-step" aria-hidden>{n.step}</span>{n.label}
-          </button>
+          <div key={n.page} style={{ display: "contents" }}>
+            {n.group && <div className="nav-group" aria-hidden>{n.group}</div>}
+            <button className="nav-btn" aria-current={page === n.page ? "page" : undefined}
+                    onClick={() => { if (n.page === "history") setOpenId(null); go(n.page); setDrawer(false); }}>
+              {I(ICON[n.page])}{n.label}
+            </button>
+          </div>
         ))}
         <div className="sidebar-foot">
-          {s.dataset ? <>Dataset <code>{s.dataset.dataset_id}</code><br />{s.dataset.label}</> : "No dataset loaded"}
-          <br />Research prototype · synthetic validation only
+          {s.dataset ? <><span className="ds">{s.dataset.label}</span><code>{s.dataset.dataset_id}</code>{s.dataset.synthetic ? " · synthetic" : ""}</> : "No dataset loaded"}
+          <br /><span className="proto">Research prototype</span>
+          <div className="muted" style={{ marginTop: 6 }}>Synthetic validation only</div>
         </div>
       </nav>
       <main>
@@ -52,6 +80,7 @@ function Shell() {
         {page === "history" && <History openId={openId} onOpen={setOpenId} />}
         {page === "memory" && <Memory onOpenInvestigation={openInvestigation} />}
       </main>
+      <Toasts />
     </div>
   );
 }
