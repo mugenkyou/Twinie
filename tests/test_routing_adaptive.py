@@ -184,3 +184,17 @@ def test_routing_uses_memory_as_context_and_survives_memory_failure(env, monkeyp
     assert broken["memory"]["error"].startswith("RuntimeError") and broken["selected"] == d["selected"]
     assert {k: v for k, v in broken.items() if k not in VOLATILE + ("warnings",)} == \
            {k: v for k, v in d.items() if k not in VOLATILE + ("warnings",)}
+
+
+def test_routing_evaluation_script_runs_on_a_cp1252_console() -> None:
+    """Regression: the table's check marks crashed `python scripts/evaluate_routing.py` on Windows consoles."""
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONPATH": str(root / "src")}
+    r = subprocess.run([sys.executable, str(root / "scripts" / "evaluate_routing.py")], env=env, capture_output=True)
+    assert r.returncode == 0, r.stderr.decode(errors="replace")
+    assert "Correct decisions" in r.stdout.decode("utf-8")
