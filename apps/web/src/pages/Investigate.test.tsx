@@ -6,7 +6,7 @@ import { SessionProvider } from "../state";
 import { DATASET, IDENT, discovery, estimate } from "../test/fixtures";
 
 const fetchMock = vi.fn();
-beforeEach(() => { fetchMock.mockReset(); vi.stubGlobal("fetch", fetchMock); });
+beforeEach(() => { started = 0; sessionStorage.clear(); fetchMock.mockReset(); vi.stubGlobal("fetch", fetchMock); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
 
@@ -55,15 +55,32 @@ const completed = (): InvestigationRun => ({
   investigation_id: "inv_1",
 });
 
+let pending: unknown = null;
+let started = 0;
+const execution = (r: InvestigationRun) => ({
+  run_id: "run_1", execution_version: "execution_v1", workflow_version: "unified_investigation_v1", dataset_id: "ds_abc",
+  dataset_fingerprint: "a".repeat(64), treatment: r.treatment, outcome: r.outcome, configuration_fingerprint: "b".repeat(64),
+  canonical_configuration: null, started_at: "2026-12-03T00:00:00.000000+00:00", finished_at: "2026-12-03T00:00:01.000000+00:00",
+  duration_ms: 1000, overall_status: r.status === "completed" ? "COMPLETED" : "AWAITING_INPUT", headline: r.headline,
+  graph: { nodes: STAGES, edges: STAGES.slice(1).map((s, i) => [STAGES[i], s]) }, warnings: [], failures: [], abstentions: [],
+  stages: STAGES.map((n) => ({ stage_id: `run_1:${n}`, stage_name: n, status: "COMPLETED", started_at: "2026-12-03T00:00:00.000000+00:00",
+    finished_at: "2026-12-03T00:00:00.100000+00:00", duration_ms: 100, dependencies: [], summary: `${n} summary`, input_reference: null,
+    output_reference: null, configuration: null, evidence: [], assumptions: [], warnings: [], error: null, skip_reason: null })),
+  events: [],
+});
+
 function setup(responses: Record<string, unknown>) {
   fetchMock.mockImplementation((url: string, init?: RequestInit) => {
     if (url === "/api/datasets") return ok([DATASET]);
+    if (/^\/api\/investigate\/runs\/run_\d$/.test(url)) return ok(pending);
     if (url.startsWith("/api/investigate/runs")) return ok([]);
     if (url.endsWith("/accept")) return ok(decision(true));
-    if (url === "/api/investigate") {
+    if (url === "/api/executions/start") {
       const body = JSON.parse(String(init?.body));
-      return ok(body.routing_decision_id ? responses.accepted : responses.first);
+      pending = body.routing_decision_id ? responses.accepted : responses.first;
+      return ok({ run_id: `run_${++started}`, status: "RUNNING" });
     }
+    if (/^\/api\/executions\/run_\d$/.test(url)) return ok(execution(pending as InvestigationRun));
     return ok({});
   });
   render(<SessionProvider initial={{ datasets: [DATASET], dataset: DATASET }}><Investigate /></SessionProvider>);
@@ -75,8 +92,8 @@ describe("Investigate page", () => {
     fireEvent.change(screen.getByLabelText("Treatment"), { target: { value: "coolant_setpoint" } });
     fireEvent.change(screen.getByLabelText("Outcome"), { target: { value: "temperature" } });
     fireEvent.click(screen.getByRole("button", { name: "Run investigation" }));
-    await screen.findByText(/Review and accept routing decision/);
-    const body = JSON.parse(String(fetchMock.mock.calls.find(([u]) => u === "/api/investigate")![1].body));
+    await screen.findByTestId("run-headline");
+    const body = JSON.parse(String(fetchMock.mock.calls.find(([u]) => u === "/api/executions/start")![1].body));
     expect(body).toMatchObject({ routing_decision_id: null, setpoints_exogenous_confirmed: false, single_regime_confirmed: false });
 
     const accept = screen.getByRole("button", { name: "Accept recommendation and run" });
@@ -108,7 +125,7 @@ describe("Investigate page", () => {
     render(<SessionProvider><Investigate /></SessionProvider>);
     await waitFor(() => expect(screen.getByText("No telemetry loaded")).toBeTruthy());
     cleanup();
-    fetchMock.mockImplementation((url: string) => url === "/api/investigate"
+    fetchMock.mockImplementation((url: string) => url === "/api/executions/start"
       ? Promise.resolve(new Response(JSON.stringify({ detail: "Variable 'x' is not a column" }), { status: 400 }))
       : ok(url === "/api/datasets" ? [DATASET] : []));
     render(<SessionProvider initial={{ datasets: [DATASET], dataset: DATASET }}><Investigate /></SessionProvider>);

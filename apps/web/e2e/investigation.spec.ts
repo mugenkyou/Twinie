@@ -177,10 +177,14 @@ test("unified investigation: one question through every stage, with explicit acc
   const accept = page.getByRole("button", { name: "Accept recommendation and run" });
   await expect(accept).toHaveAttribute("aria-disabled", "true"); // tiers need the acknowledgement
   await page.getByLabel("Acknowledge setpoint exogeneity for this run").check();
-  const resp = page.waitForResponse((r) => r.url().endsWith("/api/investigate") && r.request().method() === "POST");
+  const resp = page.waitForResponse((r) => r.url().endsWith("/api/executions/start") && r.request().method() === "POST");
   await accept.click();
-  const run = await (await resp).json();
+  const { run_id } = await (await resp).json();
+  await expect(page.getByTestId("execution-studio").first()).toBeVisible(); // live progress while it runs
+  await expect(page.getByTestId("run-headline")).toContainText("identified and estimated");
+  const run = await (await page.request.get(`/api/investigate/runs/${run_id}`)).json();
   expect(run.status).toBe("completed");
+  expect(run.execution.overall_status).toBe("COMPLETED");
   expect(run.setpoint_exogeneity_assumed).toBe(true);
   await expect(page.getByTestId("run-headline")).toContainText("identified and estimated");
   await expect(page.getByTestId("ci")).toContainText(fmt4(run.estimate.estimate.ci_lower));

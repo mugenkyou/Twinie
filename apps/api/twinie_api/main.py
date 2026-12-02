@@ -200,7 +200,8 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
     @app.post("/api/experiments")
     def run_experiment(req: S.ExperimentRequest):
         with _service_errors():
-            return service.run_experiment(req.mode, req.run_id, req.other_run_id)
+            from twinie.evaluation.replay import run_experiment as run
+            return run(service, req.mode, req.run_id, req.other_run_id)
 
     @app.get("/api/experiments")
     def list_experiments(limit: int = 50):
