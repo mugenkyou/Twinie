@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { api } from "../api/client";
+import type { DatasetPreview } from "../api/types";
+import { TimeSeries } from "../components/charts";
 import type { DiscoveryResult } from "../api/types";
 import { PagGraph, edgeClass, edgeSummary, markMeaning } from "../components/PagGraph";
 import { Button, Callout, Disclosure, Empty, ExogeneityBanner, KV, List, Metric, Panel, StatusBadge } from "../components/ui";
@@ -12,6 +15,19 @@ export function GraphExplorer({ discovery }: { discovery: DiscoveryResult }) {
   const counts = rep.edges.reduce<Record<string, number>>((m, e) => ({ ...m, [edgeClass(e)]: (m[edgeClass(e)] ?? 0) + 1 }), {});
   const shown = rep.edges.map((e, i) => [e, i] as const).filter(([e]) => !node || e.source === node || e.target === node);
 
+  const [prev, setPrev] = useState<DatasetPreview | null>(null);
+  useEffect(() => { api.preview(discovery.dataset_id, 1, 400).then(setPrev).catch(() => setPrev(null)); }, [discovery.dataset_id]);
+  const rel = (v: string) => {
+    const out: string[] = [], inc: string[] = [], other: string[] = [];
+    for (const e of rep.edges) {
+      if (e.source !== v && e.target !== v) continue;
+      const o = e.source === v ? e.target : e.source;
+      if (edgeClass(e) !== "definite") { other.push(`${e.notation}`); continue; }
+      const tailAtV = (e.source === v ? e.source_endpoint : e.target_endpoint) === "TAIL";
+      (tailAtV ? out : inc).push(o);
+    }
+    return { out, inc, other };
+  };
   const cannot: Record<string, string> = {
     definite: "that the link is a verified physical mechanism, or that no latent common cause also acts on this pair.",
     uncertain: "which variable, if either, is the cause. A circle is not an arrow.",
@@ -38,6 +54,14 @@ export function GraphExplorer({ discovery }: { discovery: DiscoveryResult }) {
             <Metric label="Latent cause" value={counts.bidirected ?? 0} sub="bidirected" />
             <Metric label="Undirected" value={counts.undirected ?? 0} sub="adjacent only" />
           </div>
+          {node && !edge && (() => { const r = rel(node); return (
+            <Panel title={`Variable · ${node}`} actions={<Button onClick={() => setNode(null)}>Clear</Button>}>
+              <div className="stack" data-testid="node-detail">
+                <KV rows={[["Type", discovery ? (prev ? "numeric telemetry" : "—") : "—"], ["Definite causes of it", r.inc.join(", ") || "none"], ["Definite effects", r.out.join(", ") || "none"], ["Uncertain / other links", r.other.join(" · ") || "none"]]} />
+                {prev?.series[node] && <TimeSeries name={node} values={prev.series[node]} stride={prev.series_stride} height={150} />}
+                <p className="muted" style={{ margin: 0 }}>Only definite edges are listed as causes or effects. Uncertain links are shown with their notation.</p>
+              </div>
+            </Panel>); })()}
           {edge ? (
             <Panel title="Selected edge" actions={<Button onClick={() => setEdgeIdx(null)}>Clear</Button>}>
               <div className="stack" data-testid="edge-detail">

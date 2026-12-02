@@ -126,7 +126,7 @@ test("full investigation: telemetry → discovery → PAG → identification →
   await page.getByTestId("history-table").getByText("E2E: coolant setpoint → temperature").first().click();
 
   // 7. Responsive: the saved report and the graph stay usable without page-level horizontal overflow
-  for (const [name, width, height] of [["desktop", 1440, 900], ["tablet", 820, 1180], ["mobile", 390, 844]] as const) {
+  for (const [name, width, height] of [["wide", 1600, 900], ["desktop", 1366, 768]] as const) {
     await page.setViewportSize({ width, height });
     await expect(page.getByTestId("investigation-report")).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

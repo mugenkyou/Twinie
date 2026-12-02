@@ -38,16 +38,10 @@ const NAV: { page: Page; label: string; group?: string }[] = [
 function Shell() {
   const { s, page, go } = useSession();
   const [openId, setOpenId] = useState<string | null>(null);
-  const [drawer, setDrawer] = useState(false);
   const openInvestigation = (id: string | null) => { setOpenId(id); go("history"); };
   return (
     <div className="shell">
-      <div className="mobile-bar">
-        <button className="btn small" aria-label="Open navigation" aria-expanded={drawer} onClick={() => setDrawer(true)}>☰ Menu</button>
-        <span>Twinie</span>
-      </div>
-      {drawer && <div className="scrim" onClick={() => setDrawer(false)} />}
-      <nav className={`sidebar${drawer ? " open" : ""}`} aria-label="Main">
+      <nav className={`sidebar`} aria-label="Main">
         <div className="brand">
           <div className="brand-mark" aria-hidden>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#20221e" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="3.2" fill="#20221e" />{Array.from({ length: 8 }, (_, i) => { const a = (i * Math.PI) / 4; return <path key={i} d={`M${12 + 6 * Math.cos(a)} ${12 + 6 * Math.sin(a)}L${12 + 9.5 * Math.cos(a)} ${12 + 9.5 * Math.sin(a)}`} />; })}</svg>
@@ -58,7 +52,7 @@ function Shell() {
           <div key={n.page} style={{ display: "contents" }}>
             {n.group && <div className="nav-group" aria-hidden>{n.group}</div>}
             <button className="nav-btn" aria-current={page === n.page ? "page" : undefined}
-                    onClick={() => { if (n.page === "history") setOpenId(null); go(n.page); setDrawer(false); }}>
+                    onClick={() => { if (n.page === "history") setOpenId(null); go(n.page); }}>
               {I(ICON[n.page])}{n.label}
             </button>
           </div>

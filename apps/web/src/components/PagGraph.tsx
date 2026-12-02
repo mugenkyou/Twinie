@@ -87,7 +87,16 @@ export function PagGraph({ variables, edges, algorithm, selectedNode, selectedEd
   const [full, setFull] = useState(false);
   const [hover, setHover] = useState<{ x: number; y: number; text: string } | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const [search, setSearch] = useState("");
   const drag = useRef<{ kind: "pan" | "node"; node?: string; sx: number; sy: number; moved: boolean; view: typeof FULL } | null>(null);
+  const hit = (v: string) => !search.trim() || v.toLowerCase().includes(search.trim().toLowerCase());
+  const exportSvg = () => {
+    const root = getComputedStyle(document.documentElement);
+    const raw = new XMLSerializer().serializeToString(svgRef.current!).replace(/var\((--[a-z0-9-]+)\)/g, (_, k) => root.getPropertyValue(k).trim() || "#000");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([raw.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ')], { type: "image/svg+xml" }));
+    a.download = "causal-graph.svg"; a.click();
+  };
   const incident = (e: Edge) => !selectedNode || e.source === selectedNode || e.target === selectedNode;
 
   useEffect(() => { setPos(layout(variables)); setView(FULL); }, [variables.join("|")]);
@@ -130,6 +139,10 @@ export function PagGraph({ variables, edges, algorithm, selectedNode, selectedEd
   return (
     <div className={`graph-canvas${full ? " full" : ""}`} data-testid="graph-canvas">
       <div className="graph-tools" role="toolbar" aria-label="Graph view controls">
+        <input aria-label="Search variables" placeholder="Search variables" value={search} onChange={(e) => setSearch(e.target.value)}
+               onKeyDown={(e) => { if (e.key === "Enter") { const m = variables.find(hit); if (m) { onSelectEdge(null); onSelectNode(m); } } }}
+               style={{ minHeight: 30, padding: "3px 8px", width: 150 }} />
+        <button className="btn small" onClick={exportSvg}>Export SVG</button>
         <button className="btn small" aria-label="Zoom in" onClick={() => zoom(1 / 1.25)}>+</button>
         <button className="btn small" aria-label="Zoom out" onClick={() => zoom(1.25)}>−</button>
         <button className="btn small" onClick={() => setView(FULL)}>Fit</button>
@@ -174,17 +187,26 @@ export function PagGraph({ variables, edges, algorithm, selectedNode, selectedEd
             const w = nodeW(v);
             const sel = selectedNode === v;
             return (
-              <g key={v} data-testid="pag-node" role="button" tabIndex={0} aria-pressed={sel} aria-label={`Variable ${v}`}
+              <g key={v} data-testid="pag-node" opacity={hit(v) ? 1 : 0.25} role="button" tabIndex={0} aria-pressed={sel} aria-label={`Variable ${v}`}
                  style={{ cursor: "pointer" }}
                  onPointerDown={(ev) => onDown(ev, v)}
                  onClick={(ev) => { ev.stopPropagation(); if (moved()) return; onSelectEdge(null); onSelectNode(sel ? null : v); }}
                  onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onSelectNode(sel ? null : v); } }}>
-                <rect x={x - w / 2} y={y - NH / 2} width={w} height={NH} rx={9} fill={sel ? "var(--sun)" : "var(--cream)"}
+                <rect x={x - w / 2} y={y - NH / 2} width={w} height={NH} rx={9} fill={sel ? "var(--sun)" : search.trim() && hit(v) ? "var(--sun-pale)" : "var(--cream)"}
                       stroke={sel ? "var(--ink)" : "var(--line)"} strokeWidth={sel ? 2.5 : 1.2} />
                 <text x={x} y={y + 4.5} textAnchor="middle" fill="var(--ink)" fontSize={13} fontWeight={sel ? 700 : 500} fontFamily="var(--mono)" style={{ userSelect: "none" }}>{v}</text>
               </g>
             );
           })}
+        </svg>
+        <svg className="minimap" viewBox={`0 0 ${W} ${H}`} aria-label="Graph minimap" onPointerDown={(ev) => {
+          const r = ev.currentTarget.getBoundingClientRect();
+          setView((v) => ({ ...v, x: ((ev.clientX - r.left) / r.width) * W - v.w / 2, y: ((ev.clientY - r.top) / r.height) * H - v.h / 2 }));
+        }}>
+          <rect width={W} height={H} fill="#fff" />
+          {edges.map((e, i) => pos[e.source] && pos[e.target] && <line key={i} x1={pos[e.source].x} y1={pos[e.source].y} x2={pos[e.target].x} y2={pos[e.target].y} stroke="#8f8b7c" strokeWidth={3} />)}
+          {variables.map((v) => <circle key={v} cx={pos[v].x} cy={pos[v].y} r={12} fill={selectedNode === v ? "#f4c542" : "#55594f"} stroke="#20221e" strokeWidth={2} />)}
+          <rect x={view.x} y={view.y} width={view.w} height={view.h} fill="#f4c542" fillOpacity={0.15} stroke="#20221e" strokeWidth={5} />
         </svg>
         {hover && <div className="tooltip" style={{ left: hover.x, top: hover.y }}>{hover.text}</div>}
       </div>

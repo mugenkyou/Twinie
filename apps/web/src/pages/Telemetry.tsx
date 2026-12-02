@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { DatasetPreview } from "../api/types";
 import { DistributionCompare, Sparkline, TimeSeries } from "../components/charts";
-import { Button, Disclosure, Empty, ErrorText, Panel, Skeleton, StatusBadge, fmt, useAction } from "../components/ui";
+import { Button, Disclosure, Empty, ErrorText, Panel, Skeleton, StatusBadge, fmt, toast, useAction } from "../components/ui";
 import { useSession } from "../state";
 
 function num(v: string): number | null {
@@ -17,6 +17,8 @@ export function Telemetry() {
   const [preview, setPreview] = useState<DatasetPreview | null>(null);
   const [win, setWin] = useState({ start: "0", end: "", label: "" });
   const [reg, setReg] = useState({ rs: "", re: "", cs: "", ce: "" });
+  const [tq, setTq] = useState("");
+  const [sort, setSort] = useState<{ col: string; dir: 1 | -1 } | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   const load = useAction(), quality = useAction(), regime = useAction(), windowAct = useAction();
@@ -177,6 +179,8 @@ export function Telemetry() {
                   {picked.map((c) => preview.series[c] && (
                     <div key={c}><h3 className="mono" style={{ textTransform: "none" }}>{c}</h3>
                       <TimeSeries name={c} values={preview.series[c]} stride={preview.series_stride} height={picked.length > 1 ? 190 : 280}
+                        events={c !== "failure" ? preview.series["failure"] : undefined}
+                        onSelectRange={(a, b2) => { setWin((w) => ({ ...w, start: String(a), end: String(Math.min(ds.row_count, b2)) })); setReg((x) => ({ ...x, cs: String(a), ce: String(Math.min(ds.row_count, b2)) })); toast(`Rows ${a}–${b2} copied to the window and current-regime fields`); }}
                         windows={r ? [{ label: "reference", ...r.reference_window, color: "#6b6f66" }, { label: "current", ...r.current_window, color: "#b5620a" }] : undefined} />
                     </div>
                   ))}
@@ -186,11 +190,12 @@ export function Telemetry() {
             )}
           </Panel>
 
-          <Panel title="Preview (first 25 rows)" className="">
+          <Panel title="Preview (first 25 rows)" className="" actions={<input aria-label="Search rows" placeholder="Filter rows (any value)" value={tq} onChange={(e) => setTq(e.target.value)} style={{ minHeight: 32 }} />}>
             {preview && (
               <div className="table-wrap"><table data-testid="preview-table">
-                <thead><tr><th className="num">row</th>{ds.columns.map((c) => <th key={c} className="mono num">{c}</th>)}</tr></thead>
-                <tbody>{preview.rows.map((row, i) => (
+                <thead><tr><th className="num">row</th>{ds.columns.map((c) => <th key={c} className="mono num" aria-sort={sort?.col === c ? (sort.dir === 1 ? "ascending" : "descending") : undefined} style={{ cursor: "pointer" }} onClick={() => setSort((x) => x?.col === c ? { col: c, dir: x.dir === 1 ? -1 : 1 } : { col: c, dir: 1 })}>{c}{sort?.col === c ? (sort.dir === 1 ? " ▲" : " ▼") : ""}</th>)}</tr></thead>
+                <tbody>{preview.rows.map((row, i) => ({ row, i })).filter(({ row }) => !tq.trim() || Object.values(row).some((v) => String(v ?? "NaN").includes(tq.trim())))
+                  .sort((p1, p2) => sort ? ((p1.row[sort.col] ?? -Infinity) as number) > ((p2.row[sort.col] ?? -Infinity) as number) ? sort.dir : -sort.dir : 0).map(({ row, i }) => (
                   <tr key={i}><td className="num muted">{preview.offset + i}</td>{ds.columns.map((c) => <td key={c} className="num">{row[c] === null ? <span className="error">NaN</span> : fmt(row[c] as number, 3)}</td>)}</tr>
                 ))}</tbody>
               </table></div>
