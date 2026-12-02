@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import type { DiscoveryRequest, RouteDecision } from "../api/types";
-import { Button, Callout, ErrorText, ExogeneityBanner, List, Panel, StatusBadge, useAction } from "../components/ui";
+import { edgeClass } from "../components/PagGraph";
+import { Button, Callout, Disclosure, Empty, ErrorText, ExogeneityBanner, List, Metric, Panel, StatusBadge, useAction } from "../components/ui";
 import { useSession } from "../state";
 
 const CI_BY_ALGORITHM: Record<string, DiscoveryRequest["ci_test"][]> = { fci: ["kci", "fisherz_power"], pc: ["fisherz"] };
@@ -45,16 +46,16 @@ export function Discovery() {
   const hasSetpoints = !!ds && ["machine_load_setpoint", "coolant_setpoint"].every((c) => ds.columns.includes(c));
   const blocked = cfg.enforce_setpoint_tiers && !cfg.acknowledge_setpoint_exogeneity;
 
-  if (!ds) return <Callout tone="info" title="No dataset selected">Load telemetry first.</Callout>;
+  if (!ds) return <Empty title="No dataset selected" action={<Button primary onClick={() => go("telemetry")}>Go to Telemetry</Button>}>Load telemetry first.</Empty>;
   const upd = (patch: Partial<typeof cfg>) => setCfg((c) => ({ ...c, ...patch }));
 
   return (
     <>
       <div className="page-head">
         <div>
-          <h1>Discovery configuration</h1>
-          <p>Configure the real discovery engine for <span className="mono">{ds.label}</span> ({ds.row_count.toLocaleString()} rows,{" "}
-            <code>{ds.dataset_id}</code>). Defaults are the engine's conservative defaults.</p>
+          <div className="eyebrow">Analysis · 2</div>
+          <h1>Discovery</h1>
+          <p>Configure causal discovery for <span className="mono">{ds.label}</span> ({ds.row_count.toLocaleString()} rows). Defaults are the engine's conservative defaults.</p>
         </div>
       </div>
       <div className="grid cols-2">
@@ -75,13 +76,16 @@ export function Discovery() {
                   {CI_BY_ALGORITHM[cfg.algorithm].map((t) => <option key={t} value={t}>{CI_LABEL[t]}</option>)}
                 </select>
               </label>
+              </div>
+            <Disclosure title="Statistical settings">
+              <div className="form-grid">
               <label className="field">alpha<input aria-label="alpha" type="number" step="0.01" value={cfg.alpha} onChange={(e) => upd({ alpha: Number(e.target.value) })} /></label>
               <label className="field">Sample budget (max rows)<input aria-label="Max samples" type="number" value={cfg.max_samples} onChange={(e) => upd({ max_samples: Number(e.target.value) })} /></label>
               <label className="field">Seed<input aria-label="Discovery seed" type="number" value={cfg.seed} onChange={(e) => upd({ seed: Number(e.target.value) })} /></label>
-            </div>
-            <div className="row"><Button onClick={() => upd({ max_samples: ds.row_count })}>Use all {ds.row_count.toLocaleString()} rows</Button></div>
-            {cfg.ci_test === "fisherz_power" && (
-              <div className="form-grid">
+              </div>
+              <div className="row" style={{ marginTop: 10 }}><Button onClick={() => upd({ max_samples: ds.row_count })}>Use all {ds.row_count.toLocaleString()} rows</Button></div>
+              {cfg.ci_test === "fisherz_power" && (
+              <div className="form-grid" style={{ marginTop: 12 }}>
                 <label className="field">Min detectable effect (δ)
                   <input aria-label="Min detectable effect" type="number" step="0.01" value={cfg.min_detectable_effect} onChange={(e) => upd({ min_detectable_effect: Number(e.target.value) })} />
                 </label>
@@ -90,7 +94,8 @@ export function Discovery() {
                   <span>Bartlett effective sample size</span>
                 </label>
               </div>
-            )}
+              )}
+            </Disclosure>
             <label className="check">
               <input type="checkbox" aria-label="Enforce setpoint tiers" disabled={!hasSetpoints} checked={cfg.enforce_setpoint_tiers}
                      onChange={(e) => upd({ enforce_setpoint_tiers: e.target.checked, acknowledge_setpoint_exogeneity: false })} />
@@ -107,10 +112,9 @@ export function Discovery() {
                 </label>
               </Callout>
             )}
-            <div>
-              <h3>What this run assumes</h3>
+            <Disclosure title="What this run assumes" open count={describeAssumptions(cfg).length}>
               <List items={describeAssumptions(cfg)} />
-            </div>
+            </Disclosure>
             <div className="row">
               <Button primary busy={run.busy} disabled={blocked}
                       title={blocked ? "Acknowledge the setpoint-exogeneity assumption first" : undefined}
@@ -120,7 +124,7 @@ export function Discovery() {
                         const m = await api.buildModel(d.dataset_id, d.report_id);
                         setDiscovery(d, m);
                       })}>Run causal discovery</Button>
-              {run.busy && <span className="muted">Running the engine… KCI on large samples can take minutes.</span>}
+              {run.busy && <span className="muted" role="status">Running the engine… KCI on large samples can take minutes.</span>}
             </div>
             <ErrorText error={run.error} />
           </div>
@@ -148,9 +152,9 @@ export function Discovery() {
                   : <Callout tone="warning" title="Not sufficiently supported">{route.support_reasons.join("; ")}. Treat this as the conservative fallback.</Callout>)}
                 {route.missing_inputs.length > 0 && <Callout tone="warning" title="Missing inputs"><List items={route.missing_inputs} /></Callout>}
                 {route.assumptions_to_confirm.length > 0 && <Callout tone="info" title="Assumptions only you can confirm"><List items={route.assumptions_to_confirm} /></Callout>}
-                <div><h3>Why</h3><List items={route.rationale} /></div>
+                <Disclosure title="Why it was recommended" open><List items={route.rationale} /></Disclosure>
                 {route.warnings.length > 0 && <Callout tone="warning" title="Warnings"><List items={route.warnings} /></Callout>}
-                {route.candidates.length > 0 && <div><h3>Candidates</h3>
+                {route.candidates.length > 0 && <Disclosure title="Alternatives considered and rejected" count={route.candidates.length}>
                   <div className="scroll-x"><table data-testid="route-candidates">
                     <thead><tr><th>Rank</th><th>Configuration</th><th>Status</th><th>Reasons</th></tr></thead>
                     <tbody>{[...route.candidates].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99)).map((c) => (
@@ -159,14 +163,14 @@ export function Discovery() {
                         <td>{c.reasons.join(" ") || "Selected."}</td></tr>
                     ))}</tbody>
                   </table></div>
-                  <p className="muted">{route.score_note}</p></div>}
-                {route.assumptions.length > 0 && <div><h3>Assumptions required</h3><List items={route.assumptions} /></div>}
-                <div><h3>Causal memory (context only)</h3>
+                  <p className="muted">{route.score_note}</p></Disclosure>}
+                {route.assumptions.length > 0 && <Disclosure title="Assumptions required" count={route.assumptions.length}><List items={route.assumptions} /></Disclosure>}
+                <Disclosure title="Causal memory (context only)"><div>
                   {route.memory.error ? <p className="muted">Unavailable: {route.memory.error}</p>
                     : route.memory.claims.length === 0 ? <p className="muted">No earlier findings on these variables.</p>
-                    : <List items={route.memory.claims.map((c) => `${c.treatment} → ${c.outcome}: ${c.status}, ${c.evidence} evidence record(s), configurations used: ${c.configurations_used.join(", ")}`)} />}</div>
-                <div><h3>Limitations</h3><List items={route.limitations} /></div>
-                <p className="muted">Evidence: <code>{route.evidence}</code> · decision <code>{route.decision_id}</code></p>
+                    : <List items={route.memory.claims.map((c) => `${c.treatment} → ${c.outcome}: ${c.status}, ${c.evidence} evidence record(s), configurations used: ${c.configurations_used.join(", ")}`)} />}</div></Disclosure>
+                <Disclosure title="Known limitations" count={route.limitations.length}><List items={route.limitations} /></Disclosure>
+                <Disclosure title="Evidence reference"><p className="muted" style={{ margin: 0 }}>Evidence: <code>{route.evidence}</code> · decision <code>{route.decision_id}</code></p></Disclosure>
                 {route.status === "recommended" && route.selected && (
                   <Button onClick={() => routing.run(async () => {
                     const accepted = await api.acceptRoute(route.decision_id, confirmForRouting);
@@ -183,7 +187,7 @@ export function Discovery() {
           </Panel>
 
           {history.length > 0 && (
-            <Panel title="Routing decision history">
+            <Panel title="Routing decision history" className="">
               <div className="scroll-x"><table data-testid="routing-history">
                 <thead><tr><th>When</th><th>Status</th><th>Selected</th><th>Supported</th><th>Accepted</th><th>Discovery outcomes</th></tr></thead>
                 <tbody>{history.map((h) => (
@@ -196,16 +200,26 @@ export function Discovery() {
             </Panel>
           )}
 
-          {s.discovery && (
-            <Panel title="Discovery result" actions={<Button primary onClick={() => go("graph")}>View graph →</Button>}>
-              <ExogeneityBanner active={s.discovery.setpoint_exogeneity_assumed} />
-              <div className="row" style={{ marginTop: 8 }}>
-                <StatusBadge status={s.discovery.report.status} />
-                <span className="mono">{s.discovery.report.edges.length} edges · {s.discovery.report.n_rows_used} rows used · {s.discovery.report_id}</span>
-              </div>
-              {s.discovery.report.reason && <p className="error">{s.discovery.report.reason}</p>}
-            </Panel>
-          )}
+          {s.discovery && (() => {
+            const rep = s.discovery.report;
+            const c = rep.edges.reduce<Record<string, number>>((m, e) => ({ ...m, [edgeClass(e)]: (m[edgeClass(e)] ?? 0) + 1 }), {});
+            return (
+              <Panel title="Discovery result" actions={<Button primary onClick={() => go("graph")}>View graph →</Button>}>
+                <div className="stack">
+                  <ExogeneityBanner active={s.discovery.setpoint_exogeneity_assumed} />
+                  <div className="row"><StatusBadge status={rep.status} /><span className="mono">{rep.n_rows_used} rows used · {s.discovery.report_id}</span></div>
+                  <div className="grid cols-2" style={{ gap: 10 }}>
+                    <Metric label="Variables" value={rep.variables.length} />
+                    <Metric label="Edges" value={rep.edges.length} />
+                    <Metric label="Directed" value={c.definite ?? 0} sub="definite" />
+                    <Metric label="Uncertain" value={(c.uncertain ?? 0) + (c.bidirected ?? 0) + (c.undirected ?? 0)} sub="not directed claims" />
+                  </div>
+                  {rep.reason && <p className="error">{rep.reason}</p>}
+                  <p className="muted" style={{ margin: 0 }}>A completed run does not mean every edge is true: edges are claims under the stated assumptions.</p>
+                </div>
+              </Panel>
+            );
+          })()}
         </div>
       </div>
     </>

@@ -2,34 +2,36 @@ import { useState } from "react";
 import { api } from "../api/client";
 import { EstimateView, IdentificationView, ProvenanceView } from "../components/Report";
 import { MemoryContextView } from "./Memory";
-import { Button, Callout, ErrorText, ExogeneityBanner, Panel, useAction } from "../components/ui";
+import { Button, Disclosure, Empty, ErrorText, ExogeneityBanner, Panel, StatusBadge, toast, useAction } from "../components/ui";
 import { useSession } from "../state";
 
 export function Results({ onOpenInvestigation }: { onOpenInvestigation: (id: string) => void }) {
-  const { s } = useSession();
+  const { s, go } = useSession();
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
   const [saved, setSaved] = useState<string | null>(null);
   const save = useAction();
   const id = s.identification;
-  if (!s.discovery || !s.model || !id) return <Callout tone="info" title="No results yet">Run identification on the Intervention page first.</Callout>;
+  if (!s.discovery || !s.model || !id) return <Empty title="No results yet" action={<Button primary onClick={() => go("intervention")}>Go to Intervention</Button>}>Run identification on the Intervention page first.</Empty>;
   const i = id.identification;
 
   return (
     <>
       <div className="page-head">
         <div>
+          <div className="eyebrow">Analysis · 5</div>
           <h1>Results</h1>
-          <p className="mono">{i.treatment} → {i.outcome}</p>
+          <p className="row"><span className="mono">{i.treatment} → {i.outcome}</span> <StatusBadge status={i.status} />
+            {s.estimate ? <StatusBadge status={s.estimate.estimate.status} /> : <span className="badge neutral">– not estimated</span>}</p>
         </div>
       </div>
       <div style={{ marginBottom: 16 }}><ExogeneityBanner active={s.discovery.setpoint_exogeneity_assumed} /></div>
-      <div className="grid cols-3">
-        <Panel title={s.estimate ? "Effect estimate" : "Outcome"} className="span-2">
+      <div className="main-side">
+        <Panel title={s.estimate ? "Effect estimate" : "Outcome"}>
           {s.estimate ? <EstimateView result={s.estimate} /> : (
             <div className="stack">
               {i.status !== "IDENTIFIED"
-                ? <p data-testid="identification-abstention">Twinie abstained at <b>identification</b>: no estimate was attempted.</p>
+                ? <div className="callout abstain" data-testid="identification-abstention"><strong>Twinie did not estimate this effect</strong>It abstained at <b>identification</b>: the graph does not support a valid adjustment set, so no estimate was attempted. This is an abstention, not an error and not a zero effect.</div>
                 : <p className="muted">The effect is identified; run the estimator on the Intervention page.</p>}
               <IdentificationView ident={i} />
             </div>
@@ -46,18 +48,18 @@ export function Results({ onOpenInvestigation }: { onOpenInvestigation: (id: str
                 notes: notes.trim() || null,
               });
               setSaved(inv.investigation_id);
+              toast("Investigation saved");
             })}>Save investigation</Button>
             <ErrorText error={save.error} />
             {saved && <p>Saved as <code>{saved}</code>. <Button onClick={() => onOpenInvestigation(saved)}>Open report</Button></p>}
-            <p className="muted">A snapshot of the dataset metadata, configuration, graph, SCM, identification and estimate is written to disk.
-              Raw telemetry is not copied.</p>
+            <p className="muted" style={{ margin: 0 }}>Saves a snapshot of configuration, graph, identification and estimate. Raw telemetry is not copied.</p>
           </div>
         </Panel>
       </div>
-      {s.estimate && <Panel title="Identification behind this estimate" className=""><IdentificationView ident={i} /></Panel>}
+      <div className="stack" style={{ marginTop: 16 }}>
+      {s.estimate && <Disclosure title="Identification behind this estimate"><IdentificationView ident={i} /></Disclosure>}
       <MemoryContextView ctx={s.estimate?.memory_context ?? id.memory_context} />
-      <div style={{ marginTop: 16 }}>
-        <ProvenanceView dataset={s.datasets.find((d) => d.dataset_id === s.discovery!.dataset_id) ?? null} discovery={s.discovery}
+      <ProvenanceView dataset={s.datasets.find((d) => d.dataset_id === s.discovery!.dataset_id) ?? null} discovery={s.discovery}
                         modelId={s.model.model_id} identificationId={id.identification_id} estimateId={s.estimate?.estimate_id} />
       </div>
     </>
