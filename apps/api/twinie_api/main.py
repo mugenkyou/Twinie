@@ -14,11 +14,14 @@ Run: uvicorn twinie_api.main:app --app-dir apps/api --host 127.0.0.1 --port 8000
 from __future__ import annotations
 
 from contextlib import contextmanager
+import json
 import os
+import time
 from pathlib import Path
 from typing import Iterator, Optional
 
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, Header, HTTPException, Query, Request, UploadFile
+from fastapi.responses import StreamingResponse
 
 from twinie import __version__ as TWINIE_VERSION
 from twinie.application.service import ServiceError, TwinieService
@@ -26,7 +29,7 @@ from twinie.memory.models import ClaimView, Contradiction, Evidence
 
 from . import schemas as S
 
-_STATUS = {"not_found": 404, "invalid": 400, "too_large": 413}
+_STATUS = {"not_found": 404, "invalid": 400, "too_large": 413, "busy": 429}
 
 
 @contextmanager
@@ -143,6 +146,55 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
     def get_investigation_run(run_id: str):
         with _service_errors():
             return service.get_investigation_run(run_id)
+
+    # ------------------------------------------------------------------ live execution (Server-Sent Events)
+    @app.post("/api/executions/start")
+    def start_execution(req: S.InvestigateRequest):
+        opts = req.model_dump(exclude={"dataset_id", "treatment", "outcome"})
+        with _service_errors():
+            return service.start_execution(req.dataset_id, req.treatment, req.outcome, **opts)
+
+    @app.get("/api/executions")
+    def list_executions(limit: int = 50):
+        with _service_errors():
+            return service.list_executions(limit)
+
+    @app.get("/api/executions/{run_id}")
+    def get_execution(run_id: str):
+        with _service_errors():
+            return service.get_execution(run_id)
+
+    @app.get("/api/executions/{run_id}/events")
+    def execution_events(run_id: str, after: int = Query(0, ge=0)):
+        with _service_errors():
+            return service.execution_events(run_id, after)
+
+    @app.get("/api/executions/{run_id}/stream")
+    def stream_execution(run_id: str, after: int = Query(0, ge=0), last_event_id: Optional[str] = Header(None)):
+        """Server-Sent Events of the run's real events. `Last-Event-ID` (or ?after=) resumes without duplicates."""
+        with _service_errors():
+            service.get_execution(run_id)
+        try:
+            cursor = max(after, int(last_event_id)) if last_event_id else after
+        except ValueError:
+            cursor = after
+
+        def gen() -> Iterator[str]:
+            nonlocal cursor
+            idle = 0.0
+            while idle < 1800:
+                events = service.execution_events(run_id, cursor)
+                for e in events:
+                    cursor = e["sequence"]
+                    yield f"id: {cursor}\nevent: execution\ndata: {json.dumps(e)}\n\n"
+                rec = service.get_execution(run_id)
+                if rec["overall_status"] != "RUNNING" and not events:
+                    yield "event: end\ndata: {}\n\n"
+                    return
+                idle = 0.0 if events else idle + 0.25
+                time.sleep(0.25)
+
+        return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
     @app.post("/api/discovery", response_model=S.DiscoveryResult)
     def discover(req: S.DiscoveryRequest):

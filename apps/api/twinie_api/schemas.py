@@ -433,6 +433,7 @@ class InvestigationRun(BaseModel):
     memory_context: Optional[dict[str, Any]]
     investigation_id: Optional[str]
     persistence: dict[str, Any]
+    execution: Optional[dict[str, Any]] = None
     record_version: Optional[int] = None
     integrity_sha256: Optional[str] = None
     integrity: Optional[str] = None
