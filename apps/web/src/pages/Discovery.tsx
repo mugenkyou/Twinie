@@ -42,7 +42,14 @@ export function Discovery() {
   const [history, setHistory] = useState<RouteDecision[]>([]);
   const routing = useAction(), run = useAction();
   const loadHistory = () => { if (ds) api.routingHistory(ds.dataset_id).then(setHistory).catch(() => setHistory([])); };
-  useEffect(loadHistory, [ds?.dataset_id]);
+  useEffect(() => {
+    // A routing decision belongs to one dataset: never carry it (or its acceptance) over to another.
+    setRoute(null); setAcceptedId(null);
+    let alive = true;
+    if (ds) api.routingHistory(ds.dataset_id).then((h) => { if (alive) setHistory(h); }).catch(() => { if (alive) setHistory([]); });
+    else setHistory([]);
+    return () => { alive = false; };
+  }, [ds?.dataset_id]);
   const hasSetpoints = !!ds && ["machine_load_setpoint", "coolant_setpoint"].every((c) => ds.columns.includes(c));
   const blocked = cfg.enforce_setpoint_tiers && !cfg.acknowledge_setpoint_exogeneity;
 
