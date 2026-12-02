@@ -1,0 +1,406 @@
+"""Twinie MCP server (stdio): a thin adapter over twinie.application.TwinieService."""
+
+from __future__ import annotations
+
+from contextlib import contextmanager
+import io
+import json
+import logging
+from pathlib import Path
+import sys
+import threading
+from typing import TYPE_CHECKING, Any, Generator, Iterator, Literal
+
+from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp.exceptions import ResourceError, ToolError
+from pydantic import StrictBool, StrictFloat, StrictInt, StrictStr
+
+if TYPE_CHECKING:
+    from twinie.application.service import TwinieService
+    from twinie.application.session import SessionRegistry
+
+_stdout_route_lock = threading.RLock()
+_active_discovery_threads: dict[int, int] = {}
+
+
+class _ThreadRoutedStdout(io.TextIOBase):
+    """Route discovery-thread writes to stderr without diverting protocol writes."""
+
+    def __init__(self, original: Any) -> None:
+        self._original = original
+        self._route_lock = _stdout_route_lock
+        self._active_threads = _active_discovery_threads
+
+    @property
+    def closed(self) -> bool:
+        return self._original.closed
+
+    @property
+    def encoding(self) -> str | None:
+        return self._original.encoding
+
+    @property
+    def errors(self) -> str | None:
+        return self._original.errors
+
+    @property
+    def buffer(self) -> Any:
+        return self._original.buffer
+
+    def write(self, text: str) -> int:
+        with self._route_lock:
+            is_discovery_thread = threading.get_ident() in self._active_threads
+        destination = sys.stderr if is_discovery_thread else self._original
+        return destination.write(text)
+
+    def flush(self) -> None:
+        if self.closed:
+            return
+        with self._route_lock:
+            is_discovery_thread = threading.get_ident() in self._active_threads
+        destination = sys.stderr if is_discovery_thread else self._original
+        destination.flush()
+
+    def fileno(self) -> int:
+        return self._original.fileno()
+
+    def isatty(self) -> bool:
+        if self.closed:
+            return False
+        return self._original.isatty()
+
+
+_discovery_stdout_router: _ThreadRoutedStdout | None = None
+
+
+@contextmanager
+def _route_discovery_stdout_to_stderr() -> Generator[None, None, None]:
+    global _discovery_stdout_router
+
+    thread_id = threading.get_ident()
+    with _stdout_route_lock:
+        if _discovery_stdout_router is None:
+            _discovery_stdout_router = _ThreadRoutedStdout(sys.stdout)
+            sys.stdout = _discovery_stdout_router
+        elif sys.stdout is not _discovery_stdout_router:
+            raise RuntimeError("sys.stdout changed while discovery output routing was active.")
+        _active_discovery_threads[thread_id] = (
+            _active_discovery_threads.get(thread_id, 0) + 1
+        )
+
+    try:
+        yield
+    finally:
+        with _stdout_route_lock:
+            active_count = _active_discovery_threads[thread_id] - 1
+            if active_count:
+                _active_discovery_threads[thread_id] = active_count
+            else:
+                del _active_discovery_threads[thread_id]
+            if not _active_discovery_threads:
+                if sys.stdout is _discovery_stdout_router:
+                    sys.stdout = _discovery_stdout_router._original
+                _discovery_stdout_router = None
+
+
+
+
+GRAPH_URI = "twinie://datasets/{dataset_id}/reports/{report_id}/models/{model_id}/graph"
+LEGACY_GRAPH_URI = "twinie://datasets/{dataset_id}/reports/{report_id}/models/{model_id}/graph"
+
+_SAFETY_RULES = """Interpretation and safety:
+- Correlation is not causal evidence. Clearly separate associations and observational summaries from identified intervention effects.
+- Never enable setpoint tiers (enforce_setpoint_tiers) unless the user has explicitly confirmed that setpoints have no observed or latent causes in their plant; then pass acknowledge_setpoint_exogeneity=true and state the assumption in your answer.
+- Treat `CIRCLE` endpoints and other PAG uncertainty as unresolved; never convert an ambiguous edge into a definite direction or add edges.
+- Request `estimate_causal_effect` only after an `IDENTIFIED` result. Do not interpret `UNSUPPORTED` as proof of non-identifiability, and do not read any abstention as "no effect".
+- Respect all estimator support checks and abstentions; never convert an abstention into a numeric estimate. Report every abstention with the engine's own reason.
+- Report estimates with their confidence interval and every `known_caveats` entry. The interval measures sampling uncertainty only, not whether the causal assumptions hold.
+- Never claim that a real-world intervention was executed. Twinie estimates are observational predictions under stated assumptions; an estimated contrast is not an equipment command or action.
+- Label built-in simulator data as synthetic, not real industrial validation. Do not infer the data source when provenance is unknown.
+- Never invent sensor readings, regime windows, graph edges, or effect estimates, and do not expose raw telemetry values.
+- Do not recommend changing real industrial equipment based solely on this analysis."""
+
+
+@contextmanager
+def _tool_errors() -> Iterator[None]:
+    from twinie.application.service import ServiceError
+
+    try:
+        yield
+    except ServiceError as exc:
+        raise ToolError(str(exc)) from exc
+
+
+class TwinieServer(FastMCP):
+    """Twinie MCP server. The class keeps its Twinie name for import compatibility (alias: TwinieServer)."""
+
+    def __init__(self, data_dir: Path | None = None) -> None:
+        super().__init__(name="twinie", log_level="INFO")
+        self._data_dir = data_dir
+        self._service: TwinieService | None = None
+        tools = [
+            ("load_telemetry", "Load observable telemetry from a local CSV file or the built-in simulator. Returns a dataset_id.", self._load_telemetry),
+            ("list_datasets", "List telemetry datasets registered in this session with their metadata and lineage.", self._list_datasets),
+            ("describe_dataset", "Dataset metadata plus per-column summary statistics (no raw rows).", self._describe_dataset),
+            ("create_window", "Register rows [start, end) of a dataset as a new child dataset (an observation window). The label becomes the regime label used by discovery.", self._create_window),
+            ("assess_data_quality", "Assess the quality of a registered telemetry dataset without modifying it.", self._assess_data_quality),
+            ("assess_regime_shift", "Compare two explicit, non-overlapping telemetry windows for statistical regime shifts.", self._assess_regime_shift),
+            ("recommend_discovery_config", "Rule-based (not adaptive) recommendation of a discovery configuration with rationale, rejected alternatives, assumptions and limitations. Advisory only; it runs nothing.", self._recommend_discovery_config),
+            ("discover_causal_graph", "Discover a PAG/CPDAG from a registered dataset. Defaults: FCI/KCI, 400 rows, no setpoint tiers. enforce_setpoint_tiers requires acknowledge_setpoint_exogeneity=true.", self._discover_causal_graph),
+            ("get_discovery_report", "Return a discovery report (graph edges with endpoint marks, assumptions, limitations) and the full configuration used.", self._get_discovery_report),
+            ("build_partial_scm", "Build a conservative PartialSCM from a registered dataset and discovery report.", self._build_partial_scm),
+            ("identify_intervention", "Evaluate PAG-GAC identification for a treatment and outcome using registered artifacts.", self._identify_intervention),
+            ("estimate_causal_effect", "Estimate a supported total causal contrast from registered artifacts, or return an abstention with its reason.", self._estimate_causal_effect),
+            ("save_investigation", "Save a write-once investigation record linking dataset, report, model, identification and optional estimate.", self._save_investigation),
+            ("get_investigation", "Retrieve a saved investigation record (read-only).", self._get_investigation),
+            ("list_investigations", "List saved investigations, newest first.", self._list_investigations),
+            ("compare_investigations", "Descriptive side-by-side comparison of two saved investigations (config, graph edges, identification, estimates). Performs no statistical test.", self._compare_investigations),
+        ]
+        for name, description, fn in tools:
+            self.tool(name=name, description=description, structured_output=True)(fn)
+        graph_doc = ("Read-only JSON with the discovery report (nodes and PAG edges) and its PartialSCM. URI: " + GRAPH_URI)
+        self.resource(GRAPH_URI, name="twinie_graph", description=graph_doc, mime_type="application/json")(self._read_graph_resource)
+        self.resource(LEGACY_GRAPH_URI, name="twinie_graph", mime_type="application/json",
+                      description="Deprecated alias of twinie_graph kept for Twinie clients; use " + GRAPH_URI)(self._read_graph_resource)
+        self.resource("twinie://investigations", name="twinie_investigations", mime_type="application/json",
+                      description="Summaries of all saved investigations (read-only).")(self._read_investigations_resource)
+        self.resource("twinie://investigations/{investigation_id}", name="twinie_investigation", mime_type="application/json",
+                      description="One saved investigation record (read-only).")(self._read_investigation_resource)
+        self.prompt(name="investigate_industrial_failure", title="Investigate an Industrial Failure",
+                    description="Guide an evidence-based failure investigation over registered Twinie telemetry, graph, SCM, identification and estimation artifacts.")(self._investigate_industrial_failure)
+        self.prompt(name="investigate_causal_effect", title="Investigate a Causal Effect",
+                    description="End-to-end workflow for one treatment -> outcome question on a dataset, preserving every assumption and abstention.")(self._investigate_causal_effect)
+        self.prompt(name="review_investigation_comparison", title="Compare Two Investigations",
+                    description="Compare two saved investigations without over-claiming differences.")(self._review_investigation_comparison)
+
+    @property
+    def service(self) -> TwinieService:
+        if self._service is None:
+            from twinie.application.service import TwinieService
+
+            self._service = TwinieService(self._data_dir)
+        return self._service
+
+    @property
+    def session_registry(self) -> SessionRegistry:
+        """The service's registry (kept for compatibility with Twinie callers and tests)."""
+        return self.service.registry
+
+    # ------------------------------------------------------------------ telemetry
+    def _load_telemetry(self, source: Literal["csv", "simulator"], path: StrictStr | None = None,
+                        sample_count: StrictInt | None = None, seed: StrictInt | None = None) -> dict[str, Any]:
+        if source == "csv":
+            if path is None or not path:
+                raise ToolError("path is required when source is 'csv'.")
+            if sample_count is not None or seed is not None:
+                raise ToolError("sample_count and seed are only valid when source is 'simulator'.")
+            with _tool_errors():
+                meta = self.service.load_csv_path(path)
+        elif source == "simulator":
+            if path is not None:
+                raise ToolError("path is only valid when source is 'csv'.")
+            with _tool_errors():
+                meta = self.service.load_simulator(sample_count, seed)
+        else:
+            raise ToolError("source must be either 'csv' or 'simulator'.")
+        return {k: meta[k] for k in ("dataset_id", "row_count", "columns", "dtypes", "dataset_fingerprint")}
+
+    def _list_datasets(self) -> dict[str, Any]:
+        return {"datasets": self.service.list_datasets()}
+
+    def _describe_dataset(self, dataset_id: StrictStr) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.describe_dataset(dataset_id)
+
+    def _create_window(self, dataset_id: StrictStr, start: StrictInt, end: StrictInt,
+                       label: StrictStr | None = None) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.create_window(dataset_id, start, end, label)
+
+    def _assess_data_quality(self, dataset_id: StrictStr, min_observations: StrictInt | None = None,
+                             constant_window: StrictInt | None = None, stale_repeat_threshold: StrictInt | None = None,
+                             max_example_indices: StrictInt | None = None) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.assess_quality(
+                dataset_id, min_observations=min_observations, constant_window=constant_window,
+                stale_repeat_threshold=stale_repeat_threshold, max_example_indices=max_example_indices)
+
+    def _assess_regime_shift(self, dataset_id: StrictStr, reference_start: StrictInt, reference_end: StrictInt,
+                             current_start: StrictInt, current_end: StrictInt, columns: list[StrictStr] | None = None,
+                             min_observations: StrictInt | None = None, mean_shift_threshold: StrictFloat | None = None,
+                             std_change_threshold: StrictFloat | None = None, ks_stat_threshold: StrictFloat | None = None,
+                             correlation_change_threshold: StrictFloat | None = None) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.assess_regime(
+                dataset_id, reference_start, reference_end, current_start, current_end, columns=columns,
+                min_observations=min_observations, mean_shift_threshold=mean_shift_threshold,
+                std_change_threshold=std_change_threshold, ks_stat_threshold=ks_stat_threshold,
+                correlation_change_threshold=correlation_change_threshold)
+
+    # ------------------------------------------------------------------ discovery
+    def _recommend_discovery_config(self, dataset_id: StrictStr,
+                                    setpoints_exogenous_confirmed: StrictBool = False) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.route(dataset_id, setpoints_exogenous_confirmed)
+
+    def _discover_causal_graph(
+        self, dataset_id: StrictStr, algorithm: Literal["fci", "pc"] | None = None,
+        ci_test: Literal["kci", "fisherz", "fisherz_power"] | None = None, alpha: StrictFloat | None = None,
+        max_samples: StrictInt | None = None, seed: StrictInt | None = None,
+        enforce_setpoint_tiers: StrictBool | None = None, min_failure_events: StrictInt | None = None,
+        subsampling_strategy: Literal["uniform_random"] | None = None,
+        min_detectable_effect: StrictFloat | None = None, effective_sample_size: StrictBool | None = None,
+        acknowledge_setpoint_exogeneity: StrictBool = False,
+    ) -> dict[str, Any]:
+        config = {"algorithm": algorithm, "ci_test": ci_test, "alpha": alpha, "max_samples": max_samples,
+                  "seed": seed, "enforce_setpoint_tiers": enforce_setpoint_tiers,
+                  "min_failure_events": min_failure_events, "subsampling_strategy": subsampling_strategy,
+                  "min_detectable_effect": min_detectable_effect, "effective_sample_size": effective_sample_size}
+        with _route_discovery_stdout_to_stderr(), _tool_errors():
+            return self.service.discover(dataset_id, config, acknowledge_setpoint_exogeneity)
+
+    # Kept for in-process callers of the Phase 3 helper name.
+    def _run_discovery(self, dataset_id: str, config: Any, regime_label: str | None = None) -> dict[str, Any]:
+        from dataclasses import asdict
+
+        with _route_discovery_stdout_to_stderr(), _tool_errors():
+            return self.service.discover(dataset_id, asdict(config), acknowledge_setpoint_exogeneity=True)
+
+    def _get_discovery_report(self, report_id: StrictStr) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.get_report(report_id)
+
+    # ------------------------------------------------------------------ SCM, identification, estimation
+    def _build_partial_scm(self, dataset_id: StrictStr, report_id: StrictStr, dataset_version: StrictStr | None = None,
+                           assumed_exogenous_roots: list[StrictStr] | None = None) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.build_model(dataset_id, report_id, dataset_version, assumed_exogenous_roots)
+
+    def _identify_intervention(self, dataset_id: StrictStr, report_id: StrictStr, model_id: StrictStr,
+                               treatment: StrictStr, outcome: StrictStr) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.identify(dataset_id, report_id, model_id, treatment, outcome)
+
+    def _estimate_causal_effect(self, dataset_id: StrictStr, report_id: StrictStr, model_id: StrictStr,
+                                identification_id: StrictStr, target_value: StrictFloat,
+                                baseline_value: StrictFloat | None = None, single_regime_confirmed: StrictBool = False,
+                                temporal_continuity_confirmed: StrictBool = False) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.estimate(dataset_id, report_id, model_id, identification_id, target_value,
+                                         baseline_value, single_regime_confirmed, temporal_continuity_confirmed)
+
+    # ------------------------------------------------------------------ investigations
+    def _save_investigation(self, title: StrictStr, dataset_id: StrictStr, report_id: StrictStr, model_id: StrictStr,
+                            identification_id: StrictStr, estimate_id: StrictStr | None = None,
+                            notes: StrictStr | None = None) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.save_investigation(title, dataset_id, report_id, model_id, identification_id,
+                                                   estimate_id, notes)
+
+    def _get_investigation(self, investigation_id: StrictStr) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.get_investigation(investigation_id)
+
+    def _list_investigations(self) -> dict[str, Any]:
+        keep = ("investigation_id", "title", "created_at", "treatment", "outcome", "identification_status",
+                "estimate_status", "ci_test", "setpoint_exogeneity_assumed", "dataset_id", "model_id", "integrity")
+        return {"investigations": [{k: r.get(k) for k in keep} for r in self.service.list_investigations()]}
+
+    def _compare_investigations(self, investigation_a: StrictStr, investigation_b: StrictStr) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.compare_investigations(investigation_a, investigation_b)
+
+    # ------------------------------------------------------------------ resources
+    def _read_graph_resource(self, dataset_id: StrictStr, report_id: StrictStr, model_id: StrictStr) -> str:
+        from twinie.application.service import ServiceError
+
+        try:
+            payload = self.service.graph(dataset_id, report_id, model_id)
+        except ServiceError as exc:
+            raise ResourceError(str(exc)) from exc
+        return json.dumps(payload, allow_nan=False, separators=(",", ":"))
+
+    def _read_investigations_resource(self) -> str:
+        return json.dumps(self._list_investigations(), allow_nan=False, separators=(",", ":"))
+
+    def _read_investigation_resource(self, investigation_id: StrictStr) -> str:
+        from twinie.application.service import ServiceError
+
+        try:
+            return json.dumps(self.service.get_investigation(investigation_id), allow_nan=False, separators=(",", ":"))
+        except ServiceError as exc:
+            raise ResourceError(str(exc)) from exc
+
+    # ------------------------------------------------------------------ prompts
+    def _investigate_industrial_failure(self, dataset_id: StrictStr, report_id: StrictStr,
+                                        model_id: StrictStr) -> dict[str, str]:
+        """Render a disciplined investigation workflow without invoking tools."""
+        graph_uri = GRAPH_URI.format(dataset_id=dataset_id, report_id=report_id, model_id=model_id)
+        return {"role": "user", "content": f"""Investigate the reported industrial failure using these registered Twinie artifacts:
+- dataset_id: {dataset_id}
+- report_id: {report_id}
+- model_id: {model_id}
+
+Preserve this dataset/report/model lineage. Do not silently substitute artifact IDs. The core tools are `load_telemetry`, `assess_data_quality`, `assess_regime_shift`, `discover_causal_graph`, `build_partial_scm`, `identify_intervention`, and `estimate_causal_effect`; `save_investigation` records the result. Use the supplied artifacts by default; load new telemetry or rerun discovery only if explicitly requested, and clearly track any resulting new IDs.
+
+Investigation workflow:
+1. First call `assess_data_quality` with dataset_id `{dataset_id}`. Report its actual status and issues; qualify later conclusions if data quality is poor.
+2. Assess regime stability with `assess_regime_shift` using explicit, zero-based half-open row windows `[start, end)`. Never invent window boundaries. If reference and current boundaries are not already supplied, ask the user for them before calling the tool.
+3. Read the graph resource at `{graph_uri}`. Use its existing report and partial SCM serializations, including provenance and the discovery configuration.
+4. If the matching SCM is unavailable and the user wants it built, use `build_partial_scm` with the supplied dataset_id and report_id, then continue only with the returned model_id and its matching lineage.
+5. Choose treatment and outcome only when the available report/SCM variables and investigation context support them. If the choice is unclear, ask the user. Call `identify_intervention` with dataset_id `{dataset_id}`, report_id `{report_id}`, model_id `{model_id}`, and the selected treatment and outcome.
+6. Preserve the identifier's exact status and explanation. Request `estimate_causal_effect` only after an `IDENTIFIED` result, using its returned identification_id and the same dataset/report/model IDs.
+7. Do not invent target or baseline values. Ask for a supported target_value when it is not provided or justified. Keep `single_regime_confirmed` and `temporal_continuity_confirmed` false unless the regime analysis and other evidence justify explicitly confirming them.
+8. Offer `save_investigation` so the result can be reopened and compared later.
+
+{_SAFETY_RULES}
+
+Present findings, assumptions, uncertainty, limitations, unsupported conclusions, and practical next investigative steps. Distinguish observed evidence from hypotheses."""}
+
+    def _investigate_causal_effect(self, dataset_id: StrictStr, treatment: StrictStr, outcome: StrictStr) -> dict[str, str]:
+        """Step-by-step workflow for one causal question."""
+        return {"role": "user", "content": f"""Answer the causal question "what happens to `{outcome}` if `{treatment}` is set to a value?" using Twinie on dataset_id `{dataset_id}`.
+
+1. `describe_dataset` and `assess_data_quality`. Stop and report if quality is FAIL.
+2. Ask the user for the operating window if regimes may differ, then `assess_regime_shift` and `create_window` with an explicit label. Never invent window boundaries.
+3. `recommend_discovery_config` with setpoints_exogenous_confirmed=false unless the user has explicitly confirmed setpoint exogeneity. Show the rationale, rejected alternatives, assumptions and limitations.
+4. `discover_causal_graph` with the chosen configuration. Only if the user confirmed exogeneity: enforce_setpoint_tiers=true and acknowledge_setpoint_exogeneity=true.
+5. `build_partial_scm`, then `identify_intervention` for `{treatment}` -> `{outcome}`.
+6. Only if IDENTIFIED: ask for target and baseline values inside the observed range (`describe_dataset` gives min/max), then `estimate_causal_effect`.
+7. Report: identification status and adjustment set; the estimate with its 95% interval, or the abstention with its reason; all assumptions and known_caveats; what evidence would reduce the uncertainty.
+8. Offer `save_investigation`.
+
+{_SAFETY_RULES}"""}
+
+    def _review_investigation_comparison(self, investigation_a: StrictStr, investigation_b: StrictStr) -> dict[str, str]:
+        """Guide a careful comparison of two saved investigations."""
+        return {"role": "user", "content": f"""Compare saved investigations `{investigation_a}` and `{investigation_b}`.
+
+1. Call `compare_investigations` with both ids. If either record's integrity is not "ok", say so first: the file was modified after it was saved.
+2. Explain whether they ask the same question on the same data and model, and which configuration settings, graph edges or endpoint marks differ.
+3. Compare identification status and adjustment sets before estimates. If one abstained, say why (use `get_investigation` for its reasoning); do not fill the gap with the other's number.
+4. Compare estimates only as reported, with both intervals. Twinie performs no statistical test of the difference: do not call a difference significant, and note that different data, windows or assumptions make estimates not directly comparable.
+
+{_SAFETY_RULES}"""}
+
+
+TwinieServer = TwinieServer
+
+
+def create_server(data_dir: Path | None = None) -> TwinieServer:
+    """Construct a Twinie MCP server without starting its transport."""
+    return TwinieServer(data_dir)
+
+
+def main() -> None:
+    """Run the Twinie MCP server over stdio."""
+    logging.basicConfig(stream=sys.stderr, level=logging.INFO)
+    server = create_server()
+    server.session_registry  # noqa: B018 - load native scientific dependencies before the stdio loop starts
+    from twinie.engine.discovery.engine import CausalDiscoveryEngine as _DiscoveryEngine  # noqa: F401
+
+    server.run(transport="stdio")
+
+
+if __name__ == "__main__":
+    main()
