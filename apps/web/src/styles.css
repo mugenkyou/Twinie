@@ -185,4 +185,4 @@ details.disclosure > .body { padding: 2px 14px 14px; }
 .mt { margin-top: 16px; }
 .main-side.explorer { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); }
 @media (max-width: 1200px) { .main-side.explorer { grid-template-columns: minmax(0, 1fr); } }
-.minimap { position: absolute; left: 10px; bottom: 10px; width: 170px; height: auto !important; border: 1px solid var(--line); border-radius: var(--r-sm); box-shadow: var(--shadow-1); cursor: pointer; }
+.graph-wrap svg.minimap { position: absolute; left: 10px; bottom: 10px; width: 170px; height: auto; border: 1px solid var(--line); border-radius: var(--r-sm); box-shadow: var(--shadow-1); cursor: pointer; }
