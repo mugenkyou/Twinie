@@ -37,7 +37,7 @@ from twinie.memory import CausalMemory, MemoryContext, RegimeMetadata, extract_e
 
 log = logging.getLogger("twinie.service")
 
-ErrorKind = Literal["not_found", "invalid", "too_large"]
+ErrorKind = Literal["not_found", "invalid", "too_large", "busy"]
 
 PERMITTED_OBSERVABLE_COLUMNS = frozenset({
     "machine_load_setpoint", "machine_load", "coolant_setpoint", "coolant_flow",
@@ -90,6 +90,8 @@ class TwinieService:
         self.routing_events = InvestigationStore(routing_dir / "events", "re", "event_id")  # acceptances, outcomes
         self.investigation_runs = InvestigationStore(Path(data_dir or default_data_dir()) / "investigation_runs",
                                                      "run", "run_id")
+        from twinie.application.execution import ExecutionRegistry
+        self.executions = ExecutionRegistry(Path(data_dir or default_data_dir()) / "executions")
         self._lock = threading.Lock()
         self._datasets: dict[str, dict[str, Any]] = {}
         self._quality: dict[str, dict[str, Any]] = {}
@@ -626,6 +628,57 @@ class TwinieService:
         from twinie.application.workflow import run_investigation
 
         return run_investigation(self, dataset_id, treatment, outcome, **options)
+
+    # ------------------------------------------------------------------ live execution (process-local)
+    _MAX_LIVE_RUNS = 2
+
+    def start_execution(self, dataset_id: str, treatment: str, outcome: str, **options: Any) -> dict[str, Any]:
+        """Start the unified investigation in a background thread and return at once with its run_id.
+
+        Progress is the recorder's real stage events; a client reads them with get_execution / execution_events.
+        Process-local: runs do not survive an API restart (see docs). Cancellation is not offered because the
+        engine calls cannot be interrupted safely.
+        """
+        from twinie.application.execution import ExecutionRecorder
+        from twinie.application.workflow import WORKFLOW, run_investigation, validate_request
+
+        meta, _ = validate_request(self, dataset_id, treatment, outcome, routing_decision_id=options.get("routing_decision_id"),
+                                   diagnostic_controls=options.get("diagnostic_controls"),
+                                   diagnostic_windows=options.get("diagnostic_windows"), title=options.get("title"))
+        live = sum(1 for r in self.executions.list() if r["overall_status"] == "RUNNING" and not r.get("interrupted"))
+        if live >= self._MAX_LIVE_RUNS:
+            raise ServiceError(f"{live} investigations are already running; wait for one to finish.", "busy")
+        rec = ExecutionRecorder(None, dataset_id, treatment, outcome, meta.get("dataset_fingerprint"),
+                                workflow_version=WORKFLOW, registry=self.executions)
+
+        def work() -> None:
+            try:
+                run_investigation(self, dataset_id, treatment, outcome, recorder=rec, **options)
+            except Exception as exc:  # noqa: BLE001 - recorded on the run, the thread must not die silently
+                log.exception("Background investigation %s failed", rec.run_id)
+                rec.finish("failed", f"{type(exc).__name__}: {exc}")
+
+        threading.Thread(target=work, name=f"twinie-{rec.run_id}", daemon=True).start()
+        return {"run_id": rec.run_id, "status": "RUNNING"}
+
+    def get_execution(self, run_id: str) -> dict[str, Any]:
+        rec = self.executions.get(run_id)
+        if rec is None:
+            raise ServiceError(f"Unknown run_id {run_id!r}.", "not_found")
+        return rec
+
+    def execution_events(self, run_id: str, after: int = 0) -> list[dict[str, Any]]:
+        ev = self.executions.events(run_id, after)
+        if ev is None:
+            raise ServiceError(f"Unknown run_id {run_id!r}.", "not_found")
+        return ev
+
+    def list_executions(self, limit: int = 50) -> list[dict[str, Any]]:
+        if not 1 <= limit <= 200:
+            raise ServiceError("limit must be between 1 and 200.")
+        slim = ("run_id", "dataset_id", "treatment", "outcome", "started_at", "finished_at", "duration_ms", "overall_status",
+                "headline", "configuration_fingerprint", "dataset_fingerprint")
+        return [{k: r.get(k) for k in slim} for r in self.executions.list()[:limit]]
 
     def get_investigation_run(self, run_id: str) -> dict[str, Any]:
         record = self.investigation_runs.get(run_id)

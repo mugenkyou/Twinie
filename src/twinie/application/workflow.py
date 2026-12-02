@@ -16,6 +16,7 @@ import logging
 from typing import TYPE_CHECKING, Any
 import uuid
 
+from twinie.application.execution import ExecutionRecorder, configuration_fingerprint
 from twinie.engine.diagnostics.conditional_slope import ConditionalSlopeConfig, conditional_slope
 
 if TYPE_CHECKING:
@@ -45,13 +46,20 @@ def graph_uncertainty(report: dict[str, Any]) -> dict[str, Any]:
 
 
 class _Run:
-    def __init__(self) -> None:
+    def __init__(self, recorder: ExecutionRecorder) -> None:
         self.stages: list[dict[str, Any]] = []
         self.abstentions: list[dict[str, str]] = []
         self.failures: list[dict[str, str]] = []
+        self.recorder = recorder
 
-    def stage(self, name: str, status: str, summary: str, **detail: Any) -> None:
+    def begin(self, name: str, **kw: Any) -> None:
+        self.recorder.begin(name, **kw)
+
+    def stage(self, name: str, status: str, summary: str, evidence: list | None = None,
+              assumptions: list | None = None, **detail: Any) -> None:
         self.stages.append({"stage": name, "status": status, "summary": summary, **detail})
+        self.recorder.end(name, status, summary, output_reference=detail or None, evidence=evidence,
+                          assumptions=assumptions)
         if status == "abstained":
             self.abstentions.append({"stage": name, "reason": summary})
         if status == "failed":
@@ -62,6 +70,7 @@ class _Run:
         for name in STAGES[STAGES.index(after) + 1:]:
             if name not in done and name not in ("memory", "persistence"):
                 self.stages.append({"stage": name, "status": "skipped", "summary": reason})
+                self.recorder.end(name, "skipped", reason)
 
 
 def _diagnostic_windows(svc: TwinieService, dataset_id: str, windows: list[dict[str, Any]] | None):
@@ -84,16 +93,11 @@ def _diagnostic_windows(svc: TwinieService, dataset_id: str, windows: list[dict[
     return None, None, []
 
 
-def run_investigation(svc: TwinieService, dataset_id: str, treatment: str, outcome: str, *,
-                      routing_decision_id: str | None = None, setpoints_exogenous_confirmed: bool = False,
-                      target_value: float | None = None,
-                      baseline_value: float | None = None, single_regime_confirmed: bool = False,
-                      temporal_continuity_confirmed: bool = False, diagnostic_controls: list[str] | None = None,
-                      diagnostic_windows: list[dict[str, Any]] | None = None, title: str | None = None,
-                      ) -> dict[str, Any]:
-    from twinie.application.service import ServiceError, _now_us
+def validate_request(svc: TwinieService, dataset_id: str, treatment: str, outcome: str, *, routing_decision_id=None,
+                     diagnostic_controls=None, diagnostic_windows=None, title=None):
+    """A bad request is an error, not an abstention. Returns the dataset summary and the routing decision (or None)."""
+    from twinie.application.service import ServiceError
 
-    # ---- request validation (a bad request is an error, not an abstention)
     meta = svc.get_dataset(dataset_id)
     if treatment == outcome:
         raise ServiceError("treatment and outcome must be distinct variables.")
@@ -116,19 +120,55 @@ def run_investigation(svc: TwinieService, dataset_id: str, treatment: str, outco
         decision = svc.get_routing_decision(routing_decision_id)
         if decision["dataset_id"] != dataset_id:
             raise ServiceError(f"Routing decision {routing_decision_id} was made for another dataset.")
+    return meta, decision
 
-    run = _Run()
+
+def run_investigation(svc: TwinieService, dataset_id: str, treatment: str, outcome: str, *,
+                      routing_decision_id: str | None = None, setpoints_exogenous_confirmed: bool = False,
+                      target_value: float | None = None,
+                      baseline_value: float | None = None, single_regime_confirmed: bool = False,
+                      temporal_continuity_confirmed: bool = False, diagnostic_controls: list[str] | None = None,
+                      diagnostic_windows: list[dict[str, Any]] | None = None, title: str | None = None,
+                      run_id: str | None = None, recorder: ExecutionRecorder | None = None) -> dict[str, Any]:
+    from twinie.application.service import ServiceError, _now_us
+
+    meta, decision = validate_request(svc, dataset_id, treatment, outcome, routing_decision_id=routing_decision_id,
+                                      diagnostic_controls=diagnostic_controls, diagnostic_windows=diagnostic_windows, title=title)
+
+    recorder = recorder or ExecutionRecorder(run_id, dataset_id, treatment, outcome, meta.get("dataset_fingerprint"),
+                                             workflow_version=WORKFLOW, registry=svc.executions)
+    run = _Run(recorder)
+    options = {"target_value": target_value, "baseline_value": baseline_value,
+               "single_regime_confirmed": single_regime_confirmed,
+               "temporal_continuity_confirmed": temporal_continuity_confirmed,
+               "diagnostic_controls": diagnostic_controls, "diagnostic_windows": diagnostic_windows}
+
+    def set_fingerprint() -> None:
+        """Everything that determines the analysis: question, accepted routing configuration, confirmations, options."""
+        d = decision
+        cfg = {"workflow": WORKFLOW, "dataset_fingerprint": meta.get("dataset_fingerprint"), "treatment": treatment,
+               "outcome": outcome, "router": d and d["router"], "routing_decision_id": d and d["decision_id"],
+               "selected_configuration": d and d["selected"], "routing_accepted": bool(d and d["accepted"]),
+               "acknowledged_setpoint_exogeneity": bool(d and d["accepted"] and d["acceptances"]
+                                                        and d["acceptances"][-1].get("acknowledged_setpoint_exogeneity")),
+               "options": options}
+        fp, text = configuration_fingerprint(cfg)
+        recorder.set_configuration(cfg, fp, text)
+
     res: dict[str, Any] = {"workflow": WORKFLOW, "dataset_id": dataset_id, "treatment": treatment, "outcome": outcome,
                            "dataset": meta, "quality": None, "regime": None, "routing": None, "discovery": None,
                            "graph_uncertainty": None, "model_id": None, "identification": None, "estimate": None,
                            "diagnostics": None, "memory_context": None, "investigation_id": None}
+    run.begin("dataset", configuration={"dataset_id": dataset_id})
     run.stage("dataset", "ok", f"{meta['row_count']} rows, {len(meta['columns'])} columns"
               + (" (synthetic)" if meta["synthetic"] else ""))
 
     def finish(status: str, headline: str) -> dict[str, Any]:
+        set_fingerprint()
         return _finish(svc, run, res, status, headline, decision, title, _now_us)
 
     # ---- quality: an observation, so it is run when missing
+    run.begin("quality", input_reference={"dataset_id": dataset_id})
     quality = svc._quality.get(dataset_id) or svc.assess_quality(dataset_id)
     res["quality"] = quality
     if quality["status"] == "FAIL":
@@ -140,6 +180,7 @@ def run_investigation(svc: TwinieService, dataset_id: str, treatment: str, outco
 
     # ---- regime: from the person's regime checks; Twinie does not find boundaries itself
     from twinie.intelligence.adaptive import regime_fit
+    run.begin("regime")
     parent = meta["parent_dataset_id"]
     fit = regime_fit(meta, svc._regime.get(dataset_id), svc._regime.get(parent) if parent else None)
     res["regime"] = {"fit": fit, "check": svc._regime.get(dataset_id) or (svc._regime.get(parent) if parent else None)}
@@ -150,9 +191,13 @@ def run_investigation(svc: TwinieService, dataset_id: str, treatment: str, outco
         return finish("abstained", "The data spans a detected regime change; analyse each regime separately.")
 
     # ---- routing: recommend, then wait for a person to accept
+    run.begin("routing", configuration={"setpoints_exogenous_confirmed": setpoints_exogenous_confirmed,
+                                        "routing_decision_id": routing_decision_id})
     if decision is None:
         decision = svc.route(dataset_id, setpoints_exogenous_confirmed=setpoints_exogenous_confirmed,
                              treatment=treatment, outcome=outcome)
+        recorder.event("ROUTING_DECISION_CREATED", "routing", {"decision_id": decision["decision_id"],
+                                                               "status": decision["status"]})
     res["routing"] = decision
     if decision["status"] != "recommended":
         why = " ".join(decision["rationale"]) or decision["status"]
@@ -167,14 +212,25 @@ def run_investigation(svc: TwinieService, dataset_id: str, treatment: str, outco
         return finish("needs_acceptance", f"Review and accept routing decision {decision['decision_id']}, then "
                                           "run the investigation again with it.")
     acceptance = decision["acceptances"][-1]
+    recorder.event("ROUTING_DECISION_ACCEPTED", "routing", {"decision_id": decision["decision_id"],
+                                                            "accepted_at": acceptance.get("created_at"),
+                                                            "configuration": acceptance.get("config")})
+    if acceptance.get("acknowledged_setpoint_exogeneity"):
+        recorder.event("ASSUMPTION_ACKNOWLEDGED", "routing", {
+            "assumption": "setpoint exogeneity", "decision_id": decision["decision_id"], "accepted_at": acceptance.get("created_at"),
+            "applies_to": acceptance.get("config"), "texts": decision.get("assumptions_to_confirm", []),
+            "identity": "not available (single-user prototype; no authentication)"})
+    set_fingerprint()
     label = next((c["label"] for c in decision["candidates"] if c["key"] == decision["selected_candidate"]),
                  decision["selected_candidate"])
     run.stage("routing", "ok" if decision["sufficiently_supported"] else "warning",
               label + (" (sufficiently supported)" if decision["sufficiently_supported"]
                                                          else " (NOT sufficiently supported by evaluation evidence)"),
-              decision_id=decision["decision_id"])
+              decision_id=decision["decision_id"], evidence=[decision.get("evidence")] if decision.get("evidence") else [],
+              assumptions=decision.get("assumptions", []))
 
     # ---- discovery
+    run.begin("discovery", configuration=decision["selected"])
     try:
         disc = svc.discover(dataset_id, config=decision["selected"], routing_decision_id=decision["decision_id"],
                             acknowledge_setpoint_exogeneity=bool(acceptance.get("acknowledged_setpoint_exogeneity")))
@@ -196,6 +252,7 @@ def run_investigation(svc: TwinieService, dataset_id: str, treatment: str, outco
                                  f"{g['with_unresolved_endpoints']} with unresolved endpoints.", report_id=disc["report_id"])
 
     # ---- PAG -> partial SCM
+    run.begin("model", input_reference={"report_id": disc["report_id"]})
     try:
         model = svc.build_model(dataset_id, disc["report_id"])
     except ServiceError as exc:
@@ -206,6 +263,8 @@ def run_investigation(svc: TwinieService, dataset_id: str, treatment: str, outco
     run.stage("model", "ok", f"Partial SCM {model['model_id']} built from the PAG.")
 
     # ---- identification
+    run.begin("identification", input_reference={"model_id": model["model_id"]},
+              configuration={"treatment": treatment, "outcome": outcome})
     try:
         ident = svc.identify(dataset_id, disc["report_id"], model["model_id"], treatment, outcome)
     except ServiceError as exc:
@@ -220,10 +279,12 @@ def run_investigation(svc: TwinieService, dataset_id: str, treatment: str, outco
               (f"Identified with adjustment set {i['adjustment_set']}"
                + (" (the graph implies NO effect; the estimator tests that claim)" if i["implied_null_effect"] else ""))
               if identified else f"{i['status']}: " + (i["reasoning"][-1] if i["reasoning"] else "not identifiable."),
-              identification_id=ident["identification_id"])
+              identification_id=ident["identification_id"], assumptions=list(i.get("assumptions", [])))
 
     # ---- estimation: only when identification permits
     est = None
+    if identified:
+        run.begin("estimation", input_reference={"identification_id": ident["identification_id"]})
     if not identified:
         run.stage("estimation", "skipped", "Not estimated: the effect is not identifiable from this graph.")
     else:
@@ -253,6 +314,7 @@ def run_investigation(svc: TwinieService, dataset_id: str, treatment: str, outco
                           estimate_id=est["estimate_id"])
 
     # ---- conditional-slope diagnostic: advisory, never changes the result above
+    run.begin("diagnostics")
     try:
         source, origin, windows = _diagnostic_windows(svc, dataset_id, diagnostic_windows)
         controls = (diagnostic_controls if diagnostic_controls is not None
@@ -278,6 +340,7 @@ def run_investigation(svc: TwinieService, dataset_id: str, treatment: str, outco
         run.stage("diagnostics", "failed", f"Diagnostic could not run: {exc}")
 
     # ---- memory (already attached by identify/estimate, read-only)
+    run.begin("memory")
     mc = res["memory_context"] or {}
     if mc.get("error"):
         run.stage("memory", "failed", mc["error"] + " The causal result above is unaffected.")
@@ -319,6 +382,7 @@ def _finish(svc: TwinieService, run: _Run, res: dict[str, Any], status: str, hea
     })
     # ---- persistence: the chain as an ordinary saved investigation (feeds memory), plus this whole result
     persisted = {"investigation_id": None, "run_id": None, "errors": []}
+    run.begin("persistence")
     if res.get("identification"):
         try:
             saved = svc.save_investigation(title or f"{res['treatment']} -> {res['outcome']}", res["dataset_id"],
@@ -328,11 +392,14 @@ def _finish(svc: TwinieService, run: _Run, res: dict[str, Any], status: str, hea
         except Exception as exc:  # noqa: BLE001 - report it; the result itself is still returned
             log.exception("Saving the investigation failed")
             persisted["errors"].append(f"investigation: {type(exc).__name__}: {exc}")
-    run_id = f"run_{uuid.uuid4().hex[:12]}"
-    body = {"run_id": run_id, "created_at": now(), "title": title, **res,
+    run_id = run.recorder.run_id
+    p_status, p_summary = ("failed" if persisted["errors"] else "ok"), ("; ".join(persisted["errors"]) or f"Saved as {run_id}.")
+    run.recorder.end("persistence", p_status, p_summary)
+    execution = run.recorder.finish(status if not persisted["errors"] else "failed" if status == "completed" else status,
+                                    headline)
+    body = {"run_id": run_id, "created_at": now(), "title": title, **res, "execution": execution,
             "persistence": {**persisted, "run_id": run_id},
-            "stages": run.stages + [{"stage": "persistence", "status": "failed" if persisted["errors"] else "ok",
-                                     "summary": "; ".join(persisted["errors"]) or f"Saved as {run_id}."}]}
+            "stages": run.stages + [{"stage": "persistence", "status": p_status, "summary": p_summary}]}
     try:
         return svc.investigation_runs.add(body)
     except Exception as exc:  # noqa: BLE001 - the analysis is returned even when it cannot be stored
