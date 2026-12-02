@@ -1,0 +1,9093 @@
+{
+ "meta": {
+  "reps": 20,
+  "rows_per_window": 1000,
+  "n_bootstrap": 300,
+  "config": "config\\simulator.yaml",
+  "seeds": {
+   "simulator": [
+    300,
+    319
+   ],
+   "synthetic": [
+    400,
+    419
+   ],
+   "small": [
+    500,
+    519
+   ]
+  },
+  "seconds": 21
+ },
+ "summary": [
+  {
+   "scenario": "sim_degradation_0.85",
+   "method": "conditional",
+   "runs": 20,
+   "assessed": 20,
+   "status_counts": {
+    "OK": 20
+   },
+   "flagged_difference": 0,
+   "runs_with_warnings": 2,
+   "true_difference": 0.0,
+   "covered": 20,
+   "mean_abs_error": 0.004809788086709055
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "method": "marginal",
+   "runs": 20,
+   "assessed": 20,
+   "status_counts": {
+    "OK": 20
+   },
+   "flagged_difference": 0,
+   "runs_with_warnings": 2,
+   "true_difference": 0.0,
+   "covered": 20,
+   "mean_abs_error": 0.06231617504423228
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "method": "conditional_iid",
+   "runs": 20,
+   "assessed": 20,
+   "status_counts": {
+    "OK": 20
+   },
+   "flagged_difference": 1,
+   "runs_with_warnings": 2,
+   "true_difference": 0.0,
+   "covered": 19,
+   "mean_abs_error": 0.004809788086709055
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "method": "conditional",
+   "runs": 20,
+   "assessed": 20,
+   "status_counts": {
+    "OK": 20
+   },
+   "flagged_difference": 20,
+   "runs_with_warnings": 2,
+   "true_difference": 0.09999999999999998,
+   "covered": 20,
+   "mean_abs_error": 0.00480978808671031
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "method": "marginal",
+   "runs": 20,
+   "assessed": 20,
+   "status_counts": {
+    "OK": 20
+   },
+   "flagged_difference": 4,
+   "runs_with_warnings": 2,
+   "true_difference": 0.09999999999999998,
+   "covered": 20,
+   "mean_abs_error": 0.06231617504423217
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "method": "conditional_iid",
+   "runs": 20,
+   "assessed": 20,
+   "status_counts": {
+    "OK": 20
+   },
+   "flagged_difference": 20,
+   "runs_with_warnings": 2,
+   "true_difference": 0.09999999999999998,
+   "covered": 19,
+   "mean_abs_error": 0.00480978808671031
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "method": "conditional",
+   "runs": 20,
+   "assessed": 20,
+   "status_counts": {
+    "OK": 20
+   },
+   "flagged_difference": 20,
+   "runs_with_warnings": 2,
+   "true_difference": 0.19999999999999996,
+   "covered": 20,
+   "mean_abs_error": 0.0048097880867109645
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "method": "marginal",
+   "runs": 20,
+   "assessed": 20,
+   "status_counts": {
+    "OK": 20
+   },
+   "flagged_difference": 11,
+   "runs_with_warnings": 2,
+   "true_difference": 0.19999999999999996,
+   "covered": 20,
+   "mean_abs_error": 0.06231617504423215
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "method": "conditional_iid",
+   "runs": 20,
+   "assessed": 20,
+   "status_counts": {
+    "OK": 20
+   },
+   "flagged_difference": 20,
+   "runs_with_warnings": 2,
+   "true_difference": 0.19999999999999996,
+   "covered": 19,
+   "mean_abs_error": 0.0048097880867109645
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "method": "conditional",
+   "runs": 20,
+   "assessed": 20,
+   "status_counts": {
+    "OK": 20
+   },
+   "flagged_difference": 20,
+   "runs_with_warnings": 2,
+   "true_difference": 0.39999999999999997,
+   "covered": 20,
+   "mean_abs_error": 0.004809788086710476
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "method": "marginal",
+   "runs": 20,
+   "assessed": 20,
+   "status_counts": {
+    "OK": 20
+   },
+   "flagged_difference": 20,
+   "runs_with_warnings": 2,
+   "true_difference": 0.39999999999999997,
+   "covered": 20,
+   "mean_abs_error": 0.06231617504423224
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "method": "conditional_iid",
+   "runs": 20,
+   "assessed": 20,
+   "status_counts": {
+    "OK": 20
+   },
+   "flagged_difference": 20,
+   "runs_with_warnings": 2,
+   "true_difference": 0.39999999999999997,
+   "covered": 19,
+   "mean_abs_error": 0.004809788086710476
+  },
+  {
+   "scenario": "composition",
+   "method": "conditional",
+   "runs": 20,
+   "assessed": 20,
+   "status_counts": {
+    "OK": 20
+   },
+   "flagged_difference": 0,
+   "runs_with_warnings": 0,
+   "true_difference": 0.0,
+   "covered": 20,
+   "mean_abs_error": 0.020116466557788447
+  },
+  {
+   "scenario": "composition",
+   "method": "marginal",
+   "runs": 20,
+   "assessed": 20,
+   "status_counts": {
+    "OK": 20
+   },
+   "flagged_difference": 20,
+   "runs_with_warnings": 0,
+   "true_difference": 0.0,
+   "covered": 0,
+   "mean_abs_error": 2.4831454578584173
+  },
+  {
+   "scenario": "composition",
+   "method": "conditional_iid",
+   "runs": 20,
+   "assessed": 20,
+   "status_counts": {
+    "OK": 20
+   },
+   "flagged_difference": 0,
+   "runs_with_warnings": 0,
+   "true_difference": 0.0,
+   "covered": 20,
+   "mean_abs_error": 0.020116466557788447
+  },
+  {
+   "scenario": "autocorrelated",
+   "method": "conditional",
+   "runs": 20,
+   "assessed": 20,
+   "status_counts": {
+    "OK": 20
+   },
+   "flagged_difference": 3,
+   "runs_with_warnings": 0,
+   "true_difference": 0.0,
+   "covered": 17,
+   "mean_abs_error": 0.04444331978165223
+  },
+  {
+   "scenario": "autocorrelated",
+   "method": "marginal",
+   "runs": 20,
+   "assessed": 20,
+   "status_counts": {
+    "OK": 20
+   },
+   "flagged_difference": 3,
+   "runs_with_warnings": 0,
+   "true_difference": 0.0,
+   "covered": 17,
+   "mean_abs_error": 0.08427884887432721
+  },
+  {
+   "scenario": "autocorrelated",
+   "method": "conditional_iid",
+   "runs": 20,
+   "assessed": 20,
+   "status_counts": {
+    "OK": 20
+   },
+   "flagged_difference": 13,
+   "runs_with_warnings": 0,
+   "true_difference": 0.0,
+   "covered": 7,
+   "mean_abs_error": 0.04444331978165223
+  },
+  {
+   "scenario": "curved",
+   "method": "conditional",
+   "runs": 20,
+   "assessed": 20,
+   "status_counts": {
+    "OK": 20
+   },
+   "flagged_difference": 20,
+   "runs_with_warnings": 20
+  },
+  {
+   "scenario": "curved",
+   "method": "marginal",
+   "runs": 20,
+   "assessed": 20,
+   "status_counts": {
+    "OK": 20
+   },
+   "flagged_difference": 19,
+   "runs_with_warnings": 20
+  },
+  {
+   "scenario": "curved",
+   "method": "conditional_iid",
+   "runs": 20,
+   "assessed": 20,
+   "status_counts": {
+    "OK": 20
+   },
+   "flagged_difference": 20,
+   "runs_with_warnings": 20
+  },
+  {
+   "scenario": "small_120_rows",
+   "method": "conditional",
+   "runs": 20,
+   "assessed": 0,
+   "status_counts": {
+    "INSUFFICIENT_DATA": 20
+   },
+   "flagged_difference": 0,
+   "runs_with_warnings": 20
+  },
+  {
+   "scenario": "small_120_rows",
+   "method": "marginal",
+   "runs": 20,
+   "assessed": 0,
+   "status_counts": {
+    "INSUFFICIENT_DATA": 20
+   },
+   "flagged_difference": 0,
+   "runs_with_warnings": 20
+  },
+  {
+   "scenario": "small_120_rows",
+   "method": "conditional_iid",
+   "runs": 20,
+   "assessed": 0,
+   "status_counts": {
+    "INSUFFICIENT_DATA": 20
+   },
+   "flagged_difference": 0,
+   "runs_with_warnings": 20
+  }
+ ],
+ "records": [
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 300,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.001413069059922556,
+   "ci": [
+    -0.009425210502699628,
+    0.011044198759383145
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 300,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.06632567702625947,
+   "ci": [
+    -0.2449066191206518,
+    0.09348853295752736
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 300,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.001413069059922556,
+   "ci": [
+    -0.008148973645412663,
+    0.011805661374745046
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 301,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.004481200774411276,
+   "ci": [
+    -0.012863949305527646,
+    0.004863575900288324
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 301,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.07634057273211459,
+   "ci": [
+    -0.22540350221935515,
+    0.06784201522867582
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 301,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.004481200774411276,
+   "ci": [
+    -0.012863949305527646,
+    0.004863575900288324
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 302,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.0028812208832668107,
+   "ci": [
+    -0.009554284160360272,
+    0.014537483519669521
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    8
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 302,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.15163311335864382,
+   "ci": [
+    -0.3713637531563403,
+    0.09047380093102511
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    11
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 302,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.0028812208832668107,
+   "ci": [
+    -0.009966131181583345,
+    0.01664894605027561
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 303,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.008990916490789314,
+   "ci": [
+    -0.001504197979436969,
+    0.017967028780153195
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    9,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 303,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.0330507015834437,
+   "ci": [
+    -0.21431160291033385,
+    0.12760229536619885
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 303,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.008990916490789314,
+   "ci": [
+    -0.003151114651308871,
+    0.019048752128394884
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 304,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -2.1384633836607492e-05,
+   "ci": [
+    -0.00739358294968281,
+    0.007406397034156004
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 304,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.018462955120100988,
+   "ci": [
+    -0.10851233536752786,
+    0.14809475547655823
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 304,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -2.1384633836607492e-05,
+   "ci": [
+    -0.00739358294968281,
+    0.007406397034156004
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 305,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.0027708653069823397,
+   "ci": [
+    -0.006811997750578619,
+    0.011112744525020212
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 305,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.01745508275357366,
+   "ci": [
+    -0.11404185406298568,
+    0.1606818086972017
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 305,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.0027708653069823397,
+   "ci": [
+    -0.004857018730549679,
+    0.011818552637569913
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 306,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.004575404398773464,
+   "ci": [
+    -0.005034047477514807,
+    0.015643162311156786
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 306,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.0050068812782269045,
+   "ci": [
+    -0.15303968376046295,
+    0.20718842065031293
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    8
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 306,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.004575404398773464,
+   "ci": [
+    -0.006138090044770135,
+    0.016604410879391428
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 307,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.008694837015168155,
+   "ci": [
+    -0.0007310703422591014,
+    0.02125396496336178
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    5,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 307,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.15159488898635143,
+   "ci": [
+    -0.34579739674678106,
+    0.04247806126104683
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 307,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.008694837015168155,
+   "ci": [
+    -0.0017381578564242214,
+    0.020060806002951112
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 308,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.006537222126081987,
+   "ci": [
+    -0.015349683495448204,
+    0.002752600040921501
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 308,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.020081379817277756,
+   "ci": [
+    -0.21290272129159948,
+    0.16546188266784836
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 308,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.006537222126081987,
+   "ci": [
+    -0.015470424770866851,
+    0.0037035004176088817
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 309,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.00019354286262529552,
+   "ci": [
+    -0.011846608169709822,
+    0.011063917610781892
+   ],
+   "truth": 0.0,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 41%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    3,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 309,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.030501975080491683,
+   "ci": [
+    -0.2405642246961688,
+    0.1747313745135874
+   ],
+   "truth": 0.0,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 41%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 309,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.00019354286262529552,
+   "ci": [
+    -0.011605703734238478,
+    0.011093472168994154
+   ],
+   "truth": 0.0,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 41%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 310,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.012011457051212204,
+   "ci": [
+    -0.0009235044919787272,
+    0.022580206996434742
+   ],
+   "truth": 0.0,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 42%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 310,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.005553470598713139,
+   "ci": [
+    -0.18572818784393863,
+    0.20609851339303378
+   ],
+   "truth": 0.0,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 42%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 310,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.012011457051212204,
+   "ci": [
+    -0.0009235044919787272,
+    0.022580206996434742
+   ],
+   "truth": 0.0,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 42%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 311,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.0009212077042131117,
+   "ci": [
+    -0.010209700158148762,
+    0.007591014942163818
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 311,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.07592237291368042,
+   "ci": [
+    -0.2351173328411952,
+    0.06570137487375828
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 311,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.0009212077042131117,
+   "ci": [
+    -0.009310680317787633,
+    0.007474205793535514
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 312,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.0074866812727011345,
+   "ci": [
+    -0.018987005127183917,
+    0.004360877040914307
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 312,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.17135081096588112,
+   "ci": [
+    -0.387254554762143,
+    0.01519278865910586
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 312,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.0074866812727011345,
+   "ci": [
+    -0.018987005127183917,
+    0.004360877040914307
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 313,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.00956451610478648,
+   "ci": [
+    -0.0021081806411937117,
+    0.020416229700397512
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 313,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.07004450962391984,
+   "ci": [
+    -0.09107167225438537,
+    0.2517655357109827
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 313,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.00956451610478648,
+   "ci": [
+    -0.0016811842413800124,
+    0.02147413953644551
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 314,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.009102923703723453,
+   "ci": [
+    -0.01807620242035397,
+    0.00010379969550365425
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 314,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.09723685208791266,
+   "ci": [
+    -0.05500494615520059,
+    0.27135700105962246
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 314,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.009102923703723453,
+   "ci": [
+    -0.019218681998810747,
+    -0.000500203316788003
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 315,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.0012488027873350793,
+   "ci": [
+    -0.007371868607462628,
+    0.009823636468618975
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 315,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.05500589453032134,
+   "ci": [
+    -0.09394298974821033,
+    0.2105673468837745
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 315,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.0012488027873350793,
+   "ci": [
+    -0.008148092777439183,
+    0.011061031108746235
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 316,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.0030193554772615094,
+   "ci": [
+    -0.005542997540675082,
+    0.012186685063127154
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 316,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.05625678712288962,
+   "ci": [
+    -0.10917813841231688,
+    0.22242021549043148
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    15,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 316,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.0030193554772615094,
+   "ci": [
+    -0.006125469026729678,
+    0.010601051573314948
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 317,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.003164065071435518,
+   "ci": [
+    -0.011122250596421683,
+    0.005056074424593104
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 317,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.026580179831795947,
+   "ci": [
+    -0.12259795524640976,
+    0.17105247565776038
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 317,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.003164065071435518,
+   "ci": [
+    -0.011354460965943808,
+    0.005337112767940002
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 318,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.0017875204142291379,
+   "ci": [
+    -0.010755600275577636,
+    0.007180493637369831
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 318,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.10972614486105248,
+   "ci": [
+    -0.037574471238204746,
+    0.2512360142453455
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 318,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.0017875204142291379,
+   "ci": [
+    -0.009273643907530537,
+    0.006414385785304063
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 319,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.007329568595425662,
+   "ci": [
+    -0.001047993476924052,
+    0.016690640922642032
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 319,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.008193250611995162,
+   "ci": [
+    -0.18636862830127876,
+    0.1495966838448034
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    4
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.85",
+   "seed": 319,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.007329568595425662,
+   "ci": [
+    -0.001047993476924052,
+    0.016690640922642032
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 300,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.1014130690599293,
+   "ci": [
+    0.09057478949729857,
+    0.1110441987593866
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 300,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.033674322973739956,
+   "ci": [
+    -0.1449066191206514,
+    0.19348853295752746
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 300,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.1014130690599293,
+   "ci": [
+    0.09185102635460218,
+    0.11180566137473623
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 301,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.09551879922559359,
+   "ci": [
+    0.08713605069448334,
+    0.10486357590028408
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 301,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.02365942726788617,
+   "ci": [
+    -0.1254035022193551,
+    0.16784201522867634
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 301,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.09551879922559359,
+   "ci": [
+    0.08713605069448334,
+    0.10486357590028408
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 302,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.10288122088325957,
+   "ci": [
+    0.09044571583963555,
+    0.11453748351965767
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    8
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 302,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.051633113358642846,
+   "ci": [
+    -0.2713637531563395,
+    0.19047380093102376
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    11
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 302,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.10288122088325957,
+   "ci": [
+    0.09003386881841893,
+    0.11664894605028783
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 303,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.10899091649078685,
+   "ci": [
+    0.098495802020556,
+    0.11796702878016178
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    9,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 303,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.06694929841655628,
+   "ci": [
+    -0.11431160291033396,
+    0.2276022953661988
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 303,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.10899091649078685,
+   "ci": [
+    0.09684888534869844,
+    0.11904875212839712
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 304,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.0999786153661566,
+   "ci": [
+    0.09260641705031636,
+    0.10740639703415653
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 304,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.1184629551201003,
+   "ci": [
+    -0.008512335367527962,
+    0.24809475547655777
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 304,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.0999786153661566,
+   "ci": [
+    0.09260641705031636,
+    0.10740639703415653
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 305,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.10277086530697976,
+   "ci": [
+    0.09318800224942478,
+    0.11111274452502225
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 305,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.11745508275357386,
+   "ci": [
+    -0.014041854062985502,
+    0.26068180869720153
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 305,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.10277086530697976,
+   "ci": [
+    0.09514298126944909,
+    0.11181855263757043
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 306,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.10457540439877344,
+   "ci": [
+    0.09496595252248617,
+    0.11564316231116296
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 306,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.09499311872177418,
+   "ci": [
+    -0.053039683760463294,
+    0.307188420650313
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    8
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 306,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.10457540439877344,
+   "ci": [
+    0.09386190995522786,
+    0.11660441087938389
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 307,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.10869483701516436,
+   "ci": [
+    0.09926892965773962,
+    0.12125396496336427
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    5,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 307,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.05159488898635223,
+   "ci": [
+    -0.24579739674678103,
+    0.1424780612610466
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 307,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.10869483701516436,
+   "ci": [
+    0.09826184214357221,
+    0.12006080600295374
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 308,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.09346277787391499,
+   "ci": [
+    0.08465031650455615,
+    0.10275260004092439
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 308,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.07991862018272133,
+   "ci": [
+    -0.11290272129159959,
+    0.26546188266784837
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 308,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.09346277787391499,
+   "ci": [
+    0.08452957522913845,
+    0.1037035004176001
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 309,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.10019354286262783,
+   "ci": [
+    0.08815339183028575,
+    0.11106391761077247
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 41%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    3,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 309,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.06949802491950785,
+   "ci": [
+    -0.14056422469616892,
+    0.2747313745135877
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 41%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 309,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.10019354286262783,
+   "ci": [
+    0.08839429626575378,
+    0.111093472168993
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 41%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 310,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.11201145705120996,
+   "ci": [
+    0.09907649550802515,
+    0.12258020699644193
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 42%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 310,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.105553470598713,
+   "ci": [
+    -0.08572818784393801,
+    0.3060985133930329
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 42%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 310,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.11201145705120996,
+   "ci": [
+    0.09907649550802515,
+    0.12258020699644193
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 42%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 311,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.09907879229579397,
+   "ci": [
+    0.08979029984184639,
+    0.107591014942176
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 311,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.024077627086319664,
+   "ci": [
+    -0.1351173328411954,
+    0.16570137487375847
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 311,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.09907879229579397,
+   "ci": [
+    0.09068931968221333,
+    0.10747420579353678
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 312,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.0925133187272883,
+   "ci": [
+    0.08101299487281248,
+    0.10436087704091454
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 312,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.07135081096588103,
+   "ci": [
+    -0.28725455476214273,
+    0.1151927886591055
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 312,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.0925133187272883,
+   "ci": [
+    0.08101299487281248,
+    0.10436087704091454
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 313,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.10956451610477858,
+   "ci": [
+    0.09789181935879773,
+    0.1204162297003997
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 313,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.17004450962391893,
+   "ci": [
+    0.008928327745613907,
+    0.35176553571098285
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 313,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.10956451610477858,
+   "ci": [
+    0.09831881575860427,
+    0.12147413953645275
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 314,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.09089707629626764,
+   "ci": [
+    0.08192379757965271,
+    0.10010379969550623
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 314,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.19723685208791275,
+   "ci": [
+    0.04499505384479993,
+    0.37135700105962205
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 314,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.09089707629626764,
+   "ci": [
+    0.08078131800118502,
+    0.09949979668320949
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 315,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.10124880278733783,
+   "ci": [
+    0.09262813139254755,
+    0.1098236364686129
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 315,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.15500589453032054,
+   "ci": [
+    0.006057010251789214,
+    0.3105673468837738
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 315,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.10124880278733783,
+   "ci": [
+    0.09185190722255365,
+    0.11106103110875058
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 316,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.10301935547727104,
+   "ci": [
+    0.09445700245932252,
+    0.11218668506311998
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 316,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.15625678712288948,
+   "ci": [
+    -0.009178138412316817,
+    0.3224202154904319
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    15,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 316,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.10301935547727104,
+   "ci": [
+    0.09387453097327039,
+    0.11060105157332006
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 317,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.0968359349285558,
+   "ci": [
+    0.08887774940357583,
+    0.10505607442459734
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 317,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.12658017983179537,
+   "ci": [
+    -0.022597955246409934,
+    0.27105247565776
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 317,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.0968359349285558,
+   "ci": [
+    0.08864553903405412,
+    0.1053371127679413
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 318,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.09821247958577162,
+   "ci": [
+    0.08924439972442236,
+    0.10718049363737589
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 318,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.20972614486105312,
+   "ci": [
+    0.06242552876179546,
+    0.3512360142453459
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 318,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.09821247958577162,
+   "ci": [
+    0.09072635609246507,
+    0.1064143857852949
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 319,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.10732956859543008,
+   "ci": [
+    0.09895200652307247,
+    0.1166906409226508
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 319,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.0918067493880046,
+   "ci": [
+    -0.0863686283012783,
+    0.24959668384480363
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    4
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.75",
+   "seed": 319,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.10732956859543008,
+   "ci": [
+    0.09895200652307247,
+    0.1166906409226508
+   ],
+   "truth": 0.09999999999999998,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 300,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.20141306905992118,
+   "ci": [
+    0.19057478949730172,
+    0.2110441987593837
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 300,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.13367432297374104,
+   "ci": [
+    -0.044906619120651886,
+    0.2934885329575279
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 300,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.20141306905992118,
+   "ci": [
+    0.19185102635460177,
+    0.21180566137473447
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 301,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.19551879922558457,
+   "ci": [
+    0.18713605069447334,
+    0.2048635759002855
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 301,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.1236594272678857,
+   "ci": [
+    -0.02540350221935474,
+    0.2678420152286761
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 301,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.19551879922558457,
+   "ci": [
+    0.18713605069447334,
+    0.2048635759002855
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 302,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.20288122088326532,
+   "ci": [
+    0.1904457158396308,
+    0.21453748351966792
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    8
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 302,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.04836688664135547,
+   "ci": [
+    -0.1713637531563395,
+    0.2904738009310252
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    11
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 302,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.20288122088326532,
+   "ci": [
+    0.19003386881842285,
+    0.21664894605027937
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 303,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.20899091649079882,
+   "ci": [
+    0.19849580202055514,
+    0.21796702878015692
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    9,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 303,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.16694929841655615,
+   "ci": [
+    -0.014311602910334037,
+    0.3276022953661991
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 303,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.20899091649079882,
+   "ci": [
+    0.19684888534869183,
+    0.21904875212839922
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 304,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.19997861536616246,
+   "ci": [
+    0.19260641705031326,
+    0.207406397034151
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 304,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.21846295512010028,
+   "ci": [
+    0.0914876646324716,
+    0.3480947554765575
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 304,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.19997861536616246,
+   "ci": [
+    0.19260641705031326,
+    0.207406397034151
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 305,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.20277086530697697,
+   "ci": [
+    0.1931880022494146,
+    0.21111274452503134
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 305,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.21745508275357361,
+   "ci": [
+    0.08595814593701456,
+    0.3606818086972016
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 305,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.20277086530697697,
+   "ci": [
+    0.19514298126944718,
+    0.21181855263757068
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 306,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.20457540439877342,
+   "ci": [
+    0.1949659525224837,
+    0.2156431623111542
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 306,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.19499311872177372,
+   "ci": [
+    0.04696031623953652,
+    0.40718842065031297
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    8
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 306,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.20457540439877342,
+   "ci": [
+    0.19386190995522565,
+    0.21660441087938884
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 307,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.20869483701517322,
+   "ci": [
+    0.1992689296577388,
+    0.22125396496336708
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    5,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 307,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.04840511101364764,
+   "ci": [
+    -0.14579739674678113,
+    0.24247806126104715
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 307,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.20869483701517322,
+   "ci": [
+    0.1982618421435675,
+    0.22006080600295688
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 308,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.1934627778739113,
+   "ci": [
+    0.18465031650454755,
+    0.2027526000409261
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 308,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.17991862018272264,
+   "ci": [
+    -0.012902721291599382,
+    0.36546188266784885
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 308,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.1934627778739113,
+   "ci": [
+    0.18452957522913685,
+    0.20370350041759938
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 309,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.2001935428626308,
+   "ci": [
+    0.1881533918302904,
+    0.2110639176107764
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 41%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    3,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 309,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.1694980249195076,
+   "ci": [
+    -0.04056422469616904,
+    0.3747313745135877
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 41%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 309,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.2001935428626308,
+   "ci": [
+    0.18839429626575996,
+    0.2110934721689913
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 41%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 310,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.21201145705120805,
+   "ci": [
+    0.19907649550802184,
+    0.22258020699643574
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 42%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 310,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.20555347059871298,
+   "ci": [
+    0.014271812156062264,
+    0.4060985133930328
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 42%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 310,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.21201145705120805,
+   "ci": [
+    0.19907649550802184,
+    0.22258020699643574
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 42%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 311,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.19907879229580072,
+   "ci": [
+    0.18979029984184673,
+    0.2075910149421729
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 311,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.12407762708631964,
+   "ci": [
+    -0.03511733284119497,
+    0.2657013748737582
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 311,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.19907879229580072,
+   "ci": [
+    0.19068931968221406,
+    0.20747420579353718
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 312,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.19251331872729416,
+   "ci": [
+    0.18101299487280878,
+    0.2043608770409228
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 312,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.028649189034119615,
+   "ci": [
+    -0.18725455476214284,
+    0.21519278865910538
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 312,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.19251331872729416,
+   "ci": [
+    0.18101299487280878,
+    0.2043608770409228
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 313,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.209564516104785,
+   "ci": [
+    0.19789181935880254,
+    0.2204162297004002
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 313,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.2700445096239191,
+   "ci": [
+    0.10892832774561462,
+    0.4517655357109832
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 313,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.209564516104785,
+   "ci": [
+    0.19831881575860974,
+    0.221474139536446
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 314,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.19089707629627084,
+   "ci": [
+    0.18192379757964514,
+    0.2001037996955083
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 314,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.29723685208791206,
+   "ci": [
+    0.14499505384479958,
+    0.47135700105962186
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 314,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.19089707629627084,
+   "ci": [
+    0.18078131800119276,
+    0.199499796683213
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 315,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.20124880278734059,
+   "ci": [
+    0.19262813139254548,
+    0.2098236364686128
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 315,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.2550058945303204,
+   "ci": [
+    0.1060570102517886,
+    0.41056734688377416
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 315,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.20124880278734059,
+   "ci": [
+    0.19185190722255338,
+    0.21106103110875538
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 316,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.20301935547726624,
+   "ci": [
+    0.19445700245932676,
+    0.21218668506312774
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 316,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.25625678712288935,
+   "ci": [
+    0.09082186158768327,
+    0.4224202154904314
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    15,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 316,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.20301935547726624,
+   "ci": [
+    0.19387453097326482,
+    0.21060105157331196
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 317,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.19683593492856055,
+   "ci": [
+    0.18887774940358718,
+    0.2050560744245967
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 317,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.22658017983179568,
+   "ci": [
+    0.07740204475358996,
+    0.37105247565776095
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 317,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.19683593492856055,
+   "ci": [
+    0.18864553903405928,
+    0.20533711276793576
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 318,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.19821247958577093,
+   "ci": [
+    0.1892443997244211,
+    0.20718049363736735
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 318,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.3097261448610532,
+   "ci": [
+    0.16242552876179495,
+    0.45123601424534576
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 318,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.19821247958577093,
+   "ci": [
+    0.1907263560924669,
+    0.2064143857852856
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 319,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.20732956859543505,
+   "ci": [
+    0.19895200652307596,
+    0.21669064092265183
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 319,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.19180674938800435,
+   "ci": [
+    0.013631371698721431,
+    0.3495966838448034
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    4
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.65",
+   "seed": 319,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.20732956859543505,
+   "ci": [
+    0.19895200652307596,
+    0.21669064092265183
+   ],
+   "truth": 0.19999999999999996,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 300,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.4014130690599193,
+   "ci": [
+    0.3905747894973022,
+    0.4110441987593846
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 300,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.3336743229737405,
+   "ci": [
+    0.1550933808793478,
+    0.4934885329575275
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 300,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.4014130690599193,
+   "ci": [
+    0.3918510263545966,
+    0.4118056613747378
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 301,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.3955187992255823,
+   "ci": [
+    0.38713605069448115,
+    0.40486357590028976
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 301,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.323659427267886,
+   "ci": [
+    0.17459649778064526,
+    0.46784201522867624
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 301,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.3955187992255823,
+   "ci": [
+    0.38713605069448115,
+    0.40486357590028976
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 302,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.4028812208832768,
+   "ci": [
+    0.3904457158396413,
+    0.41453748351967085
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    8
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 302,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.24836688664135476,
+   "ci": [
+    0.028636246843658893,
+    0.49047380093102494
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    11
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 302,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.4028812208832768,
+   "ci": [
+    0.39003386881841573,
+    0.41664894605028346
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 303,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.4089909164907945,
+   "ci": [
+    0.3984958020205609,
+    0.4179670287801534
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    9,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 303,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.3669492984165557,
+   "ci": [
+    0.18568839708966575,
+    0.5276022953661993
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 303,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.4089909164907945,
+   "ci": [
+    0.39684888534868584,
+    0.41904875212840126
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 304,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.3999786153661777,
+   "ci": [
+    0.3926064170503122,
+    0.4074063970341547
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 304,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.41846295512010095,
+   "ci": [
+    0.29148766463247155,
+    0.5480947554765576
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 304,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.3999786153661777,
+   "ci": [
+    0.3926064170503122,
+    0.4074063970341547
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 305,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.40277086530697304,
+   "ci": [
+    0.39318800224942235,
+    0.4111127445250223
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 305,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.41745508275357396,
+   "ci": [
+    0.2859581459370144,
+    0.5606818086972017
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 305,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.40277086530697304,
+   "ci": [
+    0.3951429812694501,
+    0.4118185526375712
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 306,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.40457540439878903,
+   "ci": [
+    0.39496595252248384,
+    0.4156431623111653
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 306,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.394993118721773,
+   "ci": [
+    0.2469603162395369,
+    0.6071884206503136
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    8
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 306,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.40457540439878903,
+   "ci": [
+    0.39386190995524073,
+    0.4166044108793938
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 307,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.4086948370151799,
+   "ci": [
+    0.399268929657743,
+    0.4212539649633652
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    5,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 307,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.24840511101364776,
+   "ci": [
+    0.054202603253218996,
+    0.44247806126104755
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 307,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.4086948370151799,
+   "ci": [
+    0.3982618421435662,
+    0.4200608060029567
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 308,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.39346277787392037,
+   "ci": [
+    0.3846503165045495,
+    0.4027526000409229
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 308,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.37991862018272204,
+   "ci": [
+    0.1870972787084002,
+    0.5654618826678487
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 308,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.39346277787392037,
+   "ci": [
+    0.3845295752291415,
+    0.403703500417611
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 309,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.4001935428626203,
+   "ci": [
+    0.3881533918302885,
+    0.411063917610782
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 41%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    3,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 309,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.3694980249195078,
+   "ci": [
+    0.15943577530383066,
+    0.574731374513588
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 41%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 309,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.4001935428626203,
+   "ci": [
+    0.3883942962657514,
+    0.4110934721689888
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 41%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 310,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.41201145705120396,
+   "ci": [
+    0.3990764955080252,
+    0.4225802069964444
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 42%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 310,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.40555347059871344,
+   "ci": [
+    0.214271812156062,
+    0.6060985133930337
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 42%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 310,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.41201145705120396,
+   "ci": [
+    0.3990764955080252,
+    0.4225802069964444
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 42%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 311,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.3990787922957995,
+   "ci": [
+    0.38979029984184305,
+    0.40759101494217365
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 311,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.3240776270863196,
+   "ci": [
+    0.164882667158805,
+    0.4657013748737579
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 311,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.3990787922957995,
+   "ci": [
+    0.3906893196822141,
+    0.4074742057935383
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 312,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.39251331872730405,
+   "ci": [
+    0.38101299487282225,
+    0.40436087704092405
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 312,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.22864918903412074,
+   "ci": [
+    0.01274544523785801,
+    0.41519278865910625
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 312,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.39251331872730405,
+   "ci": [
+    0.38101299487282225,
+    0.40436087704092405
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 313,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.40956451610478234,
+   "ci": [
+    0.39789181935880497,
+    0.4204162297003957
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 313,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.47004450962391886,
+   "ci": [
+    0.3089283277456146,
+    0.6517655357109828
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 313,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.40956451610478234,
+   "ci": [
+    0.39831881575861416,
+    0.421474139536439
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 314,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.390897076296278,
+   "ci": [
+    0.3819237975796433,
+    0.40010379969550686
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 314,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.4972368520879131,
+   "ci": [
+    0.3449950538447993,
+    0.6713570010596225
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 314,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.390897076296278,
+   "ci": [
+    0.38078131800118237,
+    0.3994997966832135
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 315,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.40124880278734654,
+   "ci": [
+    0.39262813139254105,
+    0.40982363646861425
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 315,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.45500589453032014,
+   "ci": [
+    0.306057010251789,
+    0.6105673468837748
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 315,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.40124880278734654,
+   "ci": [
+    0.39185190722255353,
+    0.4110610311087497
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 316,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.40301935547727064,
+   "ci": [
+    0.3944570024593207,
+    0.41218668506312134
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 316,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.45625678712288964,
+   "ci": [
+    0.290821861587683,
+    0.6224202154904315
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    15,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 316,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.40301935547727064,
+   "ci": [
+    0.39387453097325753,
+    0.4106010515733096
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 317,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.39683593492855734,
+   "ci": [
+    0.3888777494035767,
+    0.40505607442460895
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 317,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.4265801798317956,
+   "ci": [
+    0.2774020447535903,
+    0.5710524756577606
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 317,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.39683593492855734,
+   "ci": [
+    0.38864553903405463,
+    0.4053371127679379
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 318,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.3982124795857571,
+   "ci": [
+    0.389244399724414,
+    0.407180493637379
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 318,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.5097261448610523,
+   "ci": [
+    0.3624255287617952,
+    0.6512360142453462
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 318,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.3982124795857571,
+   "ci": [
+    0.39072635609247186,
+    0.40641438578528327
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 319,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.4073295685954294,
+   "ci": [
+    0.39895200652306856,
+    0.4166906409226487
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 319,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.3918067493880049,
+   "ci": [
+    0.2136313716987218,
+    0.5495966838448031
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    4
+   ]
+  },
+  {
+   "scenario": "sim_degradation_0.45",
+   "seed": 319,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.4073295685954294,
+   "ci": [
+    0.39895200652306856,
+    0.4166906409226487
+   ],
+   "truth": 0.39999999999999997,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 400,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.0062956070332212954,
+   "ci": [
+    -0.04002484043668,
+    0.04892616814758148
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 400,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 2.5607387612862618,
+   "ci": [
+    2.4551365957416813,
+    2.6713797507008064
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 400,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.0062956070332212954,
+   "ci": [
+    -0.04002484043668,
+    0.04892616814758148
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 401,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.016892797359338907,
+   "ci": [
+    -0.024914609527195666,
+    0.06594697521106184
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 401,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 2.4815450693867023,
+   "ci": [
+    2.369897916799957,
+    2.6019723533220493
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 401,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.016892797359338907,
+   "ci": [
+    -0.026915055650387258,
+    0.06052791282155056
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 402,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.0008751718975112954,
+   "ci": [
+    -0.04921731700767875,
+    0.04199034349625515
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 402,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 2.490150397675551,
+   "ci": [
+    2.3928598705606574,
+    2.604094206413823
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 402,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.0008751718975112954,
+   "ci": [
+    -0.046676887323609036,
+    0.04233275449060805
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 403,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.008915118999854421,
+   "ci": [
+    -0.055645688569803134,
+    0.033753919992274714
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 403,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 2.3821100529394035,
+   "ci": [
+    2.2731428616432034,
+    2.48207454921101
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    23,
+    2
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 403,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.008915118999854421,
+   "ci": [
+    -0.055645688569803134,
+    0.033753919992274714
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 404,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.021622051946653897,
+   "ci": [
+    -0.0785630932150203,
+    0.024963602931863525
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 404,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 2.472080235146114,
+   "ci": [
+    2.396830976207081,
+    2.563395465984622
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 404,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.021622051946653897,
+   "ci": [
+    -0.07328128658515545,
+    0.030794345751052
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 405,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.039133846627134705,
+   "ci": [
+    -0.012639228060539444,
+    0.08067851962226208
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 405,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 2.494743499801055,
+   "ci": [
+    2.374927738649348,
+    2.6311176730976022
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 405,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.039133846627134705,
+   "ci": [
+    -0.006693284769088884,
+    0.08143233132943119
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 406,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.019527834567555136,
+   "ci": [
+    -0.027997496490566296,
+    0.06249840084952042
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 406,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 2.502881721814319,
+   "ci": [
+    2.3931137022780655,
+    2.5943162581473684
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    2
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 406,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.019527834567555136,
+   "ci": [
+    -0.027997496490566296,
+    0.06249840084952042
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 407,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.008807769765626916,
+   "ci": [
+    -0.05316384451171292,
+    0.03305843366796267
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 407,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 2.5076060993412104,
+   "ci": [
+    2.403285814321231,
+    2.619981861169909
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 407,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.008807769765626916,
+   "ci": [
+    -0.051719133513244406,
+    0.031416232396814965
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 408,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.028806711487621706,
+   "ci": [
+    -0.07806597227687591,
+    0.024985614945660935
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    14,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 408,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 2.466258523579518,
+   "ci": [
+    2.3303492749946235,
+    2.5836951600287326
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 408,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.028806711487621706,
+   "ci": [
+    -0.07296539852978987,
+    0.01942569759267504
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 409,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.0011830985274132733,
+   "ci": [
+    -0.05264939635576823,
+    0.055469364459133426
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    5,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 409,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 2.484991567950128,
+   "ci": [
+    2.387845748931616,
+    2.595126767993611
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 409,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.0011830985274132733,
+   "ci": [
+    -0.047416770846414165,
+    0.05112649599007179
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 410,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.003798545293979605,
+   "ci": [
+    -0.03983575847682741,
+    0.04990687918385902
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    3
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 410,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 2.357420452697238,
+   "ci": [
+    2.2186402146808972,
+    2.474878431909387
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 410,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.003798545293979605,
+   "ci": [
+    -0.04387092032110495,
+    0.0514999905568839
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 411,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.02391879830818555,
+   "ci": [
+    -0.021377483189811343,
+    0.0649610673031643
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 411,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 2.530329404858823,
+   "ci": [
+    2.3939876266872018,
+    2.674325495854915
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 411,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.02391879830818555,
+   "ci": [
+    -0.02064546347980659,
+    0.06648366470734425
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 412,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.02075327503760671,
+   "ci": [
+    -0.06109776211325736,
+    0.02068612209898589
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 412,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 2.414989608803495,
+   "ci": [
+    2.2956177382282092,
+    2.529277177682693
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    3
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 412,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.02075327503760671,
+   "ci": [
+    -0.066770032933348,
+    0.01558290001233039
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 413,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.004834662808084311,
+   "ci": [
+    -0.05496953547898615,
+    0.039926694886611255
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 413,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 2.579580573306678,
+   "ci": [
+    2.4556391019996164,
+    2.7027584963414215
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 413,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.004834662808084311,
+   "ci": [
+    -0.045886651380347906,
+    0.038807184625669455
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 414,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.014772718973660615,
+   "ci": [
+    -0.06245344543823502,
+    0.035925210658610734
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    6,
+    3
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 414,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 2.531400174880611,
+   "ci": [
+    2.399955343414835,
+    2.6535256163308687
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 414,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.014772718973660615,
+   "ci": [
+    -0.06269042170887971,
+    0.03178206577398639
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 415,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.03391891408792147,
+   "ci": [
+    -0.08406883093987577,
+    0.011653939253898918
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 415,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 2.5218255617498313,
+   "ci": [
+    2.425913983635841,
+    2.6077175534188193
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 415,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.03391891408792147,
+   "ci": [
+    -0.0819408464349992,
+    0.016527715472121573
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 416,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.03505477123963274,
+   "ci": [
+    -0.004738545635802602,
+    0.08116183537428924
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 416,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 2.5116683757061953,
+   "ci": [
+    2.3984654215054233,
+    2.621071620704867
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    4
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 416,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.03505477123963274,
+   "ci": [
+    -0.019331222087937888,
+    0.08360024152843022
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 417,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.04108358447733529,
+   "ci": [
+    -0.08424768986990429,
+    0.005659711203404633
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 417,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 2.505592776143669,
+   "ci": [
+    2.3992202288166533,
+    2.614272990710853
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 417,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.04108358447733529,
+   "ci": [
+    -0.08424768986990429,
+    0.005659711203404633
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 418,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.043389583409015886,
+   "ci": [
+    -0.00763431577447647,
+    0.09018641771081905
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    6,
+    2
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 418,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 2.45580296318497,
+   "ci": [
+    2.3058062003263595,
+    2.5949458358332746
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 418,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.043389583409015886,
+   "ci": [
+    -0.0024208248854523844,
+    0.09135199568916859
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 419,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.028744469308415233,
+   "ci": [
+    -0.016673768533435527,
+    0.06829070187068309
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 419,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 2.4111933369165675,
+   "ci": [
+    2.2747910970059504,
+    2.546225226909144
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "composition",
+   "seed": 419,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.028744469308415233,
+   "ci": [
+    -0.023706685246554424,
+    0.07051108279599062
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 400,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.04183123659413668,
+   "ci": [
+    -0.1458704403674922,
+    0.051576481316514655
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    35,
+    25
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 400,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.15095643483962917,
+   "ci": [
+    -0.05489382485361818,
+    0.37939724044850787
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    20
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 400,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.04183123659413668,
+   "ci": [
+    -0.0665625689826312,
+    -0.013890254986918238
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 401,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.0089891316481846,
+   "ci": [
+    -0.07018207294111133,
+    0.13049690277414092
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    45,
+    48
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 401,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.014910195203691856,
+   "ci": [
+    -0.1404412240678494,
+    0.15515729137594167
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 401,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.0089891316481846,
+   "ci": [
+    -0.012787326788996824,
+    0.034863336643629
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 402,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.11120121712352848,
+   "ci": [
+    -0.2474030444864537,
+    0.012511415366522552
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    33,
+    39
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 402,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.13443744777669742,
+   "ci": [
+    -0.3515067196456992,
+    0.055158060237784745
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 402,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.11120121712352848,
+   "ci": [
+    -0.1422699040367288,
+    -0.07863709209230897
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 403,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.12887659709991817,
+   "ci": [
+    -0.21119930457139793,
+    -0.025967834979162135
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    32,
+    37
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 403,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.26972035373420955,
+   "ci": [
+    -0.4205240012561975,
+    -0.12451359872157093
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    14,
+    2
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 403,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.12887659709991817,
+   "ci": [
+    -0.15804515052384976,
+    -0.10344209713042127
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 404,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.036288588901194796,
+   "ci": [
+    -0.043908555313394895,
+    0.12691520878294016
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    38,
+    28
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 404,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.01337923385779638,
+   "ci": [
+    -0.10932203158250428,
+    0.1527529330547134
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 404,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.036288588901194796,
+   "ci": [
+    0.009707061022739263,
+    0.058493605625023155
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 405,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.005755377423445895,
+   "ci": [
+    -0.16170915905679012,
+    0.11318905426747014
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    41,
+    49
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 405,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.052789208247683406,
+   "ci": [
+    -0.13759944306570035,
+    0.2393681513662861
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    3,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 405,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.005755377423445895,
+   "ci": [
+    -0.03751055692924653,
+    0.028205770285212043
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 406,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.037757557099393546,
+   "ci": [
+    -0.1410598786267992,
+    0.09027234319588386
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    37,
+    36
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 406,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.004150951790401036,
+   "ci": [
+    -0.15724611374367253,
+    0.16638759170964906
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 406,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.037757557099393546,
+   "ci": [
+    -0.06821026667856117,
+    -0.008821085834757133
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 407,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.003278197897997548,
+   "ci": [
+    -0.09310376501267227,
+    0.12213798211324554
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    48,
+    33
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 407,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.019163873037722823,
+   "ci": [
+    -0.18114985727587637,
+    0.1426604651638163
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 407,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.003278197897997548,
+   "ci": [
+    -0.03202853716348469,
+    0.03189182118575569
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 408,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.009605837818824292,
+   "ci": [
+    -0.10531614175760554,
+    0.07749605448702768
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    27,
+    32
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 408,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.02376426167542267,
+   "ci": [
+    -0.19256957851628154,
+    0.1538057645923838
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 408,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.009605837818824292,
+   "ci": [
+    -0.034518386742314534,
+    0.017185124709131337
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 409,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.05846579857084078,
+   "ci": [
+    -0.16012848745750632,
+    0.07727278099185489
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    51,
+    35
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 409,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.10775704455371049,
+   "ci": [
+    -0.2822592173570802,
+    0.09919092605429733
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 409,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.05846579857084078,
+   "ci": [
+    -0.08846952508574678,
+    -0.028877532017591155
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 410,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.014313157517781172,
+   "ci": [
+    -0.11352513752401443,
+    0.08101344818017217
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    38,
+    25
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 410,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.15241919270095328,
+   "ci": [
+    -0.32529090610332057,
+    -0.01165071233372089
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    3
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 410,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.014313157517781172,
+   "ci": [
+    -0.04698891969953345,
+    0.015947004807055572
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 411,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.03654061795647501,
+   "ci": [
+    -0.15290249496507194,
+    0.07621931275050588
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    47,
+    47
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 411,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.06314102198234672,
+   "ci": [
+    -0.2368909731895161,
+    0.1041696157506908
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 411,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.03654061795647501,
+   "ci": [
+    -0.06822466720155462,
+    -0.004619214975295574
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 412,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.05233693314263943,
+   "ci": [
+    -0.1479355512536241,
+    0.0657011846374113
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    36,
+    34
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 412,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.19031542300398208,
+   "ci": [
+    -0.3776433909158203,
+    -0.01236604223656035
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    4,
+    2
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 412,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.05233693314263943,
+   "ci": [
+    -0.08320232335271728,
+    -0.0226852866100502
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 413,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.0024741051763135236,
+   "ci": [
+    -0.10798662869732127,
+    0.10865314205078852
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    31,
+    42
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 413,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.03401196125152772,
+   "ci": [
+    -0.20875937244259724,
+    0.13806043508739899
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    4
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 413,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.0024741051763135236,
+   "ci": [
+    -0.022575387022566912,
+    0.02809160179106036
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 414,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.07449823874459316,
+   "ci": [
+    0.002180701737806722,
+    0.15341612641164012
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    30,
+    32
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 414,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.12340123788577528,
+   "ci": [
+    -0.04124106368740425,
+    0.2787138289184597
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 414,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.07449823874459316,
+   "ci": [
+    0.0505332833076937,
+    0.09947541426933132
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 415,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.009954158742623509,
+   "ci": [
+    -0.08823201293946786,
+    0.10575167579853408
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    38,
+    48
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 415,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.040693569465349855,
+   "ci": [
+    -0.2018363567547734,
+    0.10163495399735559
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 415,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.009954158742623509,
+   "ci": [
+    -0.017281169857365258,
+    0.03507903794159749
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 416,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.051714625129726355,
+   "ci": [
+    -0.15798583005973454,
+    0.06946539692717935
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    47,
+    34
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 416,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.007836343215095742,
+   "ci": [
+    -0.20373314244867846,
+    0.17411032339102797
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 416,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.051714625129726355,
+   "ci": [
+    -0.08301078356099961,
+    -0.023057046630572675
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 417,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.10921930923222034,
+   "ci": [
+    -0.21206931947806287,
+    -0.017776339876727165
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    38,
+    28
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 417,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.1255904746767893,
+   "ci": [
+    -0.3067501751431127,
+    0.06931581776326962
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 417,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.10921930923222034,
+   "ci": [
+    -0.1379145845924535,
+    -0.08066077716698603
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 418,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.043246851722285706,
+   "ci": [
+    -0.06207239938896706,
+    0.1691138456204179
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    37,
+    50
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 418,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.04225118499195346,
+   "ci": [
+    -0.23982658856743064,
+    0.13886233105578985
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    3
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 418,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.043246851722285706,
+   "ci": [
+    0.013335476548245146,
+    0.07025903854390596
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 419,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.052518858090921605,
+   "ci": [
+    -0.023420524649209205,
+    0.1525046871733523
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    22,
+    32
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 419,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": 0.11488756359580599,
+   "ci": [
+    -0.05441255714182916,
+    0.28491809201142143
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "autocorrelated",
+   "seed": 419,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": 0.052518858090921605,
+   "ci": [
+    0.026825139270080265,
+    0.08076174798660399
+   ],
+   "truth": 0.0,
+   "warnings": [],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 400,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6287384173092165,
+   "ci": [
+    -0.6683671644371105,
+    -0.5950340997764788
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    2,
+    30
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 400,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "no_detectable_difference",
+   "difference": -0.14571887950514084,
+   "ci": [
+    -0.6578644238180362,
+    0.314311629995606
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    2,
+    17
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 400,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6287384173092165,
+   "ci": [
+    -0.6507699773058022,
+    -0.6049189939651598
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 401,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.615073256358507,
+   "ci": [
+    -0.6354027535158289,
+    -0.5896480380735365
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 401,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5875592423707766,
+   "ci": [
+    -0.9956369873669887,
+    -0.23708380466113277
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 401,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.615073256358507,
+   "ci": [
+    -0.6364056219331826,
+    -0.5925026411585015
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 402,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5962452167904572,
+   "ci": [
+    -0.6272141805687889,
+    -0.5704328103046999
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    4,
+    3
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 402,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6275979134644168,
+   "ci": [
+    -1.1245134925345237,
+    -0.1159495852713148
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 402,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5962452167904572,
+   "ci": [
+    -0.6282587374952661,
+    -0.563541950168482
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 403,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6573022330078492,
+   "ci": [
+    -0.6822638650204691,
+    -0.6305701584438058
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 403,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -1.0052755743806705,
+   "ci": [
+    -1.4104630336903308,
+    -0.6769997569322403
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    23,
+    3
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 403,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6573022330078492,
+   "ci": [
+    -0.6822059697445079,
+    -0.6346713983446127
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 404,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5374659354597006,
+   "ci": [
+    -0.5605001084963341,
+    -0.517052530588804
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 404,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5785262623331334,
+   "ci": [
+    -0.9217590200251459,
+    -0.24374308139075596
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 404,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5374659354597006,
+   "ci": [
+    -0.5580658751604014,
+    -0.5183107736365125
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 405,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6682977330787266,
+   "ci": [
+    -0.7133216511454128,
+    -0.6172776064142701
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    4,
+    54
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 405,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5328457521920451,
+   "ci": [
+    -0.9839282254916573,
+    -0.11941433826236178
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 405,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6682977330787266,
+   "ci": [
+    -0.6930291082979616,
+    -0.6433143563668444
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 406,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6144996639833881,
+   "ci": [
+    -0.642664066701871,
+    -0.5925641232384657
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 406,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5029270987573004,
+   "ci": [
+    -0.9409234473040193,
+    -0.13775106376901308
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    3,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 406,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6144996639833881,
+   "ci": [
+    -0.6394389556369463,
+    -0.5889586198514117
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 407,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5741648170865483,
+   "ci": [
+    -0.6025651896716024,
+    -0.5447404310850378
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    8,
+    12
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 407,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5881444893017813,
+   "ci": [
+    -1.0020204260367633,
+    -0.19321902819769304
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    3
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 407,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5741648170865483,
+   "ci": [
+    -0.5999311834925961,
+    -0.5489630982111677
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 408,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6087811935835231,
+   "ci": [
+    -0.653427428949247,
+    -0.5783432595826382
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    26,
+    4
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 408,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.645907928747549,
+   "ci": [
+    -1.0361980880125272,
+    -0.2647965495640536
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 408,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6087811935835231,
+   "ci": [
+    -0.6323203659010685,
+    -0.5887125490951284
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 409,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6338907979890689,
+   "ci": [
+    -0.6662038230674906,
+    -0.606350074609268
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    4,
+    2
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 409,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.7609889240991143,
+   "ci": [
+    -1.203948629711071,
+    -0.24486516403244354
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 409,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6338907979890689,
+   "ci": [
+    -0.6630776793879608,
+    -0.6077383291523543
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 410,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5867279675677182,
+   "ci": [
+    -0.6228272420797651,
+    -0.5529898061659668
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    3,
+    18
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 410,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.9211012727080301,
+   "ci": [
+    -1.3811503226908701,
+    -0.49053504312354174
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 410,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5867279675677182,
+   "ci": [
+    -0.6097829393484535,
+    -0.5585192105400315
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 411,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6333264271159436,
+   "ci": [
+    -0.6578214393569474,
+    -0.6105250926183812
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    3
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 411,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.7123188674686717,
+   "ci": [
+    -1.1775060632628354,
+    -0.27215813989248805
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 411,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6333264271159436,
+   "ci": [
+    -0.6574443486429591,
+    -0.6103114081085035
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 412,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5790557193430897,
+   "ci": [
+    -0.6009114369926506,
+    -0.5527228345262354
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    2,
+    4
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 412,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.9213991835137683,
+   "ci": [
+    -1.3522460080928562,
+    -0.5255795890163606
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    3,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 412,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5790557193430897,
+   "ci": [
+    -0.5993131713052972,
+    -0.555775361826838
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 413,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6259522950747737,
+   "ci": [
+    -0.6497325952269294,
+    -0.6007263848008376
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    4,
+    3
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 413,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.7241026060971089,
+   "ci": [
+    -1.1524972851938813,
+    -0.27690353205078366
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    2,
+    4
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 413,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6259522950747737,
+   "ci": [
+    -0.6465190546382003,
+    -0.5987506235349155
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 414,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6055017136880834,
+   "ci": [
+    -0.6500884984215349,
+    -0.5698584577449005
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    54,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 414,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.49938321379776707,
+   "ci": [
+    -0.930053395534665,
+    -0.04180831209101985
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 414,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6055017136880834,
+   "ci": [
+    -0.6272460934682554,
+    -0.5858646131187354
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 415,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5532740042011887,
+   "ci": [
+    -0.5820985763053893,
+    -0.518975591582294
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    19,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 415,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6860310834606878,
+   "ci": [
+    -1.043470452326145,
+    -0.33394205182137215
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    2,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 415,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5532740042011887,
+   "ci": [
+    -0.5777836541128393,
+    -0.5281018278209766
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 416,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5847775823598929,
+   "ci": [
+    -0.6357192791426423,
+    -0.5349020786391612
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    3,
+    58
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 416,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.4801817252581101,
+   "ci": [
+    -0.8827198537718267,
+    -0.06170552057944207
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    2,
+    3
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 416,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5847775823598929,
+   "ci": [
+    -0.617739037239232,
+    -0.551578796258117
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 417,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5728400813500947,
+   "ci": [
+    -0.5985603695323994,
+    -0.5467564583643678
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 417,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.599195389247869,
+   "ci": [
+    -1.0561891824220393,
+    -0.1946429747767975
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 417,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5728400813500947,
+   "ci": [
+    -0.5985603695323994,
+    -0.5467564583643678
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 418,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5806974351172297,
+   "ci": [
+    -0.6088304540704835,
+    -0.5563427541491904
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    4,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 418,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.7525992625132141,
+   "ci": [
+    -1.145348352286558,
+    -0.32581273425928875
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    2
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 418,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.5806974351172297,
+   "ci": [
+    -0.6043795192744075,
+    -0.5490576320884507
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 419,
+   "method": "conditional",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6328807369148816,
+   "ci": [
+    -0.6574426541948121,
+    -0.6056892463264107
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    2,
+    2
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 419,
+   "method": "marginal",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.46649981892358716,
+   "ci": [
+    -0.934039483055425,
+    -0.0032556145062405673
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    3
+   ]
+  },
+  {
+   "scenario": "curved",
+   "seed": 419,
+   "method": "conditional_iid",
+   "status": "OK",
+   "verdict": "slope_differs",
+   "difference": -0.6328807369148816,
+   "ci": [
+    -0.6615584591913308,
+    -0.604835363640723
+   ],
+   "truth": null,
+   "warnings": [
+    "The windows cover different coolant_flow ranges (overlap 0%); a nonlinear relationship alone could produce different slopes."
+   ],
+   "block_lengths": [
+    1,
+    1
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 500,
+   "method": "conditional",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 500,
+   "method": "marginal",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 500,
+   "method": "conditional_iid",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 501,
+   "method": "conditional",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 501,
+   "method": "marginal",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 501,
+   "method": "conditional_iid",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 502,
+   "method": "conditional",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 502,
+   "method": "marginal",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 502,
+   "method": "conditional_iid",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 503,
+   "method": "conditional",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 503,
+   "method": "marginal",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 503,
+   "method": "conditional_iid",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 504,
+   "method": "conditional",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 504,
+   "method": "marginal",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 504,
+   "method": "conditional_iid",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 505,
+   "method": "conditional",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 505,
+   "method": "marginal",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 505,
+   "method": "conditional_iid",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 506,
+   "method": "conditional",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 506,
+   "method": "marginal",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 506,
+   "method": "conditional_iid",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 507,
+   "method": "conditional",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 507,
+   "method": "marginal",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 507,
+   "method": "conditional_iid",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 508,
+   "method": "conditional",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 508,
+   "method": "marginal",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 508,
+   "method": "conditional_iid",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 509,
+   "method": "conditional",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 509,
+   "method": "marginal",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 509,
+   "method": "conditional_iid",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 510,
+   "method": "conditional",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 510,
+   "method": "marginal",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 510,
+   "method": "conditional_iid",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 511,
+   "method": "conditional",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 511,
+   "method": "marginal",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 511,
+   "method": "conditional_iid",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 512,
+   "method": "conditional",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 512,
+   "method": "marginal",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 512,
+   "method": "conditional_iid",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 513,
+   "method": "conditional",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 513,
+   "method": "marginal",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 513,
+   "method": "conditional_iid",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 514,
+   "method": "conditional",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 514,
+   "method": "marginal",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 514,
+   "method": "conditional_iid",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 515,
+   "method": "conditional",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 515,
+   "method": "marginal",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 515,
+   "method": "conditional_iid",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 516,
+   "method": "conditional",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 516,
+   "method": "marginal",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 516,
+   "method": "conditional_iid",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 517,
+   "method": "conditional",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 517,
+   "method": "marginal",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 517,
+   "method": "conditional_iid",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 518,
+   "method": "conditional",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 518,
+   "method": "marginal",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 518,
+   "method": "conditional_iid",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 519,
+   "method": "conditional",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 519,
+   "method": "marginal",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  },
+  {
+   "scenario": "small_120_rows",
+   "seed": 519,
+   "method": "conditional_iid",
+   "status": "INSUFFICIENT_DATA",
+   "verdict": "inconclusive",
+   "difference": null,
+   "ci": null,
+   "truth": 0.4,
+   "warnings": [
+    "At least one window has no reliable slope; the difference is not assessed."
+   ],
+   "block_lengths": [
+    null,
+    null
+   ]
+  }
+ ]
+}
