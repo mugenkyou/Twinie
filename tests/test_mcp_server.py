@@ -1,0 +1,2069 @@
+"""Tests for the Twinie MCP server (formerly the CausalTwin MCP server foundation)."""
+
+from __future__ import annotations
+
+import asyncio
+import ast
+import importlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import threading
+
+import pytest
+
+from twinie.integrations.mcp import server as server_module
+
+
+def _call_tool(server, arguments: dict[str, object]):
+    return asyncio.run(server.call_tool("load_telemetry", arguments))
+
+
+def _structured_result(result) -> dict[str, object]:
+    assert isinstance(result, tuple)
+    assert len(result) == 2
+    structured = result[1]
+    assert isinstance(structured, dict)
+    return structured
+
+
+def _quality_dataframe(n_rows: int = 40, *, invalid_temperature: bool = False):
+    import numpy as np
+    import pandas as pd
+
+    positions = np.arange(n_rows)
+    temperature = 40.0 + (positions % 25) * 1.5
+    if invalid_temperature:
+        temperature[5] = 987.654
+    return pd.DataFrame(
+        {
+            "machine_load_setpoint": 0.2 + (positions % 20) * 0.02,
+            "machine_load": 0.25 + (positions % 25) * 0.025,
+            "coolant_setpoint": 10.0 + (positions % 15),
+            "coolant_flow": 12.0 + (positions % 17),
+            "temperature": temperature,
+            "vibration": 1.0 + (positions % 10) * 0.2,
+            "pressure": 30.0 + (positions % 30) * 3.0,
+            "failure": positions % 2,
+        },
+        index=pd.RangeIndex(n_rows),
+    )
+
+
+def _call_quality_tool(server, arguments: dict[str, object]):
+    return asyncio.run(server.call_tool("assess_data_quality", arguments))
+
+
+def _call_regime_tool(server, arguments: dict[str, object]):
+    return asyncio.run(server.call_tool("assess_regime_shift", arguments))
+
+
+def _call_discovery_tool(server, arguments: dict[str, object]):
+    return asyncio.run(server.call_tool("discover_causal_graph", arguments))
+
+
+def _call_scm_tool(server, arguments: dict[str, object]):
+    return asyncio.run(server.call_tool("build_partial_scm", arguments))
+
+
+def _call_identification_tool(server, arguments: dict[str, object]):
+    return asyncio.run(server.call_tool("identify_intervention", arguments))
+
+
+def _call_estimate_tool(server, arguments: dict[str, object]):
+    return asyncio.run(server.call_tool("estimate_causal_effect", arguments))
+
+
+_LEGACY_GRAPH_RESOURCE_URI_TEMPLATE = (
+    "causaltwin://datasets/{dataset_id}/reports/{report_id}/"
+    "models/{model_id}/graph"
+)
+_GRAPH_RESOURCE_URI_TEMPLATE = _LEGACY_GRAPH_RESOURCE_URI_TEMPLATE.replace("causaltwin://", "twinie://", 1)
+
+
+def _read_graph_resource(server, dataset_id: str, report_id: str, model_id: str):
+    uri = _GRAPH_RESOURCE_URI_TEMPLATE.format(
+        dataset_id=dataset_id,
+        report_id=report_id,
+        model_id=model_id,
+    )
+    return asyncio.run(server.read_resource(uri))
+
+
+def _make_discovery_report(
+    data, *, edges=(), status="SUCCESS", regime_label=None
+):
+    from twinie.engine.discovery.models import DiscoveryReport
+
+    return DiscoveryReport(
+        status=status,
+        algorithm="fci",
+        ci_test="kci",
+        alpha=0.05,
+        n_rows_input=len(data),
+        n_rows_used=len(data),
+        variables=tuple(data.columns),
+        edges=edges,
+        sampling_strategy="uniform_random",
+        subsampled=False,
+        regime_label=regime_label,
+        enforce_setpoint_tiers=False,
+        assumptions=("Test report.",),
+        limitations=("Test report only.",),
+    )
+
+
+def _register_graph_artifacts(server, data, *, report=None):
+    from twinie.engine.discovery.models import DiscoveredEdge
+    from twinie.engine.causal_model.builder import SCMBuilder
+
+    if report is None:
+        report = _make_discovery_report(
+            data,
+            edges=(
+                DiscoveredEdge("V", "X", "CIRCLE", "ARROW", "V o-> X"),
+                DiscoveredEdge("X", "Y", "CIRCLE", "CIRCLE", "X o-o Y"),
+            ),
+        )
+    dataset_id = server.session_registry.register_dataset(data)
+    report_id = server.session_registry.register_report(
+        report, dataset_id=dataset_id
+    )
+    scm = SCMBuilder().fit(data, report)
+    model_id = server.session_registry.register_scm(
+        scm, dataset_id=dataset_id, report_id=report_id
+    )
+    return dataset_id, report_id, model_id, report, scm
+
+
+def _identification_dataframe():
+    import numpy as np
+    import pandas as pd
+
+    positions = np.arange(30, dtype=np.float64)
+    return pd.DataFrame(
+        {
+            "V": np.sin(positions),
+            "X": positions * 0.5 + np.cos(positions),
+            "Y": positions * 1.5 + np.sin(positions * 0.25),
+        }
+    )
+
+
+def _register_identification_artifacts(server, data, report):
+    from twinie.engine.causal_model.builder import SCMBuilder
+
+    dataset_id = server.session_registry.register_dataset(data)
+    report_id = server.session_registry.register_report(
+        report, dataset_id=dataset_id
+    )
+    scm = SCMBuilder().fit(data, report)
+    model_id = server.session_registry.register_scm(
+        scm, dataset_id=dataset_id, report_id=report_id
+    )
+    return dataset_id, report_id, model_id
+
+
+def _estimation_dataframe(n_rows: int = 150):
+    import numpy as np
+    import pandas as pd
+
+    rng = np.random.default_rng(10)
+    v = rng.normal(0.0, 1.0, size=n_rows)
+    x = 2.0 + 0.5 * v + rng.normal(0.0, 1.0, size=n_rows)
+    y = 0.5 + 1.5 * x + rng.normal(0.0, 0.2, size=n_rows)
+    return pd.DataFrame(
+        {"V": v, "X": x, "Y": y},
+        index=pd.Index(
+            np.arange(1000, 1000 + n_rows, dtype=np.int64),
+            name="timestamp",
+        ),
+    )
+
+
+def _register_estimation_artifacts(
+    server,
+    data,
+    *,
+    edges=None,
+    report_status="SUCCESS",
+    candidate_adjustment_set=(),
+):
+    from twinie.engine.causal_model.builder import SCMBuilder
+    from twinie.engine.identification.identifier import InterventionIdentifier
+
+    if edges is None:
+        from twinie.engine.discovery.models import DiscoveredEdge
+
+        edges = (
+            DiscoveredEdge("V", "X", "TAIL", "ARROW", "V --> X"),
+            DiscoveredEdge("X", "Y", "TAIL", "ARROW", "X --> Y"),
+        )
+    report = _make_discovery_report(
+        data,
+        edges=edges,
+        status=report_status,
+    )
+    dataset_id = server.session_registry.register_dataset(data)
+    report_id = server.session_registry.register_report(
+        report, dataset_id=dataset_id
+    )
+    scm = SCMBuilder().fit(data, report)
+    model_id = server.session_registry.register_scm(
+        scm, dataset_id=dataset_id, report_id=report_id
+    )
+    identification = InterventionIdentifier().identify(
+        scm,
+        report,
+        "X",
+        "Y",
+        candidate_adjustment_set=candidate_adjustment_set,
+    )
+    identification_id = server.session_registry.register_identification(
+        identification,
+        model_id=model_id,
+        report_id=report_id,
+    )
+    return dataset_id, report_id, model_id, identification_id
+
+
+def _regime_dataframe(window_size: int = 40, *, shift: float = 0.0):
+    import numpy as np
+    import pandas as pd
+
+    reference = np.random.default_rng(42).normal(50.0, 1.0, size=window_size)
+    if window_size >= 30:
+        reference[0] = 987.654
+    current = reference.copy() + shift
+    return pd.DataFrame(
+        {"temperature": np.concatenate((reference, current))},
+        index=pd.Index(
+            np.arange(1000, 1000 + 2 * window_size, dtype=np.int64),
+            name="sample",
+        ),
+    )
+
+
+def test_server_construction_name_and_registry_isolation() -> None:
+    from twinie.integrations.mcp.session import SessionRegistry
+
+    first = server_module.create_server()
+    second = server_module.create_server()
+
+    assert first.name == "twinie"
+    assert second.name == "twinie"
+    assert isinstance(first.session_registry, SessionRegistry)
+    assert isinstance(second.session_registry, SessionRegistry)
+    assert first.session_registry is not second.session_registry
+
+
+def test_load_telemetry_csv_returns_registered_metadata(tmp_path) -> None:
+    from twinie.engine.causal_model.builder import compute_dataset_fingerprint
+
+    csv_path = tmp_path / "readings.csv"
+    csv_path.write_text(
+        "machine_load,temperature,failure\n0.5,65.2,0\n0.7,79.1,1\n",
+        encoding="utf-8",
+    )
+    server = server_module.create_server()
+
+    tools = asyncio.run(server.list_tools())
+    assert [tool.name for tool in tools] == [
+        "load_telemetry",
+        "list_datasets",
+        "describe_dataset",
+        "create_window",
+        "assess_data_quality",
+        "assess_regime_shift",
+        "recommend_discovery_config",
+        "discover_causal_graph",
+        "get_discovery_report",
+        "build_partial_scm",
+        "identify_intervention",
+        "estimate_causal_effect",
+        "save_investigation",
+        "get_investigation",
+        "list_investigations",
+        "compare_investigations",
+    ]
+    metadata = _structured_result(
+        _call_tool(server, {"source": "csv", "path": str(csv_path)})
+    )
+
+    registered = server.session_registry.get_dataset(metadata["dataset_id"])
+    assert metadata == {
+        "dataset_id": metadata["dataset_id"],
+        "row_count": 2,
+        "columns": ["machine_load", "temperature", "failure"],
+        "dtypes": {
+            "machine_load": "float64",
+            "temperature": "float64",
+            "failure": "int64",
+        },
+        "dataset_fingerprint": compute_dataset_fingerprint(registered),
+    }
+    assert len(registered) == 2
+    assert list(registered.columns) == metadata["columns"]
+    assert "data" not in metadata
+
+
+def test_load_telemetry_csv_rejects_missing_and_invalid_sources(tmp_path) -> None:
+    from mcp.server.fastmcp.exceptions import ToolError
+
+    server = server_module.create_server()
+    with pytest.raises(ToolError, match="source"):
+        _call_tool(server, {})
+    with pytest.raises(ToolError, match="source"):
+        _call_tool(server, {"source": "unknown"})
+    with pytest.raises(ToolError, match="path is required"):
+        _call_tool(server, {"source": "csv"})
+    with pytest.raises(ToolError, match="does not exist"):
+        _call_tool(server, {"source": "csv", "path": str(tmp_path / "missing.csv")})
+
+
+def test_load_telemetry_csv_rejects_non_csv_and_non_observable_columns(tmp_path) -> None:
+    from mcp.server.fastmcp.exceptions import ToolError
+
+    server = server_module.create_server()
+    text_path = tmp_path / "readings.txt"
+    text_path.write_text("machine_load\n0.5\n", encoding="utf-8")
+    with pytest.raises(ToolError, match="\\.csv"):
+        _call_tool(server, {"source": "csv", "path": str(text_path)})
+
+    for column in ("internal_stress", "operator_note"):
+        csv_path = tmp_path / f"{column}.csv"
+        csv_path.write_text(f"machine_load,{column}\n0.5,1\n", encoding="utf-8")
+        with pytest.raises(ToolError, match="unsupported columns"):
+            _call_tool(server, {"source": "csv", "path": str(csv_path)})
+
+    with pytest.raises(ToolError, match="not a URL"):
+        _call_tool(server, {"source": "csv", "path": "https://example.test/data.csv"})
+
+
+def test_load_telemetry_simulator_returns_observables_and_unique_handles() -> None:
+    server = server_module.create_server()
+    first = _structured_result(
+        _call_tool(
+            server,
+            {"source": "simulator", "sample_count": 12, "seed": 23},
+        )
+    )
+    second = _structured_result(
+        _call_tool(
+            server,
+            {"source": "simulator", "sample_count": 12, "seed": 23},
+        )
+    )
+
+    assert first["dataset_id"] != second["dataset_id"]
+    assert first["row_count"] == 12
+    assert first["columns"] == [
+        "machine_load_setpoint",
+        "machine_load",
+        "coolant_setpoint",
+        "coolant_flow",
+        "temperature",
+        "vibration",
+        "pressure",
+        "failure",
+    ]
+    assert set(first) == {
+        "dataset_id",
+        "row_count",
+        "columns",
+        "dtypes",
+        "dataset_fingerprint",
+    }
+    data = server.session_registry.get_dataset(first["dataset_id"])
+    assert list(data.columns) == first["columns"]
+    assert not {
+        "internal_stress",
+        "failure_probability",
+        "coolant_coefficient",
+        "regime",
+        "timestep",
+    }.intersection(data.columns)
+
+
+def test_simulator_config_is_available_as_package_resource() -> None:
+    from importlib import resources
+
+    from twinie.engine.simulator.simulator import load_simulator_config
+
+    config_resource = resources.files("twinie").joinpath(
+        "configs", "simulator.yaml"
+    )
+    repository_config = (
+        Path(__file__).resolve().parents[1] / "config" / "simulator.yaml"
+    )
+
+    assert config_resource.is_file()
+    assert config_resource.read_text(encoding="utf-8") == repository_config.read_text(
+        encoding="utf-8"
+    )
+    with resources.as_file(config_resource) as config_path:
+        config = load_simulator_config(config_path)
+
+    assert config.n_observations == 10000
+    assert config.regime_shift_timestep == 5000
+
+
+def test_load_telemetry_rejects_invalid_simulator_parameters() -> None:
+    from mcp.server.fastmcp.exceptions import ToolError
+
+    server = server_module.create_server()
+    with pytest.raises(ToolError, match="positive integer"):
+        _call_tool(server, {"source": "simulator", "sample_count": 0})
+    with pytest.raises(ToolError, match="non-negative integer"):
+        _call_tool(server, {"source": "simulator", "seed": -1})
+    with pytest.raises(ToolError):
+        _call_tool(server, {"source": "simulator", "sample_count": True})
+
+
+def test_assess_data_quality_returns_report_for_pass_warning_and_fail() -> None:
+    import pandas as pd
+
+    from twinie.engine.monitoring.data_quality import (
+        DataQualityConfig,
+        TelemetryQualityMonitor,
+    )
+
+    server = server_module.create_server()
+    fixtures = (
+        (_quality_dataframe(), "PASS"),
+        (_quality_dataframe(10), "WARNING"),
+        (_quality_dataframe(invalid_temperature=True), "FAIL"),
+    )
+
+    for data, expected_status in fixtures:
+        original = data.copy(deep=True)
+        dataset_id = server.session_registry.register_dataset(data)
+        result = _structured_result(
+            _call_quality_tool(server, {"dataset_id": dataset_id})
+        )
+        expected_report = TelemetryQualityMonitor(DataQualityConfig()).assess(
+            original
+        ).to_dict()
+
+        json_safe_report = json.loads(json.dumps(expected_report))
+        assert result == {"dataset_id": dataset_id, **json_safe_report}
+        assert result["status"] == expected_status
+        assert set(result) == {
+            "dataset_id",
+            "status",
+            "n_rows",
+            "n_issues",
+            "issues",
+        }
+        pd.testing.assert_frame_equal(
+            server.session_registry.get_dataset(dataset_id), original
+        )
+        assert "987.654" not in repr(result)
+
+
+def test_assess_data_quality_validates_dataset_and_configuration() -> None:
+    from mcp.server.fastmcp.exceptions import ToolError
+
+    server = server_module.create_server()
+    with pytest.raises(ToolError, match="Unknown dataset_id"):
+        _call_quality_tool(server, {"dataset_id": "ds_missing"})
+
+    dataset_id = server.session_registry.register_dataset(_quality_dataframe())
+    with pytest.raises(ToolError, match="min_observations must be positive"):
+        _call_quality_tool(
+            server, {"dataset_id": dataset_id, "min_observations": 0}
+        )
+    with pytest.raises(ToolError, match="constant_window must be greater than 1"):
+        _call_quality_tool(
+            server, {"dataset_id": dataset_id, "constant_window": 1}
+        )
+
+    tools = asyncio.run(server.list_tools())
+    quality_tool = next(tool for tool in tools if tool.name == "assess_data_quality")
+    assert set(quality_tool.inputSchema["properties"]) == {
+        "dataset_id",
+        "min_observations",
+        "constant_window",
+        "stale_repeat_threshold",
+        "max_example_indices",
+    }
+
+
+@pytest.mark.parametrize(
+    ("window_size", "shift", "expected_status"),
+    (
+        (40, 0.0, "STABLE"),
+        (40, 15.0, "CHANGE_DETECTED"),
+        (10, 0.0, "INSUFFICIENT_DATA"),
+    ),
+)
+def test_assess_regime_shift_reports_windows_without_mutation(
+    window_size: int,
+    shift: float,
+    expected_status: str,
+) -> None:
+    import pandas as pd
+
+    from twinie.engine.monitoring.regime_monitor import (
+        RegimeMonitor,
+        RegimeMonitorConfig,
+    )
+
+    server = server_module.create_server()
+    data = _regime_dataframe(window_size, shift=shift)
+    original = data.copy(deep=True)
+    dataset_id = server.session_registry.register_dataset(data)
+    arguments = {
+        "dataset_id": dataset_id,
+        "reference_start": 0,
+        "reference_end": window_size,
+        "current_start": window_size,
+        "current_end": 2 * window_size,
+    }
+
+    result = _structured_result(_call_regime_tool(server, arguments))
+    expected_report = RegimeMonitor(RegimeMonitorConfig()).assess(
+        original.iloc[:window_size],
+        original.iloc[window_size:],
+    ).to_dict()
+
+    assert result == {
+        "dataset_id": dataset_id,
+        "reference_window": {
+            "start": 0,
+            "end": window_size,
+            "row_count": window_size,
+        },
+        "current_window": {
+            "start": window_size,
+            "end": 2 * window_size,
+            "row_count": window_size,
+        },
+        "report": json.loads(json.dumps(expected_report)),
+    }
+    assert result["report"]["status"] == expected_status
+    pd.testing.assert_frame_equal(
+        server.session_registry.get_dataset(dataset_id), original
+    )
+    assert "987.654" not in repr(result)
+
+
+def test_assess_regime_shift_rejects_unknown_dataset_and_invalid_ranges() -> None:
+    from mcp.server.fastmcp.exceptions import ToolError
+
+    server = server_module.create_server()
+    base_arguments = {
+        "dataset_id": "ds_missing",
+        "reference_start": 0,
+        "reference_end": 10,
+        "current_start": 20,
+        "current_end": 30,
+    }
+    with pytest.raises(ToolError, match="Unknown dataset_id"):
+        _call_regime_tool(server, base_arguments)
+
+    dataset_id = server.session_registry.register_dataset(_regime_dataframe(25))
+    base_arguments["dataset_id"] = dataset_id
+    invalid_ranges = (
+        ({"reference_start": -1}, "non-negative"),
+        ({"reference_start": 10, "reference_end": 5}, "non-empty"),
+        ({"reference_start": 10, "reference_end": 10}, "non-empty"),
+        ({"current_start": 30, "current_end": 20}, "non-empty"),
+        ({"current_start": 20, "current_end": 20}, "non-empty"),
+        ({"current_start": 9}, "must not overlap"),
+        ({"current_end": 51}, "within dataset row positions"),
+    )
+    for overrides, message in invalid_ranges:
+        with pytest.raises(ToolError, match=message):
+            _call_regime_tool(server, {**base_arguments, **overrides})
+
+
+def test_assess_regime_shift_validates_config_and_exposes_only_config_fields() -> None:
+    from mcp.server.fastmcp.exceptions import ToolError
+
+    server = server_module.create_server()
+    dataset_id = server.session_registry.register_dataset(_regime_dataframe())
+    with pytest.raises(ToolError, match="min_observations must be an integer of at least 3"):
+        _call_regime_tool(
+            server,
+            {
+                "dataset_id": dataset_id,
+                "reference_start": 0,
+                "reference_end": 40,
+                "current_start": 40,
+                "current_end": 80,
+                "min_observations": 2,
+            },
+        )
+
+    tools = asyncio.run(server.list_tools())
+    regime_tool = next(tool for tool in tools if tool.name == "assess_regime_shift")
+    assert set(regime_tool.inputSchema["properties"]) == {
+        "dataset_id",
+        "reference_start",
+        "reference_end",
+        "current_start",
+        "current_end",
+        "columns",
+        "min_observations",
+        "mean_shift_threshold",
+        "std_change_threshold",
+        "ks_stat_threshold",
+        "correlation_change_threshold",
+    }
+    assert set(regime_tool.inputSchema["required"]) == {
+        "dataset_id",
+        "reference_start",
+        "reference_end",
+        "current_start",
+        "current_end",
+    }
+
+
+def test_discover_causal_graph_registers_default_report_without_mutating_data() -> None:
+    import pandas as pd
+
+    server = server_module.create_server()
+    data = _quality_dataframe(40)
+    data.iloc[0, data.columns.get_loc("temperature")] = 54321.987
+    original = data.copy(deep=True)
+    dataset_id = server.session_registry.register_dataset(data)
+
+    result = _structured_result(
+        _call_discovery_tool(server, {"dataset_id": dataset_id})
+    )
+    report = server.session_registry.get_report(
+        result["report_id"], dataset_id=dataset_id
+    )
+    serialized_report = json.loads(json.dumps(report.to_dict(), allow_nan=False))
+
+    assert result == {
+        "dataset_id": dataset_id,
+        "report_id": result["report_id"],
+        "report": serialized_report,
+        "config": result["config"],
+        "setpoint_exogeneity_assumed": False,
+        "created_at": result["created_at"],
+    }
+    # Defaults are unchanged: FCI/KCI, 400 rows, no tiers.
+    assert result["config"]["algorithm"] == "fci"
+    assert result["config"]["ci_test"] == "kci"
+    assert result["config"]["max_samples"] == 400
+    assert result["config"]["enforce_setpoint_tiers"] is False
+    assert result["report"]["status"] == "SUCCESS"
+    assert result["report"]["algorithm"] == "fci"
+    assert result["report"]["ci_test"] == "kci"
+    assert result["report"]["alpha"] == 0.05
+    assert result["report"]["enforce_setpoint_tiers"] is False
+    assert "54321.987" not in repr(result)
+    pd.testing.assert_frame_equal(
+        server.session_registry.get_dataset(dataset_id), original
+    )
+
+    tools = asyncio.run(server.list_tools())
+    discovery_tool = next(
+        tool for tool in tools if tool.name == "discover_causal_graph"
+    )
+    assert set(discovery_tool.inputSchema["properties"]) == {
+        "dataset_id",
+        "algorithm",
+        "ci_test",
+        "alpha",
+        "max_samples",
+        "seed",
+        "enforce_setpoint_tiers",
+        "min_failure_events",
+        "subsampling_strategy",
+        "min_detectable_effect",
+        "effective_sample_size",
+        "acknowledge_setpoint_exogeneity",
+    }
+    assert discovery_tool.inputSchema["required"] == ["dataset_id"]
+
+
+def test_discover_causal_graph_validates_dataset_and_configuration() -> None:
+    from mcp.server.fastmcp.exceptions import ToolError
+
+    server = server_module.create_server()
+    with pytest.raises(ToolError, match="Unknown dataset_id"):
+        _call_discovery_tool(server, {"dataset_id": "ds_missing"})
+
+    dataset_id = server.session_registry.register_dataset(_quality_dataframe(40))
+    with pytest.raises(ToolError, match="alpha must be strictly between 0 and 1"):
+        _call_discovery_tool(
+            server, {"dataset_id": dataset_id, "alpha": 1.0}
+        )
+    with pytest.raises(ToolError, match="Unsupported algorithm/ci_test combination"):
+        _call_discovery_tool(
+            server,
+            {"dataset_id": dataset_id, "algorithm": "fci", "ci_test": "fisherz"},
+        )
+
+
+def test_discovery_stdout_is_routed_per_thread_during_background_knowledge(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    server = server_module.create_server()
+    dataset_id = server.session_registry.register_dataset(_quality_dataframe(40))
+
+    result = _structured_result(
+        _call_discovery_tool(
+            server,
+            {
+                "dataset_id": dataset_id,
+                "enforce_setpoint_tiers": True,
+                "acknowledge_setpoint_exogeneity": True,
+            },
+        )
+    )
+    captured = capsys.readouterr()
+
+    assert result["report"]["enforce_setpoint_tiers"] is True
+    assert captured.out == ""
+    assert "Starting BK Orientation." in captured.err
+
+    with server_module._route_discovery_stdout_to_stderr():
+        worker = threading.Thread(target=lambda: print("protocol-output"))
+        worker.start()
+        worker.join()
+        print("causal-output")
+    captured = capsys.readouterr()
+    assert captured.out == "protocol-output\n"
+    assert captured.err == "causal-output\n"
+
+
+def test_build_partial_scm_registers_lineage_and_serializes_model() -> None:
+    server = server_module.create_server()
+    data = _quality_dataframe(40)
+    dataset_id = server.session_registry.register_dataset(data)
+    report_id = server.session_registry.register_report(
+        _make_discovery_report(data), dataset_id=dataset_id
+    )
+
+    result = _structured_result(
+        _call_scm_tool(
+            server,
+            {
+                "dataset_id": dataset_id,
+                "report_id": report_id,
+                "dataset_version": "batch-7",
+                "assumed_exogenous_roots": ["machine_load_setpoint"],
+            },
+        )
+    )
+    scm = server.session_registry.get_scm(
+        result["model_id"], dataset_id=dataset_id, report_id=report_id
+    )
+
+    assert result == {
+        "dataset_id": dataset_id,
+        "report_id": report_id,
+        "model_id": scm.model_id,
+        "scm": scm.to_dict(),
+    }
+    assert result["scm"]["model_id"] == result["model_id"]
+    assert result["scm"]["data_provenance"]["dataset_version"] == "batch-7"
+    assert result["scm"]["variable_models"]["machine_load_setpoint"][
+        "mechanism_status"
+    ] == "ASSUMED_EXOGENOUS_ROOT"
+    assert result["scm"]["variable_models"]["machine_load_setpoint"][
+        "mechanism_parents"
+    ] == []
+    assert "data" not in result["scm"]
+    assert set(result["scm"]["variable_models"]) == set(data.columns)
+    assert set(result["scm"]["data_provenance"]) == {
+        "n_rows",
+        "columns",
+        "dtypes",
+        "dataset_fingerprint",
+        "dataset_version",
+        "subsampled",
+        "sampling_strategy",
+    }
+
+    default_version_result = _structured_result(
+        _call_scm_tool(
+            server, {"dataset_id": dataset_id, "report_id": report_id}
+        )
+    )
+    assert default_version_result["scm"]["data_provenance"]["dataset_version"] is None
+    assert default_version_result["model_id"] != result["model_id"]
+
+    tools = asyncio.run(server.list_tools())
+    scm_tool = next(tool for tool in tools if tool.name == "build_partial_scm")
+    assert set(scm_tool.inputSchema["properties"]) == {
+        "dataset_id",
+        "report_id",
+        "dataset_version",
+        "assumed_exogenous_roots",
+    }
+    assert set(scm_tool.inputSchema["required"]) == {"dataset_id", "report_id"}
+
+
+def test_build_partial_scm_rejects_unknown_and_mismatched_lineage() -> None:
+    from mcp.server.fastmcp.exceptions import ToolError
+
+    server = server_module.create_server()
+    with pytest.raises(ToolError, match="Unknown dataset_id"):
+        _call_scm_tool(
+            server, {"dataset_id": "ds_missing", "report_id": "rep_missing"}
+        )
+
+    data_a = _quality_dataframe(40)
+    dataset_a = server.session_registry.register_dataset(data_a)
+    report_a = server.session_registry.register_report(
+        _make_discovery_report(data_a), dataset_id=dataset_a
+    )
+    dataset_b = server.session_registry.register_dataset(data_a.copy(deep=True))
+
+    with pytest.raises(ToolError, match="Unknown report_id"):
+        _call_scm_tool(
+            server, {"dataset_id": dataset_a, "report_id": "rep_missing"}
+        )
+    with pytest.raises(ToolError, match="belongs to dataset_id"):
+        _call_scm_tool(
+            server, {"dataset_id": dataset_b, "report_id": report_a}
+        )
+    with pytest.raises(ToolError, match="unknown variables"):
+        _call_scm_tool(
+            server,
+            {
+                "dataset_id": dataset_a,
+                "report_id": report_a,
+                "assumed_exogenous_roots": ["not_a_variable"],
+            },
+        )
+
+
+def test_identify_intervention_registers_gac_result() -> None:
+    from twinie.engine.discovery.models import DiscoveredEdge
+
+    server = server_module.create_server()
+    data = _identification_dataframe()
+    data.iloc[0, data.columns.get_loc("V")] = 98765.4321
+    report = _make_discovery_report(
+        data,
+        edges=(
+            DiscoveredEdge("V", "X", "TAIL", "ARROW", "V --> X"),
+            DiscoveredEdge("X", "Y", "TAIL", "ARROW", "X --> Y"),
+        ),
+    )
+    dataset_id, report_id, model_id = _register_identification_artifacts(
+        server, data, report
+    )
+
+    result = _structured_result(
+        _call_identification_tool(
+            server,
+            {
+                "dataset_id": dataset_id,
+                "report_id": report_id,
+                "model_id": model_id,
+                "treatment": "X",
+                "outcome": "Y",
+            },
+        )
+    )
+    stored = server.session_registry.get_identification(
+        result["identification_id"],
+        model_id=model_id,
+        report_id=report_id,
+        dataset_id=dataset_id,
+    )
+
+    assert result == {
+        "dataset_id": dataset_id,
+        "report_id": report_id,
+        "model_id": model_id,
+        "identification_id": result["identification_id"],
+        "identification": stored.to_dict(),
+    }
+    assert result["identification"]["status"] == "IDENTIFIED"
+    assert result["identification"]["adjustment_set"] == ["V"]
+    assert "98765.4321" not in repr(result)
+
+    tools = asyncio.run(server.list_tools())
+    identify_tool = next(
+        tool for tool in tools if tool.name == "identify_intervention"
+    )
+    assert set(identify_tool.inputSchema["properties"]) == {
+        "dataset_id",
+        "report_id",
+        "model_id",
+        "treatment",
+        "outcome",
+    }
+    assert set(identify_tool.inputSchema["required"]) == {
+        "dataset_id",
+        "report_id",
+        "model_id",
+        "treatment",
+        "outcome",
+    }
+
+
+def test_identify_intervention_preserves_unsupported_and_abstention_statuses() -> None:
+    from twinie.engine.discovery.models import DiscoveredEdge
+
+    cases = (
+        (
+            "UNSUPPORTED",
+            "SUCCESS",
+            (
+                DiscoveredEdge("V", "X", "TAIL", "ARROW", "V --> X"),
+                DiscoveredEdge("X", "Y", "CIRCLE", "ARROW", "X o-> Y"),
+            ),
+        ),
+        ("INSUFFICIENT_INFORMATION", "INSUFFICIENT_DATA", ()),
+    )
+    for expected_status, report_status, edges in cases:
+        server = server_module.create_server()
+        data = _identification_dataframe()
+        report = _make_discovery_report(
+            data, edges=edges, status=report_status
+        )
+        dataset_id, report_id, model_id = _register_identification_artifacts(
+            server, data, report
+        )
+        result = _structured_result(
+            _call_identification_tool(
+                server,
+                {
+                    "dataset_id": dataset_id,
+                    "report_id": report_id,
+                    "model_id": model_id,
+                    "treatment": "X",
+                    "outcome": "Y",
+                },
+            )
+        )
+
+        assert result["identification"]["status"] == expected_status
+        assert result["identification"] == server.session_registry.get_identification(
+            result["identification_id"],
+            model_id=model_id,
+            report_id=report_id,
+            dataset_id=dataset_id,
+        ).to_dict()
+
+
+def test_identify_intervention_rejects_unknown_artifacts_and_lineage_mismatches() -> None:
+    from twinie.engine.discovery.models import DiscoveredEdge
+    from mcp.server.fastmcp.exceptions import ToolError
+
+    server = server_module.create_server()
+    data_a = _identification_dataframe()
+    report_a = _make_discovery_report(
+        data_a,
+        edges=(
+            DiscoveredEdge("V", "X", "TAIL", "ARROW", "V --> X"),
+            DiscoveredEdge("X", "Y", "TAIL", "ARROW", "X --> Y"),
+        ),
+    )
+    dataset_a, report_a_id, model_a_id = _register_identification_artifacts(
+        server, data_a, report_a
+    )
+    arguments = {
+        "dataset_id": dataset_a,
+        "report_id": report_a_id,
+        "model_id": model_a_id,
+        "treatment": "X",
+        "outcome": "Y",
+    }
+
+    with pytest.raises(ToolError, match="Unknown dataset_id"):
+        _call_identification_tool(server, {**arguments, "dataset_id": "ds_missing"})
+    with pytest.raises(ToolError, match="Unknown report_id"):
+        _call_identification_tool(server, {**arguments, "report_id": "rep_missing"})
+    with pytest.raises(ToolError, match="Unknown model_id"):
+        _call_identification_tool(server, {**arguments, "model_id": "model_missing"})
+
+    data_b = data_a.copy(deep=True)
+    data_b.iloc[0, data_b.columns.get_loc("V")] += 1.0
+    report_b = _make_discovery_report(
+        data_b,
+        edges=(
+            DiscoveredEdge("V", "X", "TAIL", "ARROW", "V --> X"),
+            DiscoveredEdge("X", "Y", "TAIL", "ARROW", "X --> Y"),
+        ),
+    )
+    dataset_b, report_b_id, _ = _register_identification_artifacts(
+        server, data_b, report_b
+    )
+    with pytest.raises(ToolError, match="belongs to dataset_id"):
+        _call_identification_tool(
+            server, {**arguments, "dataset_id": dataset_b}
+        )
+    with pytest.raises(ToolError, match="belongs to dataset_id"):
+        _call_identification_tool(
+            server,
+            {
+                **arguments,
+                "dataset_id": dataset_b,
+                "report_id": report_b_id,
+            },
+        )
+
+    report_other = _make_discovery_report(
+        data_a,
+        edges=report_a.edges,
+        regime_label="other",
+    )
+    report_other_id = server.session_registry.register_report(
+        report_other, dataset_id=dataset_a
+    )
+    from twinie.engine.causal_model.builder import SCMBuilder
+
+    scm_other = SCMBuilder().fit(data_a, report_other)
+    model_other_id = server.session_registry.register_scm(
+        scm_other, dataset_id=dataset_a, report_id=report_other_id
+    )
+    with pytest.raises(ToolError, match="belongs to report_id"):
+        _call_identification_tool(
+            server, {**arguments, "model_id": model_other_id}
+        )
+
+
+def test_identify_intervention_rejects_invalid_treatment_and_outcome() -> None:
+    from mcp.server.fastmcp.exceptions import ToolError
+
+    server = server_module.create_server()
+    data = _identification_dataframe()
+    dataset_id, report_id, model_id = _register_identification_artifacts(
+        server, data, _make_discovery_report(data)
+    )
+    arguments = {
+        "dataset_id": dataset_id,
+        "report_id": report_id,
+        "model_id": model_id,
+        "treatment": "X",
+        "outcome": "Y",
+    }
+
+    with pytest.raises(ToolError, match="Unknown treatment/outcome variable"):
+        _call_identification_tool(server, {**arguments, "treatment": "missing"})
+    with pytest.raises(ToolError, match="Unknown treatment/outcome variable"):
+        _call_identification_tool(server, {**arguments, "outcome": "missing"})
+    with pytest.raises(ToolError, match="must be distinct"):
+        _call_identification_tool(server, {**arguments, "outcome": "X"})
+
+
+def test_estimate_causal_effect_returns_default_and_explicit_baseline_estimates() -> None:
+    data = _estimation_dataframe()
+    data.iloc[0, data.columns.get_loc("V")] = 98765.4321
+    server = server_module.create_server()
+    dataset_id, report_id, model_id, identification_id = (
+        _register_estimation_artifacts(server, data)
+    )
+    arguments = {
+        "dataset_id": dataset_id,
+        "report_id": report_id,
+        "model_id": model_id,
+        "identification_id": identification_id,
+        "target_value": 3.0,
+        "single_regime_confirmed": True,
+    }
+
+    default_baseline = _structured_result(
+        _call_estimate_tool(server, arguments)
+    )
+    assert default_baseline["estimate"]["status"] == "ESTIMATED"
+    assert default_baseline["estimate"]["baseline_value"] == pytest.approx(
+        float(data["X"].mean())
+    )
+    assert (
+        default_baseline["estimate"]["bootstrap_method"]
+        == "iid_bootstrap_uncalibrated_under_temporal_dependence"
+    )
+    assert "98765.4321" not in repr(default_baseline)
+
+    explicit_baseline = _structured_result(
+        _call_estimate_tool(
+            server,
+            {
+                **arguments,
+                "baseline_value": 1.0,
+                "temporal_continuity_confirmed": True,
+            },
+        )
+    )
+    assert explicit_baseline["estimate"]["status"] == "ESTIMATED"
+    assert explicit_baseline["estimate"]["baseline_value"] == 1.0
+    assert (
+        explicit_baseline["estimate"]["bootstrap_method"]
+        == "moving_block_bootstrap"
+    )
+    assert set(default_baseline) == {
+        "estimate_id",
+        "dataset_id",
+        "report_id",
+        "model_id",
+        "identification_id",
+        "estimate",
+        "known_caveats",
+        "created_at",
+    }
+    assert set(default_baseline["estimate"]) == {
+        "treatment",
+        "outcome",
+        "target_value",
+        "baseline_value",
+        "adjustment_set",
+        "outcome_type",
+        "estimator_name",
+        "status",
+        "estimated_target_mean",
+        "estimated_baseline_mean",
+        "estimated_effect",
+        "ci_lower",
+        "ci_upper",
+        "bootstrap_method",
+        "bootstrap_success_count",
+        "bootstrap_requested_count",
+        "bootstrap_success_rate",
+        "n_rows_used",
+        "diagnostics",
+        "assumptions",
+        "limitations",
+        "reasoning",
+        "model_id",
+    }
+
+    tools = asyncio.run(server.list_tools())
+    estimate_tool = next(
+        tool for tool in tools if tool.name == "estimate_causal_effect"
+    )
+    assert set(estimate_tool.inputSchema["properties"]) == {
+        "dataset_id",
+        "report_id",
+        "model_id",
+        "identification_id",
+        "target_value",
+        "baseline_value",
+        "single_regime_confirmed",
+        "temporal_continuity_confirmed",
+    }
+    assert set(estimate_tool.inputSchema["required"]) == {
+        "dataset_id",
+        "report_id",
+        "model_id",
+        "identification_id",
+        "target_value",
+    }
+
+
+def test_estimate_causal_effect_preserves_abstentions_and_default_regime_gate() -> None:
+    from twinie.engine.discovery.models import DiscoveredEdge
+
+    server = server_module.create_server()
+    data = _estimation_dataframe()
+    dataset_id, report_id, model_id, identification_id = (
+        _register_estimation_artifacts(server, data)
+    )
+    arguments = {
+        "dataset_id": dataset_id,
+        "report_id": report_id,
+        "model_id": model_id,
+        "identification_id": identification_id,
+        "target_value": 3.0,
+    }
+
+    unconfirmed = _structured_result(_call_estimate_tool(server, arguments))
+    assert unconfirmed["estimate"]["status"] == "UNSUPPORTED"
+    assert unconfirmed["estimate"]["estimated_effect"] is None
+    assert any(
+        "Single-regime stationarity must be explicitly confirmed" in reason
+        for reason in unconfirmed["estimate"]["reasoning"]
+    )
+
+    unsupported_server = server_module.create_server()
+    unsupported_ids = _register_estimation_artifacts(
+        unsupported_server,
+        data,
+        edges=(
+            DiscoveredEdge("V", "X", "TAIL", "ARROW", "V --> X"),
+            DiscoveredEdge("X", "Y", "CIRCLE", "ARROW", "X o-> Y"),
+        ),
+    )
+    unsupported = _structured_result(
+        _call_estimate_tool(
+            unsupported_server,
+            {
+                "dataset_id": unsupported_ids[0],
+                "report_id": unsupported_ids[1],
+                "model_id": unsupported_ids[2],
+                "identification_id": unsupported_ids[3],
+                "target_value": 3.0,
+                "single_regime_confirmed": True,
+            },
+        )
+    )
+    assert unsupported["estimate"]["status"] == "UNSUPPORTED"
+    assert unsupported["estimate"]["estimated_effect"] is None
+
+    insufficient_server = server_module.create_server()
+    insufficient_ids = _register_estimation_artifacts(
+        insufficient_server,
+        _estimation_dataframe(20),
+    )
+    insufficient = _structured_result(
+        _call_estimate_tool(
+            insufficient_server,
+            {
+                "dataset_id": insufficient_ids[0],
+                "report_id": insufficient_ids[1],
+                "model_id": insufficient_ids[2],
+                "identification_id": insufficient_ids[3],
+                "target_value": 3.0,
+                "single_regime_confirmed": True,
+            },
+        )
+    )
+    assert insufficient["estimate"]["status"] == "INSUFFICIENT_DATA"
+    assert insufficient["estimate"]["estimated_effect"] is None
+
+    out_of_support = _structured_result(
+        _call_estimate_tool(
+            server,
+            {
+                **arguments,
+                "target_value": 1000.0,
+                "single_regime_confirmed": True,
+            },
+        )
+    )
+    assert out_of_support["estimate"]["status"] == "UNSUPPORTED"
+    assert out_of_support["estimate"]["estimated_effect"] is None
+
+
+def test_estimate_causal_effect_validates_ids_lineage_and_values() -> None:
+    from mcp.server.fastmcp.exceptions import ToolError
+
+    server = server_module.create_server()
+    data = _estimation_dataframe()
+    ids_a = _register_estimation_artifacts(server, data)
+    arguments = {
+        "dataset_id": ids_a[0],
+        "report_id": ids_a[1],
+        "model_id": ids_a[2],
+        "identification_id": ids_a[3],
+        "target_value": 3.0,
+        "single_regime_confirmed": True,
+    }
+
+    unknown_cases = (
+        ("dataset_id", "ds_missing", "Unknown dataset_id"),
+        ("report_id", "rep_missing", "Unknown report_id"),
+        ("model_id", "model_missing", "Unknown model_id"),
+        ("identification_id", "id_missing", "Unknown identification_id"),
+    )
+    for field, value, message in unknown_cases:
+        with pytest.raises(ToolError, match=message):
+            _call_estimate_tool(server, {**arguments, field: value})
+
+    data_b = _estimation_dataframe()
+    data_b.iloc[0, data_b.columns.get_loc("V")] += 1.0
+    ids_b = _register_estimation_artifacts(server, data_b)
+    with pytest.raises(ToolError, match="belongs to dataset_id"):
+        _call_estimate_tool(server, {**arguments, "dataset_id": ids_b[0]})
+    with pytest.raises(ToolError, match="belongs to dataset_id"):
+        _call_estimate_tool(
+            server,
+            {
+                **arguments,
+                "dataset_id": ids_b[0],
+                "report_id": ids_b[1],
+            },
+        )
+    with pytest.raises(ToolError, match="belongs to model_id"):
+        _call_estimate_tool(
+            server, {**arguments, "identification_id": ids_b[3]}
+        )
+
+    with pytest.raises(ToolError, match="target_value must be finite"):
+        _call_estimate_tool(server, {**arguments, "target_value": float("nan")})
+    with pytest.raises(ToolError, match="baseline_value must be finite"):
+        _call_estimate_tool(
+            server, {**arguments, "baseline_value": float("inf")}
+        )
+
+
+def test_graph_resource_returns_registered_report_and_scm_as_strict_json() -> None:
+    import pandas as pd
+
+    server = server_module.create_server()
+    data = _identification_dataframe()
+    dataset_id, report_id, model_id, report, scm = _register_graph_artifacts(
+        server, data
+    )
+    registered_data = server.session_registry.get_dataset(dataset_id)
+    registered_report = server.session_registry.get_report(
+        report_id, dataset_id=dataset_id
+    )
+    registered_scm = server.session_registry.get_scm(
+        model_id, dataset_id=dataset_id, report_id=report_id
+    )
+
+    contents = _read_graph_resource(server, dataset_id, report_id, model_id)
+
+    assert len(contents) == 1
+    assert contents[0].mime_type == "application/json"
+    payload = json.loads(contents[0].content)
+    assert set(payload) == {
+        "dataset_id",
+        "report_id",
+        "model_id",
+        "report",
+        "scm",
+    }
+    assert payload["dataset_id"] == dataset_id
+    assert payload["report_id"] == report_id
+    assert payload["model_id"] == model_id
+    assert payload["report"] == report.to_dict()
+    assert payload["report"]["variables"] == ["V", "X", "Y"]
+    assert [
+        (edge["source_endpoint"], edge["target_endpoint"])
+        for edge in payload["report"]["edges"]
+    ] == [("CIRCLE", "ARROW"), ("CIRCLE", "CIRCLE")]
+    assert payload["scm"] == scm.to_dict()
+    assert (
+        payload["scm"]["data_provenance"]["dataset_fingerprint"]
+        == scm.data_provenance.dataset_fingerprint
+    )
+    assert "data" not in payload
+    assert all(
+        json.dumps(row, separators=(",", ":"), allow_nan=False)
+        not in contents[0].content
+        for row in data.to_dict(orient="records")
+    )
+    json.dumps(payload, allow_nan=False)
+
+    templates = asyncio.run(server.list_resource_templates())
+    by_name = {template.name: template for template in templates}
+    assert by_name["twinie_graph"].uriTemplate == _GRAPH_RESOURCE_URI_TEMPLATE
+    assert by_name["causaltwin_graph"].uriTemplate == _LEGACY_GRAPH_RESOURCE_URI_TEMPLATE
+    assert by_name["twinie_graph"].mimeType == "application/json"
+
+    pd.testing.assert_frame_equal(
+        server.session_registry.get_dataset(dataset_id), registered_data
+    )
+    assert (
+        server.session_registry.get_report(report_id, dataset_id=dataset_id).to_dict()
+        == registered_report.to_dict()
+    )
+    assert (
+        server.session_registry.get_scm(
+            model_id, dataset_id=dataset_id, report_id=report_id
+        ).to_dict()
+        == registered_scm.to_dict()
+    )
+
+
+def test_graph_resource_rejects_unknown_and_mismatched_lineage() -> None:
+    from twinie.engine.discovery.models import DiscoveredEdge
+    from twinie.engine.causal_model.builder import SCMBuilder
+
+    server = server_module.create_server()
+    data = _identification_dataframe()
+    dataset_id, report_id, model_id, _, _ = _register_graph_artifacts(server, data)
+
+    with pytest.raises(ValueError, match="Unknown dataset_id"):
+        _read_graph_resource(server, "ds_missing", report_id, model_id)
+    with pytest.raises(ValueError, match="Unknown report_id"):
+        _read_graph_resource(server, dataset_id, "rep_missing", model_id)
+    with pytest.raises(ValueError, match="Unknown model_id"):
+        _read_graph_resource(server, dataset_id, report_id, "model_missing")
+
+    other_data = _identification_dataframe()
+    other_data.iloc[0, 0] += 1.0
+    other_dataset_id, other_report_id, other_model_id, _, _ = (
+        _register_graph_artifacts(server, other_data)
+    )
+    with pytest.raises(ValueError, match="belongs to dataset_id"):
+        _read_graph_resource(server, dataset_id, other_report_id, other_model_id)
+    with pytest.raises(ValueError, match="belongs to dataset_id"):
+        _read_graph_resource(server, dataset_id, report_id, other_model_id)
+
+    alternate_report = _make_discovery_report(
+        data,
+        edges=(DiscoveredEdge("V", "X", "TAIL", "ARROW", "V --> X"),),
+        regime_label="alternate",
+    )
+    alternate_report_id = server.session_registry.register_report(
+        alternate_report, dataset_id=dataset_id
+    )
+    alternate_scm = SCMBuilder().fit(data, alternate_report)
+    alternate_model_id = server.session_registry.register_scm(
+        alternate_scm,
+        dataset_id=dataset_id,
+        report_id=alternate_report_id,
+    )
+    with pytest.raises(ValueError, match="belongs to report_id"):
+        _read_graph_resource(server, dataset_id, report_id, alternate_model_id)
+
+
+def test_failure_investigation_prompt_registration_and_retrieval(monkeypatch) -> None:
+    server = server_module.create_server()
+    assert server._service is None
+
+    prompts = asyncio.run(server.list_prompts())
+    prompt = next(
+        prompt for prompt in prompts
+        if prompt.name == "investigate_industrial_failure"
+    )
+    assert [argument.name for argument in prompt.arguments] == [
+        "dataset_id",
+        "report_id",
+        "model_id",
+    ]
+    assert all(argument.required for argument in prompt.arguments)
+
+    tool_calls = []
+
+    async def fail_if_tool_called(*args, **kwargs):
+        tool_calls.append((args, kwargs))
+        raise AssertionError("Prompt retrieval must not execute tools.")
+
+    monkeypatch.setattr(server, "call_tool", fail_if_tool_called)
+    prompt_result = asyncio.run(
+        server.get_prompt(
+            "investigate_industrial_failure",
+            {
+                "dataset_id": "ds_example",
+                "report_id": "rep_example",
+                "model_id": "model_example",
+            },
+        )
+    )
+
+    assert len(prompt_result.messages) == 1
+    message = prompt_result.messages[0]
+    assert message.role == "user"
+    content = message.content.text
+    assert "ds_example" in content
+    assert "rep_example" in content
+    assert "model_example" in content
+    for tool_name in (
+        "load_telemetry",
+        "assess_data_quality",
+        "assess_regime_shift",
+        "discover_causal_graph",
+        "build_partial_scm",
+        "identify_intervention",
+        "estimate_causal_effect",
+    ):
+        assert f"`{tool_name}`" in content
+    assert (
+        "twinie://datasets/ds_example/reports/rep_example/"
+        "models/model_example/graph"
+    ) in content
+    assert "Never invent window boundaries" in content
+    assert "never convert an ambiguous edge into a definite direction" in content
+    assert "UNSUPPORTED` as proof of non-identifiability" in content
+    assert "never convert an abstention into a numeric estimate" in content
+    assert "Correlation is not causal evidence." in content
+    assert "Never claim that a real-world intervention was executed" in content
+    assert "synthetic, not real industrial validation" in content
+    assert "Do not recommend changing real industrial equipment" in content
+    assert not tool_calls
+    assert server._service is None
+
+
+def test_failure_investigation_prompt_requires_all_context_ids() -> None:
+    server = server_module.create_server()
+
+    with pytest.raises(ValueError, match="Missing required arguments"):
+        asyncio.run(
+            server.get_prompt(
+                "investigate_industrial_failure",
+                {"dataset_id": "ds_example"},
+            )
+        )
+
+
+def test_failure_investigation_prompt_isolated_in_fresh_process() -> None:
+    repository_root = Path(__file__).resolve().parents[1]
+    env = os.environ.copy()
+    src_path = str(repository_root / "src")
+    env["PYTHONPATH"] = os.pathsep.join(
+        filter(None, (src_path, env.get("PYTHONPATH")))
+    )
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "\n".join(
+                (
+                    "import asyncio",
+                    "import sys",
+                    "from twinie.integrations.mcp.server import create_server",
+                    "server = create_server()",
+                    "forbidden = {'twinie.engine.simulator.simulator', 'twinie.engine.simulator.ground_truth', 'twinie.evaluation'}",
+                    "assert forbidden.isdisjoint(sys.modules), forbidden & sys.modules.keys()",
+                    "result = asyncio.run(server.get_prompt('investigate_industrial_failure', {'dataset_id': 'ds_example', 'report_id': 'rep_example', 'model_id': 'model_example'}))",
+                    "assert result.messages[0].role == 'user'",
+                    "assert result.messages[0].content.text",
+                    "assert forbidden.isdisjoint(sys.modules), forbidden & sys.modules.keys()",
+                    "assert server._service is None",
+                )
+            ),
+        ],
+        cwd=repository_root,
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert completed.stdout == ""
+
+
+def test_stdio_client_end_to_end_mcp_workflow(tmp_path) -> None:
+    from datetime import timedelta
+    import tempfile
+
+    from mcp.client.session import ClientSession
+    from mcp.client.stdio import StdioServerParameters, stdio_client
+    from pydantic import AnyUrl
+
+    repository_root = Path(__file__).resolve().parents[1]
+    env = os.environ.copy()
+    src_path = str(repository_root / "src")
+    env["PYTHONPATH"] = os.pathsep.join(
+        filter(None, (src_path, env.get("PYTHONPATH")))
+    )
+    env["TWINIE_DATA_DIR"] = str(tmp_path)  # never write investigations into the repository
+    server_params = StdioServerParameters(
+        command=sys.executable,
+        args=[
+            "-c",
+            "from twinie.integrations.mcp.server import main; main()",
+        ],
+        cwd=str(repository_root),
+        env=env,
+    )
+
+    async def run_workflow():
+        with tempfile.TemporaryFile(mode="w+t", encoding="utf-8") as server_stderr:
+            async with stdio_client(
+                server_params, errlog=server_stderr
+            ) as (read_stream, write_stream):
+                async with ClientSession(
+                    read_stream,
+                    write_stream,
+                    read_timeout_seconds=timedelta(seconds=120),
+                ) as client:
+                    await client.initialize()
+
+                    tools = await client.list_tools()
+                    tool_map = {tool.name: tool for tool in tools.tools}
+                    expected_properties = {
+                        "load_telemetry": {
+                            "source",
+                            "path",
+                            "sample_count",
+                            "seed",
+                        },
+                        "assess_data_quality": {
+                            "dataset_id",
+                            "min_observations",
+                            "constant_window",
+                            "stale_repeat_threshold",
+                            "max_example_indices",
+                        },
+                        "assess_regime_shift": {
+                            "dataset_id",
+                            "reference_start",
+                            "reference_end",
+                            "current_start",
+                            "current_end",
+                            "columns",
+                            "min_observations",
+                            "mean_shift_threshold",
+                            "std_change_threshold",
+                            "ks_stat_threshold",
+                            "correlation_change_threshold",
+                        },
+                        "discover_causal_graph": {
+                            "dataset_id",
+                            "algorithm",
+                            "ci_test",
+                            "alpha",
+                            "max_samples",
+                            "seed",
+                            "enforce_setpoint_tiers",
+                            "min_failure_events",
+                            "subsampling_strategy",
+                            "min_detectable_effect",
+                            "effective_sample_size",
+                            "acknowledge_setpoint_exogeneity",
+                        },
+                        "list_datasets": set(),
+                        "describe_dataset": {"dataset_id"},
+                        "create_window": {"dataset_id", "start", "end", "label"},
+                        "recommend_discovery_config": {"dataset_id", "setpoints_exogenous_confirmed"},
+                        "get_discovery_report": {"report_id"},
+                        "save_investigation": {
+                            "title",
+                            "dataset_id",
+                            "report_id",
+                            "model_id",
+                            "identification_id",
+                            "estimate_id",
+                            "notes",
+                        },
+                        "get_investigation": {"investigation_id"},
+                        "list_investigations": set(),
+                        "compare_investigations": {"investigation_a", "investigation_b"},
+                        "build_partial_scm": {
+                            "dataset_id",
+                            "report_id",
+                            "dataset_version",
+                            "assumed_exogenous_roots",
+                        },
+                        "identify_intervention": {
+                            "dataset_id",
+                            "report_id",
+                            "model_id",
+                            "treatment",
+                            "outcome",
+                        },
+                        "estimate_causal_effect": {
+                            "dataset_id",
+                            "report_id",
+                            "model_id",
+                            "identification_id",
+                            "target_value",
+                            "baseline_value",
+                            "single_regime_confirmed",
+                            "temporal_continuity_confirmed",
+                        },
+                    }
+                    assert set(tool_map) == set(expected_properties)
+                    for name, properties in expected_properties.items():
+                        assert set(tool_map[name].inputSchema["properties"]) == properties
+
+                    expected_required = {
+                        "load_telemetry": {"source"},
+                        "assess_data_quality": {"dataset_id"},
+                        "assess_regime_shift": {
+                            "dataset_id",
+                            "reference_start",
+                            "reference_end",
+                            "current_start",
+                            "current_end",
+                        },
+                        "discover_causal_graph": {"dataset_id"},
+                        "build_partial_scm": {"dataset_id", "report_id"},
+                        "identify_intervention": {
+                            "dataset_id",
+                            "report_id",
+                            "model_id",
+                            "treatment",
+                            "outcome",
+                        },
+                        "estimate_causal_effect": {
+                            "dataset_id",
+                            "report_id",
+                            "model_id",
+                            "identification_id",
+                            "target_value",
+                        },
+                        "describe_dataset": {"dataset_id"},
+                        "create_window": {"dataset_id", "start", "end"},
+                        "recommend_discovery_config": {"dataset_id"},
+                        "get_discovery_report": {"report_id"},
+                        "save_investigation": {
+                            "title",
+                            "dataset_id",
+                            "report_id",
+                            "model_id",
+                            "identification_id",
+                        },
+                        "get_investigation": {"investigation_id"},
+                        "compare_investigations": {"investigation_a", "investigation_b"},
+                    }
+                    for name, required in expected_required.items():
+                        assert set(tool_map[name].inputSchema["required"]) == required
+
+                    templates = await client.list_resource_templates()
+                    by_name = {t.name: t for t in templates.resourceTemplates}
+                    assert by_name["twinie_graph"].uriTemplate == _GRAPH_RESOURCE_URI_TEMPLATE
+                    assert by_name["causaltwin_graph"].uriTemplate == _LEGACY_GRAPH_RESOURCE_URI_TEMPLATE
+                    assert by_name["twinie_investigation"].uriTemplate == "twinie://investigations/{investigation_id}"
+                    for t in by_name.values():
+                        assert t.mimeType == "application/json"
+                    prompts = await client.list_prompts()
+                    assert {pr.name for pr in prompts.prompts} == {
+                        "investigate_industrial_failure",
+                        "investigate_causal_effect",
+                        "review_investigation_comparison",
+                    }
+
+                    prompts = await client.list_prompts()
+                    investigation_prompt = next(
+                        prompt
+                        for prompt in prompts.prompts
+                        if prompt.name == "investigate_industrial_failure"
+                    )
+                    assert [
+                        argument.name for argument in investigation_prompt.arguments
+                    ] == ["dataset_id", "report_id", "model_id"]
+                    assert all(
+                        argument.required
+                        for argument in investigation_prompt.arguments
+                    )
+
+                    invalid_regime = await client.call_tool(
+                        "assess_regime_shift", {"dataset_id": "ds_missing"}
+                    )
+                    assert invalid_regime.isError
+
+                    def structured(result):
+                        assert not result.isError, result.content
+                        assert isinstance(result.structuredContent, dict)
+                        return result.structuredContent
+
+                    loaded = structured(
+                        await client.call_tool(
+                            "load_telemetry",
+                            {
+                                "source": "simulator",
+                                "sample_count": 240,
+                                "seed": 17,
+                            },
+                        )
+                    )
+                    dataset_id = loaded["dataset_id"]
+                    assert loaded["row_count"] == 240
+                    assert set(loaded["columns"]) == {
+                        "machine_load_setpoint",
+                        "machine_load",
+                        "coolant_setpoint",
+                        "coolant_flow",
+                        "temperature",
+                        "vibration",
+                        "pressure",
+                        "failure",
+                    }
+                    assert "data" not in loaded
+
+                    quality = structured(
+                        await client.call_tool(
+                            "assess_data_quality", {"dataset_id": dataset_id}
+                        )
+                    )
+                    assert quality["dataset_id"] == dataset_id
+                    assert quality["n_rows"] == loaded["row_count"]
+                    assert quality["status"] in {"PASS", "WARNING", "FAIL"}
+                    assert "data" not in quality
+
+                    regime = structured(
+                        await client.call_tool(
+                            "assess_regime_shift",
+                            {
+                                "dataset_id": dataset_id,
+                                "reference_start": 0,
+                                "reference_end": 80,
+                                "current_start": 80,
+                                "current_end": 160,
+                            },
+                        )
+                    )
+                    assert regime["dataset_id"] == dataset_id
+                    assert regime["reference_window"] == {
+                        "start": 0,
+                        "end": 80,
+                        "row_count": 80,
+                    }
+                    assert regime["current_window"] == {
+                        "start": 80,
+                        "end": 160,
+                        "row_count": 80,
+                    }
+                    assert regime["report"]["status"] in {
+                        "STABLE",
+                        "CHANGE_DETECTED",
+                        "INSUFFICIENT_DATA",
+                    }
+
+                    discovery = structured(
+                        await client.call_tool(
+                            "discover_causal_graph",
+                            {
+                                "dataset_id": dataset_id,
+                                "algorithm": "pc",
+                                "ci_test": "fisherz",
+                                "max_samples": 30,
+                                "seed": 17,
+                                "enforce_setpoint_tiers": True,
+                                "acknowledge_setpoint_exogeneity": True,
+                            },
+                        )
+                    )
+                    report_id = discovery["report_id"]
+                    assert discovery["dataset_id"] == dataset_id
+                    assert discovery["report"]["algorithm"] == "pc"
+                    assert discovery["report"]["ci_test"] == "fisherz"
+
+                    scm_result = structured(
+                        await client.call_tool(
+                            "build_partial_scm",
+                            {"dataset_id": dataset_id, "report_id": report_id},
+                        )
+                    )
+                    model_id = scm_result["model_id"]
+                    assert scm_result["dataset_id"] == dataset_id
+                    assert scm_result["report_id"] == report_id
+                    assert (
+                        scm_result["scm"]["data_provenance"]["dataset_fingerprint"]
+                        == loaded["dataset_fingerprint"]
+                    )
+
+                    resource_uri = (
+                        f"twinie://datasets/{dataset_id}/reports/{report_id}/"
+                        f"models/{model_id}/graph"
+                    )
+                    resource = await client.read_resource(AnyUrl(resource_uri))
+                    assert len(resource.contents) == 1
+                    assert resource.contents[0].mimeType == "application/json"
+                    graph_payload = json.loads(resource.contents[0].text)
+                    assert graph_payload == {
+                        "dataset_id": dataset_id,
+                        "report_id": report_id,
+                        "model_id": model_id,
+                        "report": discovery["report"],
+                        "scm": scm_result["scm"],
+                    }
+                    assert "data" not in graph_payload
+                    json.dumps(graph_payload, allow_nan=False)
+
+                    identification = structured(
+                        await client.call_tool(
+                            "identify_intervention",
+                            {
+                                "dataset_id": dataset_id,
+                                "report_id": report_id,
+                                "model_id": model_id,
+                                "treatment": "machine_load_setpoint",
+                                "outcome": "temperature",
+                            },
+                        )
+                    )
+                    identification_id = identification["identification_id"]
+                    assert identification["dataset_id"] == dataset_id
+                    assert identification["report_id"] == report_id
+                    assert identification["model_id"] == model_id
+                    assert identification["identification"]["model_id"] == model_id
+                    assert identification["identification"]["status"] in {
+                        "IDENTIFIED",
+                        "INSUFFICIENT_INFORMATION",
+                        "UNSUPPORTED",
+                    }
+                    assert "data" not in identification
+
+                    estimate = None
+                    if identification["identification"]["status"] == "IDENTIFIED":
+                        estimate = structured(
+                            await client.call_tool(
+                                "estimate_causal_effect",
+                                {
+                                    "dataset_id": dataset_id,
+                                    "report_id": report_id,
+                                    "model_id": model_id,
+                                    "identification_id": identification_id,
+                                    "target_value": 0.5,
+                                },
+                            )
+                        )
+                        assert estimate["dataset_id"] == dataset_id
+                        assert estimate["report_id"] == report_id
+                        assert estimate["model_id"] == model_id
+                        assert estimate["identification_id"] == identification_id
+                        assert estimate["estimate"]["status"] in {
+                            "ESTIMATED",
+                            "INSUFFICIENT_DATA",
+                            "UNSUPPORTED",
+                        }
+                        if estimate["estimate"]["status"] != "ESTIMATED":
+                            assert estimate["estimate"]["estimated_effect"] is None
+
+                    prompt_result = await client.get_prompt(
+                        "investigate_industrial_failure",
+                        {
+                            "dataset_id": dataset_id,
+                            "report_id": report_id,
+                            "model_id": model_id,
+                        },
+                    )
+                    assert len(prompt_result.messages) == 1
+                    assert prompt_result.messages[0].role == "user"
+                    prompt_text = prompt_result.messages[0].content.text
+                    assert dataset_id in prompt_text
+                    assert report_id in prompt_text
+                    assert model_id in prompt_text
+                    assert resource_uri in prompt_text
+                    assert "Never invent window boundaries" in prompt_text
+
+                    # Phase 3.5 tools over the real stdio transport
+                    described = structured(await client.call_tool("describe_dataset", {"dataset_id": dataset_id}))
+                    assert described["dataset_id"] == dataset_id and "rows" not in described
+                    refused = await client.call_tool("discover_causal_graph", {
+                        "dataset_id": dataset_id, "enforce_setpoint_tiers": True})
+                    assert refused.isError
+                    assert "acknowledge_setpoint_exogeneity" in refused.content[0].text
+                    if estimate is not None:
+                        saved = structured(await client.call_tool("save_investigation", {
+                            "title": "stdio", "dataset_id": dataset_id, "report_id": report_id,
+                            "model_id": model_id, "identification_id": identification_id,
+                            "estimate_id": estimate["estimate_id"]}))
+                    else:
+                        saved = structured(await client.call_tool("save_investigation", {
+                            "title": "stdio", "dataset_id": dataset_id, "report_id": report_id,
+                            "model_id": model_id, "identification_id": identification_id}))
+                    assert saved["integrity"] == "ok"
+                    listed = structured(await client.call_tool("list_investigations", {}))
+                    assert [r["investigation_id"] for r in listed["investigations"]] == [saved["investigation_id"]]
+                    inv_resource = await client.read_resource(AnyUrl(f"twinie://investigations/{saved['investigation_id']}"))
+                    assert json.loads(inv_resource.contents[0].text)["model_id"] == model_id
+                    legacy = await client.read_resource(AnyUrl(resource_uri.replace("twinie://", "causaltwin://", 1)))
+                    assert json.loads(legacy.contents[0].text) == graph_payload
+
+            server_stderr.seek(0)
+            return identification, estimate, server_stderr.read()
+
+    identification_result, estimate_result, server_stderr = asyncio.run(
+        run_workflow()
+    )
+    assert "Processing request" in server_stderr
+    if identification_result["identification"]["status"] == "IDENTIFIED":
+        assert estimate_result is not None
+    else:
+        assert estimate_result is None
+
+
+def test_main_runs_stdio_transport(monkeypatch) -> None:
+    transports: list[str] = []
+    registry_accesses: list[bool] = []
+
+    class FakeServer:
+        @property
+        def session_registry(self):
+            registry_accesses.append(True)
+            return object()
+
+        def run(self, *, transport: str) -> None:
+            transports.append(transport)
+
+    monkeypatch.setattr(server_module, "create_server", lambda: FakeServer())
+
+    server_module.main()
+
+    assert transports == ["stdio"]
+    assert registry_accesses == [True]
+
+
+def test_importing_server_does_not_write_to_stdout(capsys) -> None:
+    importlib.reload(server_module)
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+
+
+def test_server_does_not_import_simulator_or_evaluation_modules() -> None:
+    repository_root = Path(__file__).resolve().parents[1]
+    server_path = repository_root / "src" / "twinie" / "integrations" / "mcp" / "server.py"
+    tree = ast.parse(server_path.read_text(encoding="utf-8"))
+    forbidden = ("twinie.evaluation",)
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported_modules = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imported_modules = [node.module]
+        else:
+            continue
+        assert not any(
+            module == prefix or module.startswith(f"{prefix}.")
+            for module in imported_modules
+            for prefix in forbidden
+        )
+
+    service_path = repository_root / "src" / "twinie" / "application" / "service.py"
+    service_tree = ast.parse(service_path.read_text(encoding="utf-8"))
+    for node in ast.walk(service_tree):  # the service must not import the oracle either
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""]
+            assert not any(n == "twinie.evaluation" or n.startswith("twinie.evaluation.") for n in names)
+    simulator_method = next(
+        node
+        for node in ast.walk(service_tree)
+        if isinstance(node, ast.FunctionDef) and node.name == "load_simulator"
+    )
+    assert any(
+        isinstance(node, ast.ImportFrom)
+        and node.module == "twinie.engine.simulator.simulator"
+        for node in ast.walk(simulator_method)
+    )
+
+    env = os.environ.copy()
+    src_path = str(repository_root / "src")
+    env["PYTHONPATH"] = os.pathsep.join(
+        filter(None, (src_path, env.get("PYTHONPATH")))
+    )
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "\n".join(
+                (
+                    "import sys",
+                    "import asyncio",
+                    "import json",
+                    "import numpy as np",
+                    "import pandas as pd",
+                    "from twinie.integrations.mcp.server import create_server",
+                    "server = create_server()",
+                    "server.session_registry",
+                    "forbidden = {'twinie.engine.simulator.simulator', 'twinie.engine.simulator.ground_truth', 'twinie.evaluation'}",
+                    "assert forbidden.isdisjoint(sys.modules), forbidden & sys.modules.keys()",
+                    "positions = np.arange(40)",
+                    "discovery_data = pd.DataFrame({'machine_load_setpoint': 0.2 + (positions % 20) * 0.02, 'machine_load': 0.25 + (positions % 25) * 0.025, 'coolant_setpoint': 10.0 + (positions % 15), 'coolant_flow': 12.0 + (positions % 17), 'temperature': 40.0 + (positions % 25) * 1.5, 'vibration': 1.0 + (positions % 10) * 0.2, 'pressure': 30.0 + (positions % 30) * 3.0, 'failure': positions % 2})",
+                    "discovery_dataset_id = server.session_registry.register_dataset(discovery_data)",
+                    "discovery_result = asyncio.run(server.call_tool('discover_causal_graph', {'dataset_id': discovery_dataset_id, 'enforce_setpoint_tiers': True, 'acknowledge_setpoint_exogeneity': True}))",
+                    "discovery_report_id = discovery_result[1]['report_id']",
+                    "assert forbidden.isdisjoint(sys.modules), forbidden & sys.modules.keys()",
+                    "scm_result = asyncio.run(server.call_tool('build_partial_scm', {'dataset_id': discovery_dataset_id, 'report_id': discovery_report_id}))",
+                    "scm_model_id = scm_result[1]['model_id']",
+                    "assert forbidden.isdisjoint(sys.modules), forbidden & sys.modules.keys()",
+                    "graph_uri = f'causaltwin://datasets/{discovery_dataset_id}/reports/{discovery_report_id}/models/{scm_model_id}/graph'",
+                    "graph_contents = asyncio.run(server.read_resource(graph_uri))",
+                    "graph_payload = json.loads(graph_contents[0].content)",
+                    "assert graph_payload['report']['edges'] == discovery_result[1]['report']['edges']",
+                    "assert forbidden.isdisjoint(sys.modules), forbidden & sys.modules.keys()",
+                    "identification_result = asyncio.run(server.call_tool('identify_intervention', {'dataset_id': discovery_dataset_id, 'report_id': discovery_report_id, 'model_id': scm_model_id, 'treatment': 'machine_load_setpoint', 'outcome': 'temperature'}))",
+                    "assert identification_result[1]['identification_id']",
+                    "assert forbidden.isdisjoint(sys.modules), forbidden & sys.modules.keys()",
+                    "asyncio.run(server.call_tool('estimate_causal_effect', {'dataset_id': discovery_dataset_id, 'report_id': discovery_report_id, 'model_id': scm_model_id, 'identification_id': identification_result[1]['identification_id'], 'target_value': 0.4, 'single_regime_confirmed': True}))",
+                    "assert forbidden.isdisjoint(sys.modules), forbidden & sys.modules.keys()",
+                    "data = pd.DataFrame({'machine_load': [0.2, 0.3]})",
+                    "dataset_id = server.session_registry.register_dataset(data)",
+                    "asyncio.run(server.call_tool('assess_data_quality', {'dataset_id': dataset_id}))",
+                    "assert forbidden.isdisjoint(sys.modules), forbidden & sys.modules.keys()",
+                    "asyncio.run(server.call_tool('assess_regime_shift', {'dataset_id': dataset_id, 'reference_start': 0, 'reference_end': 1, 'current_start': 1, 'current_end': 2}))",
+                    "assert forbidden.isdisjoint(sys.modules), forbidden & sys.modules.keys()",
+                    "asyncio.run(server.call_tool('load_telemetry', {'source': 'simulator', 'sample_count': 2, 'seed': 7}))",
+                    "assert 'twinie.engine.simulator.simulator' in sys.modules",
+                    "assert 'twinie.engine.simulator.ground_truth' in sys.modules",
+                )
+            ),
+        ],
+        cwd=repository_root,
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert completed.stdout == ""
+    assert "Starting BK Orientation." in completed.stderr
