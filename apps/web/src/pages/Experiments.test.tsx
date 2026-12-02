@@ -35,7 +35,8 @@ describe("Execution studio", () => {
     expect(screen.getByTestId("stage-inspector").textContent).toContain("Abstained");  // first non-completed stage is preselected
     fireEvent.click(screen.getByTestId("exec-node-estimation"));
     expect(screen.getByTestId("stage-inspector").textContent).toContain("Skipped because: identification abstained");
-    expect(screen.getByTestId("exec-timeline").querySelectorAll("li")).toHaveLength(NAMES.length);
+    expect(screen.getByTestId("exec-dag").querySelectorAll("[data-testid^=exec-node-]")).toHaveLength(NAMES.length);
+    expect(screen.getByRole("button", { name: "Fit graph to view" })).toBeTruthy();
   });
   it("labels an interrupted run as interrupted rather than running", () => {
     render(<ExecutionStudio rec={record({ overall_status: "FAILED", interrupted: true })} />);
