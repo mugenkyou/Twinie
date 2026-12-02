@@ -186,3 +186,32 @@ details.disclosure > .body { padding: 2px 14px 14px; }
 .main-side.explorer { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); }
 @media (max-width: 1200px) { .main-side.explorer { grid-template-columns: minmax(0, 1fr); } }
 .graph-wrap svg.minimap { position: absolute; left: 10px; bottom: 10px; width: 170px; height: auto; border: 1px solid var(--line); border-radius: var(--r-sm); box-shadow: var(--shadow-1); cursor: pointer; }
+
+/* ---------- investigation studio: dark engineering workspace (scoped; the rest of the app keeps the sunflower theme) ---------- */
+.studio { background: #0b1220; color: #d5deef; border: 1px solid #1f2b45; border-radius: var(--r-md); overflow: hidden; font-size: 13px; }
+.sx-head { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 8px 14px; background: #0f1a2e; border-bottom: 1px solid #1f2b45; }
+.sx-head strong { color: #fff; }
+.sx-headline { flex-basis: 100%; color: #9fb0cf; }
+.sx-badge { border: 1px solid; border-radius: 999px; padding: 1px 9px; font-weight: 650; }
+.sx-mono { font-family: var(--mono); font-size: 12px; color: #9fb0cf; }
+.sx-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; height: 680px; }
+.sx-canvas { position: relative; overflow: hidden; background: #0b1220 radial-gradient(#1a2640 1px, transparent 1px) 0 0 / 22px 22px; cursor: grab; touch-action: none; }
+.sx-canvas:active { cursor: grabbing; }
+.sx-tools { position: absolute; left: 10px; top: 10px; display: flex; gap: 4px; }
+.sx-tools button { background: #141d33; color: #d5deef; border: 1px solid #2a3a5c; border-radius: 5px; min-width: 30px; height: 28px; cursor: pointer; font: inherit; }
+.sx-tools button:hover { border-color: #4da3ff; }
+.sx-tools button:focus-visible, .studio g[role=button]:focus-visible { outline: 2px solid #4da3ff; outline-offset: 2px; }
+.sx-mini { position: absolute; right: 10px; bottom: 10px; background: #0f1a2e; border: 1px solid #2a3a5c; border-radius: 4px; }
+.sx-inspector { border-left: 1px solid #1f2b45; background: #0f1a2e; padding: 12px 14px; overflow: auto; }
+.sx-inspector h3 { margin: 0 0 6px; color: #fff; font-size: 15px; }
+.sx-inspector p { margin: 6px 0; }
+.sx-inspector dl { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 4px 10px; margin: 8px 0; }
+.sx-inspector dt { color: #8a97b0; } .sx-inspector dd { margin: 0; font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
+.sx-note { color: #8a97b0; } .sx-err { color: #f4617f; }
+.sx-d { border: 1px solid #1f2b45; border-radius: 5px; margin: 6px 0; background: #0b1220; }
+.sx-d > summary { cursor: pointer; padding: 6px 10px; color: #b9c7e3; }
+.sx-d > :not(summary) { padding: 0 10px 8px; margin: 0; }
+.sx-d pre { white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto; font: 11.5px/1.45 var(--mono); color: #c3cfe8; }
+.sx-d ul, .sx-d ol { padding-left: 18px; margin: 4px 0; }
+.sx-all { margin: 0; border-width: 1px 0 0; border-radius: 0; }
+.sx-all ol { max-height: 200px; overflow: auto; }

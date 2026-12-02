@@ -32,7 +32,10 @@ test("execution studio shows a real live run, then the replay lab reproduces it"
   await studio.getByTestId("exec-node-discovery").click();
   await expect(studio.getByTestId("stage-inspector")).toContainText("Completed");
   await expect(studio.getByTestId("exec-overall")).toContainText("Completed");
-  await page.screenshot({ path: "test-results/screenshots/14_execution_studio.png", fullPage: true });
+  await page.getByRole("button", { name: "Zoom in" }).first().click();
+  await page.getByRole("button", { name: "Fit graph to view" }).first().click();
+  await studio.scrollIntoViewIfNeeded();
+  await studio.screenshot({ path: "test-results/screenshots/14_execution_studio.png" });
 
   // refresh: the saved record is still reachable from history
   await page.reload();
