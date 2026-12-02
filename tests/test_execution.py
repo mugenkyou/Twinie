@@ -157,3 +157,45 @@ def test_bad_requests_to_the_execution_api_fail_cleanly(env) -> None:
     _rest(c, "GET", "/api/executions/run_000000000000", status=404)
     _rest(c, "GET", "/api/executions/..%2Fsecret", status=404)
     _rest(c, "GET", "/api/executions/run_000000000000/events?after=-1", status=422)
+
+
+# ---- replay laboratory and metrics ------------------------------------------------------------
+def test_exact_replay_recomputes_nothing_and_reexecution_reports_real_checks(env) -> None:
+    c = env["client"]
+    exact = _rest(c, "POST", "/api/experiments", {"mode": "exact", "run_id": env["done"]["run_id"]})
+    assert exact["recomputed"] is False and exact["integrity"] == "ok" and exact["experiment_id"].startswith("exp_")
+    re = _rest(c, "POST", "/api/experiments", {"mode": "reexecute", "run_id": env["done"]["run_id"]})
+    assert re["recomputed"] is True and re["discovery_recomputed"] is True and re["new_run_id"] != env["done"]["run_id"]
+    assert re["checks"]["dataset_fingerprint_matches"] and re["checks"]["configuration_fingerprint_matches"]
+    assert re["reproduced"] is True, re["checks"]
+    assert _rest(c, "GET", f"/api/experiments/{re['experiment_id']}")["mode"] == "reexecute"
+    assert {e["experiment_id"] for e in _rest(c, "GET", "/api/experiments")} >= {exact["experiment_id"], re["experiment_id"]}
+
+
+def test_comparison_warns_about_different_questions_and_scores_only_synthetic_truth(env) -> None:
+    c = env["client"]
+    other = _rest(c, "POST", "/api/investigate", {"dataset_id": env["pre"]["dataset_id"], "treatment": "temperature",
+                                                  "outcome": "failure", "routing_decision_id": env["did"], **CONFIRM})
+    cmp_ = _rest(c, "POST", "/api/experiments", {"mode": "compare", "run_id": env["done"]["run_id"], "other_run_id": other["run_id"]})
+    assert any("different questions" in w for w in cmp_["warnings"])
+    gt = cmp_["a"]["ground_truth"]
+    assert gt is not None and 0 <= gt["skeleton_precision"] <= 1 and "false_definite_ancestral_claims" in gt
+    _rest(c, "POST", "/api/experiments", {"mode": "compare", "run_id": env["done"]["run_id"]}, status=400)
+    _rest(c, "POST", "/api/experiments", {"mode": "reexecute", "run_id": "run_000000000000"}, status=404)
+
+
+def test_uploaded_data_gets_no_ground_truth(env) -> None:
+    csv = env["svc"].registry.get_dataset(env["sim"]["dataset_id"]).head(300).to_csv(index=False)
+    up = env["client"].post("/api/datasets/upload", files={"file": ("x.csv", csv, "text/csv")}).json()
+    assert env["svc"]._datasets[up["dataset_id"]]["synthetic"] is False
+    from twinie.evaluation.replay.lab import _ground_truth
+    assert _ground_truth(env["svc"], {"dataset_id": up["dataset_id"], "discovery": {"report_id": "x"}}) is None
+
+
+def test_operational_metrics_withhold_percentiles_until_enough_samples(env) -> None:
+    m = _rest(env["client"], "GET", "/api/metrics/operations")
+    assert m["runs"] >= 3 and m["run_duration_ms"]["n"] >= 3
+    assert "p95" not in m["run_duration_ms"] and "percentiles_withheld" in m["run_duration_ms"]
+    assert m["stage_duration_ms"]["discovery"]["max"] >= m["stage_duration_ms"]["quality"]["min"]
+    from twinie.evaluation.replay.lab import _stats
+    assert {"p50", "p95"} <= set(_stats([float(i) for i in range(25)]))

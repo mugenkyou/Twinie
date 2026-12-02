@@ -14,6 +14,7 @@ from __future__ import annotations
 from dataclasses import asdict
 from datetime import datetime, timezone
 from importlib import resources
+from contextlib import contextmanager
 import io
 import json
 import logging
@@ -21,7 +22,7 @@ import math
 import os
 from pathlib import Path
 import threading
-from typing import Any, Literal
+from typing import Any, Iterator, Literal
 from urllib.parse import urlsplit
 import uuid
 
@@ -92,6 +93,9 @@ class TwinieService:
                                                      "run", "run_id")
         from twinie.application.execution import ExecutionRegistry
         self.executions = ExecutionRegistry(Path(data_dir or default_data_dir()) / "executions")
+        self.experiments = InvestigationStore(Path(data_dir or default_data_dir()) / "experiments", "exp", "experiment_id")
+        self.replay_runs = InvestigationStore(Path(data_dir or default_data_dir()) / "replay_runs", "rr", "replay_run_id")
+        self._tls = threading.local()
         self._lock = threading.Lock()
         self._datasets: dict[str, dict[str, Any]] = {}
         self._quality: dict[str, dict[str, Any]] = {}
@@ -395,7 +399,8 @@ class TwinieService:
         return self.get_routing_decision(decision_id)
 
     def discover(self, dataset_id: str, config: dict[str, Any] | None = None,
-                 acknowledge_setpoint_exogeneity: bool = False, routing_decision_id: str | None = None) -> dict[str, Any]:
+                 acknowledge_setpoint_exogeneity: bool = False, routing_decision_id: str | None = None,
+                 fresh: bool = False) -> dict[str, Any]:
         """Run discovery. `config` holds DiscoveryConfig overrides; omitted keys keep the engine defaults.
 
         With routing_decision_id (an accepted decision for this dataset) the run's outcome is recorded against it.
@@ -420,9 +425,10 @@ class TwinieService:
         regime_label = meta.get("label") if meta.get("source") == "window" else None
         key = json.dumps([dataset_id, asdict(cfg), regime_label], sort_keys=True, default=str)
         cached = self._report_cache.get(key)
-        if cached is not None:
+        fresh = fresh or getattr(self._tls, "fresh", False)
+        if cached is not None and not fresh:  # fresh=True is for replay re-execution: really recompute
             self._record_route_outcome(decision, self._reports[cached])
-            return self._reports[cached]
+            return {**self._reports[cached], "served_from_cache": True}
         from twinie.engine.discovery.engine import CausalDiscoveryEngine
 
         try:
@@ -432,7 +438,7 @@ class TwinieService:
         report_id = self.registry.register_report(report, dataset_id=dataset_id)
         result = {"dataset_id": dataset_id, "report_id": report_id, "config": asdict(cfg),
                   "setpoint_exogeneity_assumed": cfg.enforce_setpoint_tiers, "report": report.to_dict(),
-                  "created_at": _now()}
+                  "created_at": _now(), "served_from_cache": False}
         with self._lock:
             self._reports[report_id] = result
             self._report_cache[key] = report_id
@@ -628,6 +634,46 @@ class TwinieService:
         from twinie.application.workflow import run_investigation
 
         return run_investigation(self, dataset_id, treatment, outcome, **options)
+
+    def run_experiment(self, mode: str, run_id: str, other_run_id: str | None = None) -> dict[str, Any]:
+        """Run a replay-lab experiment and save the result (write-once) so it can be reopened."""
+        from twinie.evaluation import replay
+
+        if mode == "exact":
+            result = replay.exact_replay(self, run_id)
+        elif mode == "reexecute":
+            result = replay.reexecute(self, run_id)
+        elif mode == "compare":
+            if not other_run_id:
+                raise ServiceError("compare needs other_run_id.")
+            result = replay.compare_runs(self, run_id, other_run_id)
+        else:
+            raise ServiceError("mode must be exact, reexecute or compare.")
+        eid = f"exp_{uuid.uuid4().hex[:12]}"
+        self.experiments.add({"experiment_id": eid, "created_at": _now(), "mode": mode, "run_id": run_id,
+                              "other_run_id": other_run_id, "result": result})
+        return {"experiment_id": eid, "mode": mode, **result}
+
+    def get_experiment(self, experiment_id: str) -> dict[str, Any]:
+        rec = self.experiments.get(experiment_id)
+        if rec is None:
+            raise ServiceError(f"Unknown experiment_id {experiment_id!r}.", "not_found")
+        return rec
+
+    def list_experiments(self, limit: int = 50) -> list[dict[str, Any]]:
+        if not 1 <= limit <= 200:
+            raise ServiceError("limit must be between 1 and 200.")
+        return [{k: r.get(k) for k in ("experiment_id", "created_at", "mode", "run_id", "other_run_id")}
+                for r in self.experiments.list()[:limit]]
+
+    @contextmanager
+    def fresh_discovery(self) -> Iterator[None]:
+        """Within this block (this thread only) discovery recomputes instead of using the seeded cache."""
+        self._tls.fresh = True
+        try:
+            yield
+        finally:
+            self._tls.fresh = False
 
     # ------------------------------------------------------------------ live execution (process-local)
     _MAX_LIVE_RUNS = 2
