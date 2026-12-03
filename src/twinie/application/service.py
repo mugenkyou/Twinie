@@ -58,7 +58,12 @@ class ServiceError(ValueError):
 
 
 def default_data_dir() -> Path:
-    return Path(os.environ.get("TWINIE_DATA_DIR") or TWINIE_ROOT / "data")
+    """TWINIE_DATA_DIR, else <repo>/data in a source checkout, else ~/.twinie/data for an installed package."""
+    if os.environ.get("TWINIE_DATA_DIR"):
+        return Path(os.environ["TWINIE_DATA_DIR"])
+    if (TWINIE_ROOT / "pyproject.toml").is_file():
+        return TWINIE_ROOT / "data"
+    return Path.home() / ".twinie" / "data"
 
 
 def _now() -> str:

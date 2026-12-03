@@ -5,7 +5,7 @@ The Twinie MCP server, installable on its own. It is a thin launcher: the tools,
 app see the same datasets, routing decisions, investigations and causal memory.
 
 ```bash
-pip install ./packages/twinie-mcp      # installs twinie (the engine) and the twinie-mcp command
+pip install . ./packages/twinie-mcp    # run from the repo root; twinie (the engine) is not on PyPI, so install both
 twinie-mcp                              # stdio server, started by an MCP client
 python -m twinie_mcp                    # same thing
 ```

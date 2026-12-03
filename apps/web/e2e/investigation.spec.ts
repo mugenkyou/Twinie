@@ -172,7 +172,7 @@ test("unified investigation: one question through every stage, with explicit acc
   await page.getByLabel("Temporal continuity confirmed").check();
   await page.getByRole("button", { name: "Run investigation" }).click();
   await expect(page.getByTestId("run-headline")).toContainText("accept routing decision");
-  await expect(page.locator('[data-stage="discovery"] [data-status="skipped"]')).toBeVisible(); // nothing ran yet
+  await expect(page.locator('[data-stage="discovery"] [data-status="waiting"]')).toBeVisible(); // nothing ran yet
 
   const accept = page.getByRole("button", { name: "Accept recommendation and run" });
   await expect(accept).toHaveAttribute("aria-disabled", "true"); // tiers need the acknowledgement

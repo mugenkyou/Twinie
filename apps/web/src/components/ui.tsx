@@ -35,7 +35,7 @@ const TONE: Record<string, { tone: string; icon: string }> = {
   supported: { tone: "good", icon: "✓" }, proposed: { tone: "neutral", icon: "?" }, contested: { tone: "warning", icon: "!" },
   recommended: { tone: "good", icon: "✓" }, needs_input: { tone: "warning", icon: "?" }, abstained: { tone: "serious", icon: "⊘" },
   unidentified: { tone: "serious", icon: "⊘" }, completed: { tone: "good", icon: "✓" },
-  needs_acceptance: { tone: "warning", icon: "?" }, failed: { tone: "critical", icon: "✕" }, skipped: { tone: "neutral", icon: "–" },
+  needs_acceptance: { tone: "warning", icon: "?" }, failed: { tone: "critical", icon: "✕" }, skipped: { tone: "neutral", icon: "–" }, waiting: { tone: "neutral", icon: "…" },
   warning: { tone: "warning", icon: "!" }, OK: { tone: "good", icon: "✓" }, UNSTABLE: { tone: "serious", icon: "~" },
   slope_differs: { tone: "warning", icon: "≠" }, no_detectable_difference: { tone: "neutral", icon: "=" },
   inconclusive: { tone: "neutral", icon: "?" }, superseded: { tone: "neutral", icon: "↷" }, invalidated: { tone: "critical", icon: "✕" },

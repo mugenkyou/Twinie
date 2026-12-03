@@ -87,6 +87,20 @@ async def main() -> int:
                 show("simulate", f"coolant_setpoint -> 38.0: mean temperature change {delta:+.2f} "
                                  f"(simulation_only={what_if['simulation_only']}, {what_if['comparison_method']})")
 
+                # Honest failure modes: an unsupported what-if is an error, and withheld confirmations abstain.
+                bad = await client.call_tool("simulate_intervention", {"dataset_id": pre, "control_variable": "coolant_setpoint",
+                                                                       "intervention_value": 38.0})
+                show("error", f"simulate on a window dataset -> isError={bad.isError}: {bad.content[0].text[:90]}")
+                unconfirmed = await call("run_investigation", {**question, "routing_decision_id": ask["routing"]["decision_id"],
+                                                               "target_value": 30.0, "baseline_value": 20.0})
+                show("abstain", f"stationarity not confirmed -> status={unconfirmed['status']}; "
+                                f"estimate={(unconfirmed.get('estimate') or {}).get('estimate', {}).get('status')}")
+                disc = run["discovery"]
+                prompt = await client.get_prompt("investigate_industrial_failure", {
+                    "dataset_id": pre, "report_id": disc["report_id"], "model_id": run["model_id"]})
+                show("prompt", f"investigate_industrial_failure -> {len(prompt.messages)} message(s), "
+                               f"{len(prompt.messages[0].content.text)} chars")
+
                 final = await call("get_investigation_run", {"run_id": run["run_id"]})
                 show("report", f"integrity={final['integrity']}; assumptions={len(final.get('assumptions', []))}; "
                                f"limitations={len(final.get('limitations', []))}")

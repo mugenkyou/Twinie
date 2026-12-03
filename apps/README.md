@@ -42,4 +42,4 @@ npm run build                                       # type check + production bu
 npx playwright test                                 # full stack in the installed Chrome; starts both servers if needed
 ```
 
-The Playwright run starts the API with `TWINIE_DATA_DIR=apps/web/test-results/e2e-data` unless a server is already on port 8000. It also refreshes `docs/screenshots/`, including the responsive `09_responsive_*` captures.
+The Playwright run starts the API with `TWINIE_DATA_DIR=apps/web/test-results/e2e-data` unless a server is already on port 8000. Product screenshots are not part of the normal run; `TWINIE_SHOWCASE=1 npx playwright test e2e/showcase.spec.ts` regenerates `docs/screenshots/`.

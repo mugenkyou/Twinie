@@ -2,7 +2,7 @@
 
 Twinie already exposed an MCP server (`twinie.integrations.mcp`) that is a thin adapter over `TwinieService`, the
 same service the HTTP API uses. This change made it installable on its own as `twinie-mcp` and brought in four
-scientific capabilities from the CausalTwin reference implementation that Twinie did not have.
+scientific capabilities from an earlier reference implementation that Twinie did not have.
 
 ## One service, two transports
 
@@ -20,7 +20,7 @@ by a test).
 ## Install and configure
 
 ```bash
-pip install ./packages/twinie-mcp      # installs twinie and the twinie-mcp command
+pip install . ./packages/twinie-mcp    # twinie (the engine) is not on PyPI, so install both from this checkout
 twinie-mcp                              # stdio server; also: python -m twinie_mcp
 ```
 
