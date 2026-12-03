@@ -27,7 +27,7 @@ jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
 kiwisolver==1.5.1
 matplotlib==3.11.2
-mcp==1.30.0
+mcp==2.3.0
 momentchi2==0.1.8
 narwhals==2.30.0
 networkx==3.7
