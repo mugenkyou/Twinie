@@ -500,3 +500,24 @@ def test_regime_summary_reports_distribution_and_relationship_change_counts(
     assert summary["within_window_distribution_changes_count"] == 2
     assert summary["within_window_relationship_changes_count"] == 0
     json.dumps(payload, allow_nan=False)
+
+
+def test_gate_isolation_track_is_labelled_and_reports_gate_behaviour() -> None:
+    from pathlib import Path
+
+    from twinie.engine.simulator.simulator import load_simulator_config
+    from twinie.evaluation import run_gate_isolation_evaluation
+
+    config = load_simulator_config(Path(__file__).resolve().parents[1] / "config" / "simulator.yaml")
+    report = run_gate_isolation_evaluation(config, seed=42, oracle_repeats=4)
+    cases = {c["case_id"].split("_", 1)[1]: c for c in report["cases"]}
+    assert report["track_type"] == "constructed_pag_gate_isolation"
+    assert all(c["track"] == "gate_isolation" and c["graph_source"] == "constructed_pag_fixture" for c in report["cases"])
+    valid, support, stationarity = (cases[k] for k in (
+        "valid_estimate_machine_load_to_temperature", "support_abstention_coolant_to_temperature",
+        "stationarity_withheld_machine_load_to_temperature"))
+    assert valid["pipeline_outcome"] == "ESTIMATED" and valid["absolute_estimation_error"] is not None
+    assert support["pipeline_outcome"] == "ESTIMATOR_ABSTENTION" and support["estimated_effect"] is None
+    assert stationarity["pipeline_outcome"] == "ESTIMATOR_ABSTENTION" and "stationarity" in " ".join(stationarity["abstention_reason"]).lower()
+    # Abstentions contribute no numerical error; only the estimated case does.
+    assert report["summary"]["mean_absolute_error"] == valid["absolute_estimation_error"]

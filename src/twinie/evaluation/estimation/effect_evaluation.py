@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 import json
 import math
@@ -137,6 +137,7 @@ def evaluate_single_intervention(
     identifier: InterventionIdentifier,
     estimator: CausalEffectEstimator,
     estimand_alignment: str = "ALIGNED_DO_CONTRAST",
+    single_regime_confirmed: bool = True,
 ) -> dict[str, Any]:
     """Evaluate one (treatment, target_value, outcome) against an offline oracle DataFrame."""
     if spec.outcome not in ORACLE_DELTA_COLUMNS:
@@ -152,7 +153,7 @@ def evaluate_single_intervention(
         scm,
         target_value=spec.target_value,
         baseline_value=None,
-        single_regime_confirmed=True,
+        single_regime_confirmed=single_regime_confirmed,
         temporal_continuity_confirmed=True,
     )
 
@@ -234,6 +235,80 @@ def evaluate_single_intervention(
         "bootstrap_success_rate": estimate.bootstrap_success_rate,
         "estimand_alignment": estimand_alignment,
         "estimand_note": estimand_note,
+    }
+
+
+def run_gate_isolation_evaluation(
+    sim_config: SimulatorConfig,
+    *,
+    estimator_config: EffectEstimatorConfig | None = None,
+    seed: int = 42,
+    oracle_repeats: int = 10,
+) -> dict[str, Any]:
+    """Exercise the estimator's gates on hand-constructed PAGs, separately from anything discovery found.
+
+    Three cases on 500 single-regime rows: one valid estimate, one out-of-support abstention and one with the
+    stationarity confirmation withheld. The graphs are fixtures, so this shows how the gates behave; it is not
+    evidence that FCI/KCI recovers any graph. Only an estimate with an aligned simulator do-contrast contributes
+    an error figure.
+    """
+    from twinie.engine.discovery import DISCOVERY_COLUMNS, DiscoveredEdge
+
+    n = 500
+    config = replace(sim_config, n_observations=n, regime_shift_timestep=n, random_seed=seed)
+    observed = FactorySimulator(config, seed=seed).run_paired(seed=seed)
+
+    def edge(a: str, ma: str, b: str, mb: str) -> DiscoveredEdge:
+        arrow = {("TAIL", "ARROW"): "-->", ("CIRCLE", "ARROW"): "o->"}[(ma, mb)]
+        return DiscoveredEdge(a, b, ma, mb, f"{a} {arrow} {b}")
+
+    def fixture(edges: tuple[DiscoveredEdge, ...]) -> DiscoveryReport:
+        return DiscoveryReport(
+            status="SUCCESS", algorithm="constructed_pag_fixture", ci_test="not_run", alpha=0.05, n_rows_input=n,
+            n_rows_used=n, variables=DISCOVERY_COLUMNS, edges=edges, sampling_strategy="constructed_fixture",
+            subsampled=False, regime_label="pre_shift", enforce_setpoint_tiers=False,
+            assumptions=("Hand-constructed PAG supplied for gate isolation.",),
+            limitations=("This fixture is not a graph discovered from telemetry.",))
+
+    load = fixture((edge("machine_load_setpoint", "TAIL", "machine_load", "ARROW"),
+                    edge("machine_load", "TAIL", "temperature", "ARROW"),
+                    edge("coolant_flow", "CIRCLE", "machine_load_setpoint", "ARROW")))
+    coolant = fixture((edge("coolant_setpoint", "TAIL", "coolant_flow", "ARROW"),
+                       edge("coolant_flow", "TAIL", "temperature", "ARROW"),
+                       edge("machine_load_setpoint", "CIRCLE", "coolant_setpoint", "ARROW")))
+    builder, identifier = SCMBuilder(), InterventionIdentifier()
+    e_cfg = estimator_config if estimator_config is not None else EffectEstimatorConfig()
+    estimator = CausalEffectEstimator(e_cfg)
+    scms = {id(r): builder.fit(observed, r) for r in (load, coolant)}
+    cases = []
+    for case_id, report, spec, confirmed in (
+        ("gate_valid_estimate_machine_load_to_temperature", load,
+         InterventionEvalSpec("machine_load_setpoint", 0.25, "temperature"), True),
+        ("gate_support_abstention_coolant_to_temperature", coolant,
+         InterventionEvalSpec("coolant_setpoint", 38.0, "temperature"), True),
+        ("gate_stationarity_withheld_machine_load_to_temperature", load,
+         InterventionEvalSpec("machine_load_setpoint", 0.25, "temperature"), False),
+    ):
+        oracle = _compute_paired_oracle_contrast_df(
+            config, regime_label="pre_shift", treatment=spec.treatment, target_value=spec.target_value,
+            baseline_value=float(observed[spec.treatment].mean()), n_samples=n, n_repeats=oracle_repeats, base_seed=seed)
+        row = evaluate_single_intervention(
+            observed, regime_label="pre_shift", discovery_report=report, scm=scms[id(report)], spec=spec,
+            oracle_obs_df=oracle, identifier=identifier, estimator=estimator, single_regime_confirmed=confirmed)
+        cases.append({**row, "case_id": case_id, "track": "gate_isolation", "graph_source": "constructed_pag_fixture",
+                      "single_regime_confirmed": confirmed, "constructed_pag_edges": [e.to_dict() for e in report.edges]})
+    errors = [c["absolute_estimation_error"] for c in cases if c["absolute_estimation_error"] is not None]
+    return {
+        "track_type": "constructed_pag_gate_isolation",
+        "metadata": {"sample_count": n, "seed": seed, "oracle_repeats": oracle_repeats,
+                     "estimator_config": asdict(e_cfg),
+                     "limits": ["Constructed PAGs test stage and estimator-gate behaviour only.",
+                                "They do not demonstrate graph recovery by FCI/KCI.",
+                                "Stationarity confirmation is withheld by design in one case."]},
+        "summary": {"n_cases": len(cases), "n_estimated": sum(c["pipeline_outcome"] == "ESTIMATED" for c in cases),
+                    "n_abstained": sum(c["pipeline_outcome"] != "ESTIMATED" for c in cases),
+                    "mean_absolute_error": float(np.mean(errors)) if errors else None},
+        "cases": cases,
     }
 
 

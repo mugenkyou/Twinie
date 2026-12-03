@@ -1,0 +1,210 @@
+{
+  "cases": [
+    {
+      "absolute_estimation_error": 0.11897614142143098,
+      "abstention_reason": [],
+      "adjustment_set": [
+        "coolant_flow"
+      ],
+      "bootstrap_method": "moving_block_bootstrap",
+      "bootstrap_success_rate": 1.0,
+      "case_id": "gate_valid_estimate_machine_load_to_temperature",
+      "ci_contains_oracle": true,
+      "ci_lower": -23.242732458197732,
+      "ci_test": "not_run",
+      "ci_upper": -22.72823054786684,
+      "constructed_pag_edges": [
+        {
+          "notation": "machine_load_setpoint --> machine_load",
+          "source": "machine_load_setpoint",
+          "source_endpoint": "TAIL",
+          "target": "machine_load",
+          "target_endpoint": "ARROW"
+        },
+        {
+          "notation": "machine_load --> temperature",
+          "source": "machine_load",
+          "source_endpoint": "TAIL",
+          "target": "temperature",
+          "target_endpoint": "ARROW"
+        },
+        {
+          "notation": "coolant_flow o-> machine_load_setpoint",
+          "source": "coolant_flow",
+          "source_endpoint": "CIRCLE",
+          "target": "machine_load_setpoint",
+          "target_endpoint": "ARROW"
+        }
+      ],
+      "discovery_algorithm": "constructed_pag_fixture",
+      "estimand_alignment": "ALIGNED_DO_CONTRAST",
+      "estimand_note": "Both the estimator (with baseline_value=None) and the paired simulator oracle evaluate E[Y | do(X=target_value)] - E[Y | do(X=mean_observed_X)] within the single-regime simulator configuration.",
+      "estimated_effect": -22.976125267223537,
+      "estimation_status": "ESTIMATED",
+      "failure_event_count": 75,
+      "graph_source": "constructed_pag_fixture",
+      "identification_rigour": "FORMAL",
+      "identification_status": "IDENTIFIED",
+      "oracle_effect": -22.857149125802106,
+      "oracle_repeat_std": 5.0242958677880805e-15,
+      "outcome": "temperature",
+      "pipeline_outcome": "ESTIMATED",
+      "regime_label": "pre_shift",
+      "sample_count": 500,
+      "single_regime_confirmed": true,
+      "target_value": 0.25,
+      "track": "gate_isolation",
+      "treatment": "machine_load_setpoint"
+    },
+    {
+      "absolute_estimation_error": null,
+      "abstention_reason": [
+        "Target (38.0) or baseline (30.55914800837651) is outside observed treatment range [13.039893034568767, 33.526615707433635]."
+      ],
+      "adjustment_set": [
+        "machine_load_setpoint"
+      ],
+      "bootstrap_method": "none",
+      "bootstrap_success_rate": null,
+      "case_id": "gate_support_abstention_coolant_to_temperature",
+      "ci_contains_oracle": null,
+      "ci_lower": null,
+      "ci_test": "not_run",
+      "ci_upper": null,
+      "constructed_pag_edges": [
+        {
+          "notation": "coolant_setpoint --> coolant_flow",
+          "source": "coolant_setpoint",
+          "source_endpoint": "TAIL",
+          "target": "coolant_flow",
+          "target_endpoint": "ARROW"
+        },
+        {
+          "notation": "coolant_flow --> temperature",
+          "source": "coolant_flow",
+          "source_endpoint": "TAIL",
+          "target": "temperature",
+          "target_endpoint": "ARROW"
+        },
+        {
+          "notation": "machine_load_setpoint o-> coolant_setpoint",
+          "source": "machine_load_setpoint",
+          "source_endpoint": "CIRCLE",
+          "target": "coolant_setpoint",
+          "target_endpoint": "ARROW"
+        }
+      ],
+      "discovery_algorithm": "constructed_pag_fixture",
+      "estimand_alignment": "ALIGNED_DO_CONTRAST",
+      "estimand_note": "Both the estimator (with baseline_value=None) and the paired simulator oracle evaluate E[Y | do(X=target_value)] - E[Y | do(X=mean_observed_X)] within the single-regime simulator configuration.",
+      "estimated_effect": null,
+      "estimation_status": "UNSUPPORTED",
+      "failure_event_count": 75,
+      "graph_source": "constructed_pag_fixture",
+      "identification_rigour": "FORMAL",
+      "identification_status": "IDENTIFIED",
+      "oracle_effect": -6.319557903958263,
+      "oracle_repeat_std": 0.002912857899458232,
+      "outcome": "temperature",
+      "pipeline_outcome": "ESTIMATOR_ABSTENTION",
+      "regime_label": "pre_shift",
+      "sample_count": 500,
+      "single_regime_confirmed": true,
+      "target_value": 38.0,
+      "track": "gate_isolation",
+      "treatment": "coolant_setpoint"
+    },
+    {
+      "absolute_estimation_error": null,
+      "abstention_reason": [
+        "Single-regime stationarity must be explicitly confirmed (single_regime_confirmed=True)."
+      ],
+      "adjustment_set": [
+        "coolant_flow"
+      ],
+      "bootstrap_method": "none",
+      "bootstrap_success_rate": null,
+      "case_id": "gate_stationarity_withheld_machine_load_to_temperature",
+      "ci_contains_oracle": null,
+      "ci_lower": null,
+      "ci_test": "not_run",
+      "ci_upper": null,
+      "constructed_pag_edges": [
+        {
+          "notation": "machine_load_setpoint --> machine_load",
+          "source": "machine_load_setpoint",
+          "source_endpoint": "TAIL",
+          "target": "machine_load",
+          "target_endpoint": "ARROW"
+        },
+        {
+          "notation": "machine_load --> temperature",
+          "source": "machine_load",
+          "source_endpoint": "TAIL",
+          "target": "temperature",
+          "target_endpoint": "ARROW"
+        },
+        {
+          "notation": "coolant_flow o-> machine_load_setpoint",
+          "source": "coolant_flow",
+          "source_endpoint": "CIRCLE",
+          "target": "machine_load_setpoint",
+          "target_endpoint": "ARROW"
+        }
+      ],
+      "discovery_algorithm": "constructed_pag_fixture",
+      "estimand_alignment": "ALIGNED_DO_CONTRAST",
+      "estimand_note": "Both the estimator (with baseline_value=None) and the paired simulator oracle evaluate E[Y | do(X=target_value)] - E[Y | do(X=mean_observed_X)] within the single-regime simulator configuration.",
+      "estimated_effect": null,
+      "estimation_status": "UNSUPPORTED",
+      "failure_event_count": 75,
+      "graph_source": "constructed_pag_fixture",
+      "identification_rigour": "FORMAL",
+      "identification_status": "IDENTIFIED",
+      "oracle_effect": -22.857149125802106,
+      "oracle_repeat_std": 5.0242958677880805e-15,
+      "outcome": "temperature",
+      "pipeline_outcome": "ESTIMATOR_ABSTENTION",
+      "regime_label": "pre_shift",
+      "sample_count": 500,
+      "single_regime_confirmed": false,
+      "target_value": 0.25,
+      "track": "gate_isolation",
+      "treatment": "machine_load_setpoint"
+    }
+  ],
+  "metadata": {
+    "estimator_config": {
+      "allow_row_bootstrap_fallback": true,
+      "block_length_rule": "fixed",
+      "block_size": 50,
+      "irls_max_iter": 100,
+      "irls_tol": 1e-06,
+      "l2_reg": 0.0001,
+      "max_coef_norm": 25.0,
+      "max_condition_number": 1000000.0,
+      "max_extrapolation_fraction": 0.25,
+      "min_bootstrap_success_rate": 0.8,
+      "min_observations": 30,
+      "n_bootstrap": 200,
+      "seed": 42,
+      "test_implied_null": true,
+      "warn_condition_number": 30.0
+    },
+    "limits": [
+      "Constructed PAGs test stage and estimator-gate behaviour only.",
+      "They do not demonstrate graph recovery by FCI/KCI.",
+      "Stationarity confirmation is withheld by design in one case."
+    ],
+    "oracle_repeats": 10,
+    "sample_count": 500,
+    "seed": 42
+  },
+  "summary": {
+    "mean_absolute_error": 0.11897614142143098,
+    "n_abstained": 2,
+    "n_cases": 3,
+    "n_estimated": 1
+  },
+  "track_type": "constructed_pag_gate_isolation"
+}
