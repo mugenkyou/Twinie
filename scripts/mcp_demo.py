@@ -26,7 +26,7 @@ CUT = 5000  # the simulator's default regime shift row
 def _command() -> str:
     found = shutil.which("twinie-mcp", path=str(Path(sys.executable).parent)) or shutil.which("twinie-mcp")
     if not found:
-        raise SystemExit("twinie-mcp is not installed; run: pip install ./packages/twinie-mcp")
+        raise SystemExit("twinie-mcp is not installed; run: pip install . ./packages/twinie-mcp")
     return found
 
 

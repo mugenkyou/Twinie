@@ -40,7 +40,7 @@ Investigation: `run_investigation`, `get_investigation_run`, `list_investigation
 `discover_causal_graph`, `get_discovery_report`, `build_partial_scm`, `identify_intervention`,
 `estimate_causal_effect`. Records and memory: `save_investigation`, `get_investigation`, `list_investigations`,
 `compare_investigations`, `search_causal_memory`, `get_causal_claim`, `list_memory_contradictions`,
-`review_causal_claim`. The reference's `investigate_failure` is Twinie's `run_investigation` (same orchestration,
+`review_causal_claim`. The earlier implementation's `investigate_failure` is Twinie's `run_investigation` (same orchestration,
 with routing acceptance and persistence), so it was not added a second time.
 
 The output of a real MCP client (`scripts/mcp_demo.py`) running one investigation through the installed
@@ -58,29 +58,12 @@ The output of a real MCP client (`scripts/mcp_demo.py`) running one investigatio
 
 ## Evaluation results (synthetic data only)
 
-Software tests passing says the code behaves as specified. It does not say the causal methods are accurate. These are
-separate measurements.
-
-**Regime-specific discovery** (`results/regime_discovery_evaluation.json`; seeds 42, 43, 44; 400 rows; no setpoint
-tiers). Mean adjacency F1 against the latent-projected truth:
-
-| Window | FCI/KCI (8 variables) | PC/Fisher-Z (7 variables, no `failure`) |
-|---|---|---|
-| pre-shift | 0.53 | 0.80 |
-| post-shift | 0.63 | 0.84 |
-| full transition | 0.58 | 0.79 |
-
-Directed-edge recall was 0.000 in every window and track, and directed precision is undefined (no fully directed
-edge was returned), so these runs recover adjacencies but resolve no orientations. The two tracks use different
-variable sets and are not directly comparable. Re-running with the same seeds reproduces the reference
-implementation's committed results exactly, metrics and per-run discovered edges.
-
-**Gate isolation** (`results/gate_isolation_evaluation.json`; fixtures, not discovery): one numerical estimate
-(machine-load setpoint to temperature, absolute error 0.119 against the simulator do-contrast), one out-of-support
-abstention (coolant setpoint) and one stationarity-not-confirmed abstention.
-
-Not re-run here: the discovery-based (end-to-end) effect evaluation. `results/effect_evaluation.json` predates this
-change and is unchanged.
+Passing software tests says the code behaves as specified. It does not say the causal methods are accurate; those are
+separate measurements. All evaluation results, regenerated from the current code, are in
+[`docs/experiments/SCIENTIFIC_VALIDATION.md`](../experiments/SCIENTIFIC_VALIDATION.md). The two measurements added with
+this integration are the regime evaluation (`scripts/evaluate_regime_discovery.py`, FCI/KCI against PC/Fisher-Z on
+pre-shift, post-shift and full-transition windows) and the gate-isolation evaluation
+(`scripts/evaluate_gate_isolation.py`, hand-built PAG fixtures kept apart from discovery-based results).
 
 ## Limitations
 
@@ -88,6 +71,6 @@ change and is unchanged.
 - `simulate_intervention` is a simulator experiment, not an estimate from observational data, and aggregates across
   any configured regime transition. It does not run inside `run_investigation`.
 - Boundary evidence is available on direct discovery calls, not as an input to `run_investigation`.
-- The reference's discovery-report windows (`start_row`/`end_row` inside the report), report fingerprint and full
+- The earlier implementation's discovery-report windows (`start_row`/`end_row` inside the report), report fingerprint and full
   `consistency.py` were not ported. Twinie handles windows as child datasets and already hashes model identity.
-- The reference's 1,742-line effect-evaluation module was not adopted; only its gate-isolation idea was.
+- Its large effect-evaluation module was not adopted; only the gate-isolation idea was.

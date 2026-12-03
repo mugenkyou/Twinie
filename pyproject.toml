@@ -5,10 +5,10 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "twinie"
 version = "0.1.0"
-description = "Twinie: industrial causal intelligence engine and factory simulator (successor to CausalTwin)."
+description = "Twinie: industrial causal intelligence engine and factory simulator."
 readme = "README.md"
 requires-python = ">=3.11"
-# Same ranges as causaltwin-ai-main. Exact tested versions: requirements-lock.txt.
+# Exact tested versions: requirements-lock.txt.
 dependencies = [
     "numpy>=1.26",
     "pandas>=2.1",
