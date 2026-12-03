@@ -83,6 +83,12 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
         with _service_errors():
             return service.create_window(dataset_id, req.start, req.end, req.label)
 
+    @app.post("/api/datasets/{dataset_id}/simulations")
+    def simulate_intervention(dataset_id: str, req: S.SimulationRequest):
+        with _service_errors():
+            return service.simulate_intervention(dataset_id, req.control_variable, req.intervention_value,
+                                                 req.sample_count, req.seed)
+
     @app.get("/api/datasets/{dataset_id}/preview", response_model=S.DatasetPreview)
     def preview(dataset_id: str, offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=200),
                 points: int = Query(400, ge=10, le=2000)):

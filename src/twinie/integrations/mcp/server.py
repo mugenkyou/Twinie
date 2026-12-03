@@ -146,6 +146,7 @@ class CausalTwinServer(FastMCP):
             ("list_datasets", "List telemetry datasets registered in this session with their metadata and lineage.", self._list_datasets),
             ("describe_dataset", "Dataset metadata plus per-column summary statistics (no raw rows).", self._describe_dataset),
             ("create_window", "Register rows [start, end) of a dataset as a new child dataset (an observation window). The label becomes the regime label used by discovery.", self._create_window),
+            ("simulate_intervention", "Simulator-only what-if: compare a baseline run with one control (machine_load_setpoint or coolant_setpoint) set to a value, same seed and common random numbers. Needs a dataset loaded from the simulator. Returns measured synthetic outcomes with deltas; it is NOT an observational causal estimate, a real-world prediction or an equipment command.", self._simulate_intervention),
             ("assess_data_quality", "Assess the quality of a registered telemetry dataset without modifying it.", self._assess_data_quality),
             ("assess_regime_shift", "Compare two explicit, non-overlapping telemetry windows for statistical regime shifts.", self._assess_regime_shift),
             ("recommend_discovery_config", "Adaptive, deterministic recommendation of a supported discovery configuration from this dataset's quality, regime checks, rows, columns, confirmed assumptions, applicable evaluation evidence and earlier routing outcomes. Returns every candidate with its eligibility and reasons, the assumptions to confirm, limitations, whether the recommendation is sufficiently supported, and advisory causal-memory context. Stored as a routing decision; it runs nothing. Status is recommended, needs_input or abstained.", self._recommend_discovery_config),
@@ -229,6 +230,11 @@ class CausalTwinServer(FastMCP):
                        label: StrictStr | None = None) -> dict[str, Any]:
         with _tool_errors():
             return self.service.create_window(dataset_id, start, end, label)
+
+    def _simulate_intervention(self, dataset_id: StrictStr, control_variable: StrictStr, intervention_value: StrictFloat,
+                               sample_count: StrictInt | None = None, seed: StrictInt | None = None) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.simulate_intervention(dataset_id, control_variable, intervention_value, sample_count, seed)
 
     def _assess_data_quality(self, dataset_id: StrictStr, min_observations: StrictInt | None = None,
                              constant_window: StrictInt | None = None, stale_repeat_threshold: StrictInt | None = None,
