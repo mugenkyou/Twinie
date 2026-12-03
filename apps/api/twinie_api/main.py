@@ -226,9 +226,11 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
 
     @app.post("/api/discovery", response_model=S.DiscoveryResult)
     def discover(req: S.DiscoveryRequest):
-        config = req.model_dump(exclude={"dataset_id", "acknowledge_setpoint_exogeneity", "routing_decision_id"})
+        config = req.model_dump(exclude={"dataset_id", "acknowledge_setpoint_exogeneity", "routing_decision_id",
+                                         "known_boundary_positions"})
         with _service_errors():
-            return service.discover(req.dataset_id, config, req.acknowledge_setpoint_exogeneity, req.routing_decision_id)
+            return service.discover(req.dataset_id, config, req.acknowledge_setpoint_exogeneity, req.routing_decision_id,
+                                    known_boundary_positions=req.known_boundary_positions)
 
     @app.get("/api/reports", response_model=list[S.DiscoveryResult])
     def list_reports():

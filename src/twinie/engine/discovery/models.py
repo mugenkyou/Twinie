@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
+
+from twinie.engine.discovery.windows import RowWindowBoundaryEvidence
 
 EndpointMark = Literal["TAIL", "ARROW", "CIRCLE"]
 DiscoveryStatus = Literal["SUCCESS", "INSUFFICIENT_DATA"]
@@ -69,6 +71,9 @@ class DiscoveryReport:
     # the model identity (causal_model/builder.py).
     min_detectable_effect: float | None = None
     effective_sample_size: bool | None = None
+    # Provenance only, never part of the model identity: it does not shape the graph. Unavailable unless the
+    # caller supplied known boundary positions.
+    boundary_evidence: RowWindowBoundaryEvidence = field(default_factory=RowWindowBoundaryEvidence)
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize the discovery report to a strictly JSON-safe dictionary."""
@@ -90,4 +95,5 @@ class DiscoveryReport:
             "reason": self.reason,
             "min_detectable_effect": self.min_detectable_effect,
             "effective_sample_size": self.effective_sample_size,
+            "boundary_evidence": self.boundary_evidence.to_dict(),
         }

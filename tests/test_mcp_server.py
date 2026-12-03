@@ -691,6 +691,7 @@ def test_discover_causal_graph_registers_default_report_without_mutating_data() 
         "effective_sample_size",
         "acknowledge_setpoint_exogeneity",
         "routing_decision_id",
+        "known_boundary_positions",
     }
     assert discovery_tool.inputSchema["required"] == ["dataset_id"]
 
@@ -1614,6 +1615,7 @@ def test_stdio_client_end_to_end_mcp_workflow(tmp_path) -> None:
                             "effective_sample_size",
                             "acknowledge_setpoint_exogeneity",
                             "routing_decision_id",
+                            "known_boundary_positions",
                         },
                         "list_datasets": set(),
                         "describe_dataset": {"dataset_id"},
