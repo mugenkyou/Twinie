@@ -1,0 +1,35 @@
+
+[connect] server=twinie protocol=2025-11-25
+
+[discover] 27 tools, resource templates ['twinie://datasets/{dataset_id}/reports/{report_id}/models/{model_id}/graph', 'causaltwin://datasets/{dataset_id}/reports/{report_id}/models/{model_id}/graph', 'twinie://investigations/{investigation_id}'], prompts ['investigate_industrial_failure', 'investigate_causal_effect', 'review_investigation_comparison']
+
+[register] dataset ds_beb4bee73f82: 10000 rows, columns ['machine_load_setpoint', 'machine_load', 'coolant_setpoint', 'coolant_flow', 'temperature', 'vibration', 'pressure', 'failure']
+
+[quality] status=PASS
+
+[regime] status=CHANGE_DETECTED
+
+[route] status=needs_acceptance; recommended {'algorithm': 'fci', 'ci_test': 'fisherz_power', 'alpha': 0.05, 'max_samples': 5000, 'seed': 42, 'enforce_setpoint_tiers': True, 'min_failure_events': 15, 'subsampling_strategy': 'uniform_random', 'min_detectable_effect': 0.05, 'effective_sample_size': True}
+
+[investigate] run run_123b93ebfcbe status=completed: An effect was identified and estimated; read it with its assumptions and caveats.
+    dataset                ok         5000 rows, 8 columns (synthetic)
+    quality                ok         Data quality PASS.
+    regime                 ok         Rows [0, 5000) lie inside the reference window of the parent's regime check, which detected a change between its windows.
+    routing                ok         fci / fisherz_power δ 0.05, all rows, setpoint tiers (sufficiently supported)
+    discovery              ok         18 edges: 7 definite -->, 11 with unresolved endpoints.
+    model                  ok         Partial SCM 5d8881c3f332c265df96528111d1b56f built from the PAG.
+    identification         ok         Identified with adjustment set ['failure', 'machine_load', 'machine_load_setpoint', 'pressure', 'vibration']
+    estimation             ok         Effect -8.504 (95% CI -8.537 to -8.477).
+    diagnostics            warning    Conditional slope of temperature on coolant_setpoint given ['failure', 'machine_load', 'machine_load_setpoint', 'pressure', 'vibration']: slope differs.
+    memory                 ok         0 related historical claim(s), 0 contradicting this result.
+    persistence            ok         Saved as run_123b93ebfcbe.
+
+[identify] IDENTIFIED; adjustment set ['failure', 'machine_load', 'machine_load_setpoint', 'pressure', 'vibration']
+
+[estimate] {"status": "ESTIMATED", "estimated_effect": -8.503650042793183, "ci_lower": -8.53676639972204, "ci_upper": -8.476998383353683}
+
+[simulate] coolant_setpoint -> 38.0: mean temperature change -10.78 (simulation_only=True, common_random_numbers_by_simulator_stage)
+
+[report] integrity=ok; assumptions=11; limitations=12
+
+[resource] twinie://investigations readable (1 content item)

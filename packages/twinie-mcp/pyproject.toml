@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "twinie-mcp"
+version = "0.1.0"
+description = "Twinie MCP server (stdio): industrial causal investigation tools for MCP clients."
+readme = "README.md"
+requires-python = ">=3.11"
+# The server itself lives in twinie.integrations.mcp and shares Twinie's one application service.
+# This distribution only installs the `twinie-mcp` command, so an MCP host can install it on its own.
+dependencies = [
+    "twinie>=0.1.0",
+    "mcp>=1.30,<2",
+]
+
+[project.scripts]
+twinie-mcp = "twinie_mcp:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

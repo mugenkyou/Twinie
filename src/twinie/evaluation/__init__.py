@@ -7,6 +7,7 @@ from twinie.evaluation.discovery.benchmark import (
     compute_pairwise_jaccard_stability,
     derive_latent_projected_edges,
     run_benchmark,
+    run_regime_evaluation,
     score_discovery_report,
     verify_scm_ambiguity_preservation,
 )
@@ -15,6 +16,7 @@ from twinie.evaluation.estimation.effect_evaluation import (
     InterventionEvalSpec,
     evaluate_single_intervention,
     run_effect_evaluation,
+    run_gate_isolation_evaluation,
     write_effect_evaluation_json,
 )
 
@@ -27,6 +29,8 @@ __all__ = [
     "evaluate_single_intervention",
     "run_benchmark",
     "run_effect_evaluation",
+    "run_gate_isolation_evaluation",
+    "run_regime_evaluation",
     "score_discovery_report",
     "verify_scm_ambiguity_preservation",
     "write_effect_evaluation_json",

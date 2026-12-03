@@ -44,10 +44,21 @@ Columns must be the observable sensor columns the simulator produces (see `apps/
 | `src/twinie/engine/` | simulator, discovery, identification, estimation, diagnostics |
 | `src/twinie/application/` | service, unified investigation workflow, execution records |
 | `src/twinie/evaluation/` | evaluation and replay lab (never imported by the service) |
-| `src/twinie/integrations/mcp/` | MCP server (`twinie-mcp`) over the same service |
+| `src/twinie/integrations/mcp/` | MCP server over the same service |
+| `packages/twinie-mcp/` | installable `twinie-mcp` launcher for MCP clients |
 | `apps/api/` | FastAPI adapter |
 | `apps/web/` | React + TypeScript interface (desktop) |
 | `docs/` | architecture notes, audit, screenshots |
+
+## MCP server
+
+```bash
+.venv/Scripts/pip install ./packages/twinie-mcp   # adds the twinie-mcp command (stdio)
+.venv/Scripts/python scripts/mcp_demo.py          # a real MCP client runs one investigation end to end
+```
+
+27 tools, a graph resource and three prompts, all calling the same application service as the web app. See
+`docs/architecture/MCP_INTEGRATION.md` for the tool list, configuration and what was added.
 
 ## Tests
 
@@ -59,6 +70,7 @@ cd apps/web && npx playwright test          # end-to-end against the real API
 
 ## Documentation
 
+- `docs/architecture/MCP_INTEGRATION.md`: MCP package, paired simulation, boundary evidence, artifact checks, evaluation
 - `docs/architecture/INVESTIGATION_INTELLIGENCE.md`: execution model, live runs, routing inspector, metrics
 - `docs/experiments/REPLAY_LABORATORY.md`: replay modes and ground-truth rules
 - `docs/engineering/FULL_APPLICATION_AUDIT.md`: audit of the application
