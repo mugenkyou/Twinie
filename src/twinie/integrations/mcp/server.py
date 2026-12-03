@@ -156,7 +156,7 @@ class CausalTwinServer(FastMCP):
             ("run_investigation", "Run the whole pipeline for one causal question in one call: data quality, regime fit, routing, discovery, PAG/partial SCM, identification, estimation only when identified, the conditional-slope diagnostic across operating windows, and advisory causal memory. Persisted with provenance. Without an ACCEPTED routing_decision_id it stops after routing with status needs_acceptance; accept only when the user asks. single_regime_confirmed and temporal_continuity_confirmed are the user's confirmations and are never set on their behalf. Status is completed, abstained, needs_acceptance or failed; every stage reports its own status and reason.", self._run_investigation),
             ("get_investigation_run", "One stored unified investigation result, with its integrity check.", self._get_investigation_run),
             ("list_investigation_runs", "Unified investigation history, newest first, optionally for one dataset.", self._list_investigation_runs),
-            ("discover_causal_graph", "Discover a PAG/CPDAG from a registered dataset. Defaults: FCI/KCI, 400 rows, no setpoint tiers. enforce_setpoint_tiers requires acknowledge_setpoint_exogeneity=true. Optional routing_decision_id (an accepted decision) records the run's outcome against that decision.", self._discover_causal_graph),
+            ("discover_causal_graph", "Discover a PAG/CPDAG from a registered dataset. Defaults: FCI/KCI, 400 rows, no setpoint tiers. enforce_setpoint_tiers requires acknowledge_setpoint_exogeneity=true. Optional routing_decision_id (an accepted decision) records the run's outcome against that decision. Optional known_boundary_positions: regime boundaries you know from an authorized source, as row offsets into this dataset (0..row_count, between rows; a boundary strictly inside is reported as crossed, one at an end is not). They are evidence only and are never inferred; omitting them reports the assessment as unavailable, which does not mean the data is homogeneous.", self._discover_causal_graph),
             ("get_discovery_report", "Return a discovery report (graph edges with endpoint marks, assumptions, limitations) and the full configuration used.", self._get_discovery_report),
             ("build_partial_scm", "Build a conservative PartialSCM from a registered dataset and discovery report.", self._build_partial_scm),
             ("identify_intervention", "Evaluate PAG-GAC identification for a treatment and outcome using registered artifacts.", self._identify_intervention),
@@ -283,13 +283,15 @@ class CausalTwinServer(FastMCP):
         subsampling_strategy: Literal["uniform_random"] | None = None,
         min_detectable_effect: StrictFloat | None = None, effective_sample_size: StrictBool | None = None,
         acknowledge_setpoint_exogeneity: StrictBool = False, routing_decision_id: StrictStr | None = None,
+        known_boundary_positions: list[StrictInt] | None = None,
     ) -> dict[str, Any]:
         config = {"algorithm": algorithm, "ci_test": ci_test, "alpha": alpha, "max_samples": max_samples,
                   "seed": seed, "enforce_setpoint_tiers": enforce_setpoint_tiers,
                   "min_failure_events": min_failure_events, "subsampling_strategy": subsampling_strategy,
                   "min_detectable_effect": min_detectable_effect, "effective_sample_size": effective_sample_size}
         with _route_discovery_stdout_to_stderr(), _tool_errors():
-            return self.service.discover(dataset_id, config, acknowledge_setpoint_exogeneity, routing_decision_id)
+            return self.service.discover(dataset_id, config, acknowledge_setpoint_exogeneity, routing_decision_id,
+                                         known_boundary_positions=known_boundary_positions)
 
     def _run_investigation(
         self, dataset_id: StrictStr, treatment: StrictStr, outcome: StrictStr,

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -14,6 +16,7 @@ from causallearn.utils.PCUtils.BackgroundKnowledge import BackgroundKnowledge
 
 from twinie.engine.discovery import ci_tests
 from twinie.engine.discovery.config import SETPOINT_COLUMNS, DiscoveryConfig
+from twinie.engine.discovery.windows import assess_row_window_boundaries
 from twinie.engine.discovery.models import (
     DiscoveredEdge,
     DiscoveryReport,
@@ -210,6 +213,22 @@ class CausalDiscoveryEngine:
         return tuple(assumptions), tuple(limitations)
 
     def discover(
+        self, data: pd.DataFrame, regime_label: str | None = None,
+        known_boundary_positions: Sequence[int] | None = None,
+    ) -> DiscoveryReport:
+        """Discover, then attach boundary evidence for caller-supplied known regime boundaries.
+
+        Positions are row offsets into ``data`` (transitions between rows, 0..len). Evidence is provenance only:
+        it never changes the discovered graph or the report's limitations (the SCM derives from them), and a window that crosses no supplied boundary is not proven
+        homogeneous. Omitting the positions leaves the assessment "unavailable".
+        """
+        evidence = assess_row_window_boundaries(len(data), boundary_positions=known_boundary_positions)
+        report = self._discover(data, regime_label)
+        if not evidence.assessment_available:
+            return report
+        return replace(report, boundary_evidence=evidence)
+
+    def _discover(
         self, data: pd.DataFrame, regime_label: str | None = None
     ) -> DiscoveryReport:
         """Run causal discovery on validated observable telemetry.

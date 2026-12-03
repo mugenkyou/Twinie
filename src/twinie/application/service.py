@@ -433,8 +433,11 @@ class TwinieService:
 
     def discover(self, dataset_id: str, config: dict[str, Any] | None = None,
                  acknowledge_setpoint_exogeneity: bool = False, routing_decision_id: str | None = None,
-                 fresh: bool = False) -> dict[str, Any]:
+                 fresh: bool = False, known_boundary_positions: list[int] | None = None) -> dict[str, Any]:
         """Run discovery. `config` holds DiscoveryConfig overrides; omitted keys keep the engine defaults.
+
+        `known_boundary_positions` are caller-supplied regime boundaries as row offsets into this dataset (for a
+        window dataset, offsets within the window). They are attached to the report as evidence and never change it.
 
         With routing_decision_id (an accepted decision for this dataset) the run's outcome is recorded against it.
         The decision never changes the configuration that runs.
@@ -456,7 +459,7 @@ class TwinieService:
         meta = self._datasets.get(dataset_id) or {}
         # Only a window carries a regime label; a dataset's own label (e.g. "simulator seed=42") is not a regime.
         regime_label = meta.get("label") if meta.get("source") == "window" else None
-        key = json.dumps([dataset_id, asdict(cfg), regime_label], sort_keys=True, default=str)
+        key = json.dumps([dataset_id, asdict(cfg), regime_label, known_boundary_positions], sort_keys=True, default=str)
         cached = self._report_cache.get(key)
         fresh = fresh or getattr(self._tls, "fresh", False)
         self._tls.cache_hit = False
@@ -467,7 +470,8 @@ class TwinieService:
         from twinie.engine.discovery.engine import CausalDiscoveryEngine
 
         try:
-            report = CausalDiscoveryEngine(cfg).discover(data, regime_label=regime_label)
+            report = CausalDiscoveryEngine(cfg).discover(data, regime_label=regime_label,
+                                                         known_boundary_positions=known_boundary_positions)
         except ValueError as exc:
             raise ServiceError(f"Discovery validation failed: {exc}") from exc
         report_id = self.registry.register_report(report, dataset_id=dataset_id)

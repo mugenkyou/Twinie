@@ -141,6 +141,13 @@ export interface Edge {
   notation: string;
 }
 
+export interface BoundaryEvidence {
+  assessment_available: boolean;
+  crosses_known_boundary: boolean | null;
+  boundary_positions: number[];
+  explanation: string;
+}
+
 export interface DiscoveryReport {
   status: "SUCCESS" | "INSUFFICIENT_DATA";
   algorithm: string;
@@ -159,6 +166,7 @@ export interface DiscoveryReport {
   reason: string | null;
   min_detectable_effect?: number | null; // set only for ci_test=fisherz_power
   effective_sample_size?: boolean | null; // set only for ci_test=fisherz_power
+  boundary_evidence?: BoundaryEvidence | null; // only meaningful when the caller supplied known boundaries
 }
 
 export interface DiscoveryResult {

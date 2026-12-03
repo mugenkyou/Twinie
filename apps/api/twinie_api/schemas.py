@@ -152,6 +152,8 @@ class DiscoveryRequest(_Strict):
     acknowledge_setpoint_exogeneity: StrictBool = False
     # An accepted routing decision to record this run's outcome against. It never changes the configuration.
     routing_decision_id: Optional[HandleStr] = None
+    # Regime boundaries from an authorized source, as row offsets into the dataset. Evidence only.
+    known_boundary_positions: Optional[list[StrictInt]] = None
 
     @model_validator(mode="after")
     def _explicit_exogeneity(self) -> "DiscoveryRequest":
@@ -169,6 +171,13 @@ class Edge(BaseModel):
     source_endpoint: Literal["TAIL", "ARROW", "CIRCLE"]
     target_endpoint: Literal["TAIL", "ARROW", "CIRCLE"]
     notation: str
+
+
+class BoundaryEvidence(BaseModel):
+    assessment_available: bool
+    crosses_known_boundary: Optional[bool]
+    boundary_positions: list[int]
+    explanation: str
 
 
 class DiscoveryReport(BaseModel):
@@ -189,6 +198,7 @@ class DiscoveryReport(BaseModel):
     reason: Optional[str]
     min_detectable_effect: Optional[float] = None  # set only for ci_test=fisherz_power
     effective_sample_size: Optional[bool] = None  # set only for ci_test=fisherz_power
+    boundary_evidence: Optional[BoundaryEvidence] = None
 
 
 class DiscoveryResult(BaseModel):
