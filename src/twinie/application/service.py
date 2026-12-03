@@ -88,18 +88,17 @@ class TwinieService:
     """Stateful session over the Twinie engine. Thread-safe for the API's worker threads."""
 
     def __init__(self, data_dir: Path | None = None) -> None:
-        self.registry = SessionRegistry()
-        self.investigations = InvestigationStore(Path(data_dir or default_data_dir()) / "investigations")
-        self.memory = CausalMemory(Path(data_dir or default_data_dir()) / "memory")
-        routing_dir = Path(data_dir or default_data_dir()) / "routing"
-        self.routing_decisions = InvestigationStore(routing_dir / "decisions", "rd", "decision_id")
-        self.routing_events = InvestigationStore(routing_dir / "events", "re", "event_id")  # acceptances, outcomes
-        self.investigation_runs = InvestigationStore(Path(data_dir or default_data_dir()) / "investigation_runs",
-                                                     "run", "run_id")
         from twinie.application.execution import ExecutionRegistry
-        self.executions = ExecutionRegistry(Path(data_dir or default_data_dir()) / "executions")
-        self.experiments = InvestigationStore(Path(data_dir or default_data_dir()) / "experiments", "exp", "experiment_id")
-        self.replay_runs = InvestigationStore(Path(data_dir or default_data_dir()) / "replay_runs", "rr", "replay_run_id")
+
+        root = Path(data_dir or default_data_dir())
+        self.registry = SessionRegistry()
+        self.investigations = InvestigationStore(root / "investigations")
+        self.memory = CausalMemory(root / "memory")
+        self.routing_decisions = InvestigationStore(root / "routing" / "decisions", "rd", "decision_id")
+        self.routing_events = InvestigationStore(root / "routing" / "events", "re", "event_id")  # acceptances, outcomes
+        self.investigation_runs = InvestigationStore(root / "investigation_runs", "run", "run_id")
+        self.executions = ExecutionRegistry(root / "executions")
+        self.experiments = InvestigationStore(root / "experiments", "exp", "experiment_id")
         self._tls = threading.local()
         self._lock = threading.Lock()
         self._datasets: dict[str, dict[str, Any]] = {}
@@ -146,12 +145,17 @@ class TwinieService:
     # ------------------------------------------------------------------ telemetry
     @staticmethod
     def check_observable_frame(data: pd.DataFrame) -> None:
-        """Reject frames with duplicate or non-observable columns (oracle columns included)."""
+        """Reject CSV frames that are empty, non-numeric, or have duplicate or non-observable (oracle) columns."""
         if data.columns.has_duplicates:
             raise ServiceError("CSV file contains duplicate column names.")
         unexpected = sorted(str(c) for c in data.columns if str(c) not in PERMITTED_OBSERVABLE_COLUMNS)
         if unexpected:
             raise ServiceError(f"CSV contains non-observable or unsupported columns: {unexpected}.")
+        if data.empty:
+            raise ServiceError("CSV has a header but no rows.")
+        non_numeric = [str(c) for c in data.columns if not pd.api.types.is_numeric_dtype(data[c])]
+        if non_numeric:
+            raise ServiceError(f"Columns must be numeric; non-numeric: {non_numeric}.")
 
     def _register(self, data: pd.DataFrame, *, source: str, label: str | None,
                   parent: str | None = None, window: dict[str, int] | None = None) -> dict[str, Any]:
@@ -252,11 +256,6 @@ class TwinieService:
         except (UnicodeDecodeError, pd.errors.EmptyDataError, pd.errors.ParserError) as exc:
             raise ServiceError(f"Unable to parse CSV: {exc}") from exc
         self.check_observable_frame(data)
-        if data.empty:
-            raise ServiceError("CSV has a header but no rows.")
-        non_numeric = [str(c) for c in data.columns if not pd.api.types.is_numeric_dtype(data[c])]
-        if non_numeric:
-            raise ServiceError(f"Columns must be numeric; non-numeric: {non_numeric}.")
         return self._register(data, source="csv_upload", label=Path(filename).name[:64])
 
     def create_window(self, dataset_id: str, start: int, end: int, label: str | None = None) -> dict[str, Any]:
@@ -272,7 +271,8 @@ class TwinieService:
                               parent=dataset_id, window={"start": start, "end": end})
 
     def list_datasets(self) -> list[dict[str, Any]]:
-        return [dict(m) for m in self._datasets.values()]
+        with self._lock:
+            return [dict(m) for m in self._datasets.values()]
 
     def get_dataset(self, dataset_id: str) -> dict[str, Any]:
         return dict(self._stored(self._datasets, dataset_id, "dataset_id"))
@@ -402,8 +402,9 @@ class TwinieService:
             log.exception("Causal memory context for routing failed")
             return {"claims": [], "contradictions": [], "error": f"{type(exc).__name__}: {exc}"}
 
-    def _decision_view(self, record: dict[str, Any]) -> dict[str, Any]:
-        events = sorted((e for e in self.routing_events.list() if e.get("decision_id") == record["decision_id"]),
+    def _decision_view(self, record: dict[str, Any], all_events: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+        all_events = self.routing_events.list() if all_events is None else all_events
+        events = sorted((e for e in all_events if e.get("decision_id") == record["decision_id"]),
                         key=lambda e: e["created_at"])
         return {**record, "acceptances": [e for e in events if e["kind"] == "accepted"],
                 "outcomes": [e for e in events if e["kind"] == "outcome"],
@@ -419,7 +420,8 @@ class TwinieService:
         if not 1 <= limit <= 200:
             raise ServiceError("limit must be between 1 and 200.")
         records = [r for r in self.routing_decisions.list() if dataset_id is None or r["dataset_id"] == dataset_id]
-        return [self._decision_view(r) for r in records[:limit]]
+        events = self.routing_events.list()
+        return [self._decision_view(r, events) for r in records[:limit]]
 
     def accept_routing_decision(self, decision_id: str, acknowledge_setpoint_exogeneity: bool = False) -> dict[str, Any]:
         """A person accepts a recommendation. Appended; discovery still needs its own explicit acknowledgement."""
@@ -504,7 +506,8 @@ class TwinieService:
             log.exception("Could not record the routing outcome for %s", decision["decision_id"])
 
     def list_reports(self) -> list[dict[str, Any]]:
-        return list(self._reports.values())
+        with self._lock:
+            return list(self._reports.values())
 
     def get_report(self, report_id: str) -> dict[str, Any]:
         return self._stored(self._reports, report_id, "report_id")
@@ -716,11 +719,12 @@ class TwinieService:
         meta, _ = validate_request(self, dataset_id, treatment, outcome, routing_decision_id=options.get("routing_decision_id"),
                                    diagnostic_controls=options.get("diagnostic_controls"),
                                    diagnostic_windows=options.get("diagnostic_windows"), title=options.get("title"))
-        live = sum(1 for r in self.executions.list() if r["overall_status"] == "RUNNING" and not r.get("interrupted"))
-        if live >= self._MAX_LIVE_RUNS:
-            raise ServiceError(f"{live} investigations are already running; wait for one to finish.", "busy")
-        rec = ExecutionRecorder(None, dataset_id, treatment, outcome, meta.get("dataset_fingerprint"),
-                                workflow_version=WORKFLOW, registry=self.executions)
+        with self._lock:  # check and register together, or two requests could both pass the limit
+            live = sum(1 for r in self.executions.list() if r["overall_status"] == "RUNNING")
+            if live >= self._MAX_LIVE_RUNS:
+                raise ServiceError(f"{live} investigations are already running; wait for one to finish.", "busy")
+            rec = ExecutionRecorder(None, dataset_id, treatment, outcome, meta.get("dataset_fingerprint"),
+                                    workflow_version=WORKFLOW, registry=self.executions)
 
         def work() -> None:
             try:

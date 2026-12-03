@@ -1,0 +1,51 @@
+# Full synthetic scientific evaluation (about two hours). Manual only; it never commits.
+# The regenerated results/ are uploaded as an artifact; the job summary says which committed files reproduce.
+name: Scientific validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - run: pip install -r requirements-lock.txt -e ".[dev,api]"
+      - run: PY=python bash scripts/reproduce_validation.sh
+      - name: Compare with the committed results
+        if: always()
+        shell: python
+        run: |
+          import json, os, subprocess, sys
+          from pathlib import Path
+          sys.path.insert(0, "tests")
+          from test_validation_results import _same  # ignores runtimes, tolerates last-digit float noise
+          lines = ["## Regenerated results against the committed ones", "",
+                   "The committed results were generated on Windows; a difference here means the result does not",
+                   "reproduce on this runner, which is not by itself proof that the committed file is stale.", ""]
+          for path in sorted(Path("results").rglob("*.json")):
+              committed = subprocess.run(["git", "show", f"HEAD:{path.as_posix()}"], capture_output=True, text=True)
+              if committed.returncode:
+                  lines.append(f"- `{path}`: new file, not committed")
+                  continue
+              try:
+                  _same(json.loads(path.read_text(encoding="utf-8")), json.loads(committed.stdout))
+                  lines.append(f"- `{path}`: reproduces")
+              except AssertionError as exc:
+                  lines.append(f"- `{path}`: **differs** at {str(exc)[:200]}")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+              out.write("\n".join(lines) + "\n")
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validation-results-${{ github.run_id }}
+          path: results/

@@ -860,6 +860,11 @@ class CausalEffectEstimator:
                 )
             else:
                 refusal = None
+                diagnostics["implied_null_rejected"] = False
+                limitations_list.append(
+                    "The graph implies a zero total effect and the interval contains 0. That is consistent with the "
+                    "graph, not evidence that the effect is exactly zero."
+                )
             if refusal is not None:
                 diagnostics["implied_null_rejected"] = True
                 return self._abstain(

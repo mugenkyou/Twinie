@@ -1,5 +1,7 @@
 # Twinie: application audit
 
+> Dated snapshot. The test counts below are from when this audit ran and are not updated; CI runs the current suites.
+
 Scope of this pass: frontend (React/TypeScript), REST API behaviour under invalid and hostile input, state consistency, and the
 existing Python, unit and browser suites. It is **not** a line-by-line re-audit of the statistical engine.
 Layout checks were desktop only, by request (no tablet or mobile).
