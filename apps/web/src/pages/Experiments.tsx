@@ -40,7 +40,7 @@ export function Experiments() {
         {!metrics || metrics.runs === 0 ? <p className="muted" data-testid="no-metrics">No recorded runs yet. Metrics appear after the first investigation.</p> : (
           <div className="stack" data-testid="metrics">
             <p>{metrics.runs} recorded run(s): {Object.entries(metrics.by_status).map(([k, v]) => `${v} ${k.toLowerCase().replace("_", " ")}`).join(", ")}. Discovery cache hits: {metrics.discovery_cache_hits}.</p>
-            <div className="table-wrap"><table>
+            <div className="table-wrap" style={{ maxHeight: "none" }}><table>
               <thead><tr><th>Stage</th><th>Runs timed</th><th>Min</th><th>Mean</th><th>Max</th><th>p50</th><th>p95</th></tr></thead>
               <tbody>{[["whole run", metrics.run_duration_ms] as const, ...Object.entries(metrics.stage_duration_ms)].map(([k, s]) => (
                 <tr key={k}><td>{k}</td><td>{s.n}</td><td>{dur(s.min)}</td><td>{dur(s.mean)}</td><td>{dur(s.max)}</td>

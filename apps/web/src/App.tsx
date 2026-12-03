@@ -49,9 +49,7 @@ function Shell() {
     <div className="shell">
       <nav className={`sidebar`} aria-label="Main">
         <div className="brand">
-          <div className="brand-mark" aria-hidden>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#20221e" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="3.2" fill="#20221e" />{Array.from({ length: 8 }, (_, i) => { const a = (i * Math.PI) / 4; return <path key={i} d={`M${12 + 6 * Math.cos(a)} ${12 + 6 * Math.sin(a)}L${12 + 9.5 * Math.cos(a)} ${12 + 9.5 * Math.sin(a)}`} />; })}</svg>
-          </div>
+          <img className="brand-mark" src="/logo.png" alt="" width={34} height={34} />
           <div>Twinie<small>causal intelligence</small></div>
         </div>
         {NAV.map((n) => (

@@ -94,7 +94,7 @@ function Canvas({ rec, selected, onSelect }: { rec: ExecutionRecord; selected: s
     return () => el.removeEventListener("wheel", on);
   }, [size]);
   const related = new Set(rec.graph.edges.filter(([f, t]) => f === selected || t === selected).map(([f, t]) => `${f}>${t}`));
-  const mm = { w: 150, h: Math.max(40, (150 * h) / w) }, ms_ = mm.w / w;
+  const ms_ = Math.min(130 / w, 120 / h), mm = { w: w * ms_, h: h * ms_ };  // fits a 130x120 inset whatever the graph's shape
   return (
     <div className="sx-canvas" ref={box} data-testid="exec-dag"
       onPointerDown={(e) => { drag.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false }; }}

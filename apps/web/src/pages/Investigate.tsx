@@ -16,7 +16,7 @@ const STAGE_LABEL: Record<string, string> = {
 };
 
 export function Investigate() {
-  const { s } = useSession();
+  const { s, setDiscovery, setIdentification, setEstimate } = useSession();
   const [datasets, setDatasets] = useState<DatasetSummary[]>(s.datasets);
   const [datasetId, setDatasetId] = useState(s.dataset?.dataset_id ?? "");
   const [treatment, setTreatment] = useState("");
@@ -55,6 +55,16 @@ export function Investigate() {
     sessionStorage.removeItem("twinie.liveRun");
     api.investigationRun(liveId).then((r) => { setRun(r); refreshHistory(r.dataset_id); }).catch(() => undefined);
   }, [liveId, liveStatus]);
+  // A finished run for the selected dataset also feeds the Causal graph, Intervention and Results pages.
+  useEffect(() => {
+    const d = run?.discovery;
+    if (!run || !d || d.report.status !== "SUCCESS" || run.dataset_id !== s.dataset?.dataset_id) return;
+    api.buildModel(d.dataset_id, d.report_id).then((m) => {
+      setDiscovery(d, m);
+      if (run.identification) setIdentification(run.identification);
+      if (run.estimate) setEstimate(run.estimate);
+    }).catch(() => undefined);
+  }, [run?.run_id]);
   const running = liveStatus === "RUNNING";
   const start = () => act.run(() => begin(null));
   const acceptAndRun = (decisionId: string) => act.run(async () => {
@@ -163,7 +173,7 @@ function RunView({ run, ack, setAck, tiers, busy, onAccept }: {
         <ol className="plain" data-testid="stages">
           {run.stages.map((st) => (
             <li key={st.stage} data-stage={st.stage} style={{ marginBottom: 6 }}>
-              <StatusBadge status={st.status} /> <b>{STAGE_LABEL[st.stage] ?? st.stage}</b> <span className="muted">· {st.summary}</span>
+              <StatusBadge status={run.status === "needs_acceptance" && st.status === "skipped" ? "waiting" : st.status} /> <b>{STAGE_LABEL[st.stage] ?? st.stage}</b> <span className="muted">· {st.summary}</span>
             </li>
           ))}
         </ol>
