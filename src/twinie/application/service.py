@@ -98,6 +98,7 @@ class TwinieService:
         self._tls = threading.local()
         self._lock = threading.Lock()
         self._datasets: dict[str, dict[str, Any]] = {}
+        self._simulators: dict[str, dict[str, int]] = {}  # dataset_id -> {seed, n_observations} for simulator loads only
         self._quality: dict[str, dict[str, Any]] = {}
         self._regime: dict[str, dict[str, Any]] = {}
         self._reports: dict[str, dict[str, Any]] = {}
@@ -176,11 +177,43 @@ class TwinieService:
         config_resource = resources.files("twinie").joinpath("configs", "simulator.yaml")
         with resources.as_file(config_resource) as config_path:
             config = load_simulator_config(config_path)
-        data = FactorySimulator(config, seed=seed).run(n_samples=sample_count)
+        simulator = FactorySimulator(config, seed=seed)
+        data = simulator.run(n_samples=sample_count)
         if tuple(data.columns) != OBSERVABLE_COLUMNS:
             raise RuntimeError("FactorySimulator.run() returned columns that do not match OBSERVABLE_COLUMNS.")
-        return self._register(data, source="simulator",
+        meta = self._register(data, source="simulator",
                               label=f"simulator seed={seed if seed is not None else 'config'}")
+        self._simulators[meta["dataset_id"]] = {"seed": simulator.seed, "n_observations": int(len(data))}
+        return meta
+
+    def simulate_intervention(self, dataset_id: str, control_variable: str, intervention_value: float,
+                              sample_count: int | None = None, seed: int | None = None) -> dict[str, Any]:
+        """Paired simulator comparison for a simulator-loaded dataset. Simulation only: never an observational estimate."""
+        self.get_dataset(dataset_id)
+        scenario = self._simulators.get(dataset_id)
+        if scenario is None:
+            raise ServiceError("simulate_intervention needs a dataset loaded from the simulator; windows and CSV "
+                               "datasets have no simulator scenario.")
+        if isinstance(intervention_value, bool) or not isinstance(intervention_value, (int, float)):
+            raise ServiceError("intervention_value must be a number.")
+        if sample_count is not None and (isinstance(sample_count, bool) or sample_count <= 0):
+            raise ServiceError("sample_count must be a positive integer.")
+        if seed is not None and (isinstance(seed, bool) or seed < 0):
+            raise ServiceError("seed must be a non-negative integer.")
+        from twinie.engine.simulator.intervention_simulation import simulate_intervention_comparison
+        from twinie.engine.simulator.simulator import load_simulator_config
+
+        with resources.as_file(resources.files("twinie").joinpath("configs", "simulator.yaml")) as config_path:
+            config = load_simulator_config(config_path)
+        try:
+            result = simulate_intervention_comparison(
+                config, scenario_id=dataset_id, control_variable=control_variable,
+                intervention_value=intervention_value,
+                seed=scenario["seed"] if seed is None else seed,
+                n_observations=scenario["n_observations"] if sample_count is None else sample_count)
+        except (TypeError, ValueError) as exc:
+            raise ServiceError(f"Unable to simulate intervention: {exc}") from exc
+        return result.to_dict()
 
     def load_csv_path(self, path: str) -> dict[str, Any]:
         """Local CSV by path. MCP only (local stdio); the HTTP API never exposes filesystem paths."""

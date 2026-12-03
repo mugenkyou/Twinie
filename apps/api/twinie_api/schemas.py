@@ -38,6 +38,13 @@ class SimulatorRequest(_Strict):
     seed: Optional[StrictInt] = Field(default=None, ge=0)
 
 
+class SimulationRequest(_Strict):
+    control_variable: str = Field(min_length=1, max_length=64)
+    intervention_value: StrictFloat
+    sample_count: Optional[StrictInt] = Field(default=None, gt=0, le=100_000)
+    seed: Optional[StrictInt] = Field(default=None, ge=0)
+
+
 class WindowRequest(_Strict):
     start: StrictInt = Field(ge=0)
     end: StrictInt = Field(gt=0)
