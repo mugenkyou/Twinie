@@ -10,6 +10,7 @@ import pandas as pd
 
 from twinie.engine.discovery.models import DiscoveryReport
 from twinie.engine.causal_model.builder import compute_dataset_fingerprint
+from twinie.engine.causal_model.consistency import require_matching_edges
 from twinie.engine.estimation.estimator import FORBIDDEN_HIDDEN_COLUMNS
 from twinie.engine.identification.identifier import InterventionIdentificationResult
 from twinie.engine.causal_model.models import PartialSCM
@@ -215,6 +216,8 @@ class SessionRegistry:
             raise ValueError(
                 f"PartialSCM discovery metadata/variables do not match report_id {rep_handle!r}."
             )
+
+        require_matching_edges(rep.edges, scm)  # fail closed: the SCM must carry exactly the report's graph
 
         intrinsic_model_id = _validate_handle_id(scm.model_id, "model_id")
         if model_id is not None:
