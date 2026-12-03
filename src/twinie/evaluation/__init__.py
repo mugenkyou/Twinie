@@ -1,4 +1,4 @@
-"""Offline causal evaluation harness for Twinie."""
+"""Offline evaluation against the simulator's ground truth. Never imported by the service or the MCP server."""
 
 from __future__ import annotations
 

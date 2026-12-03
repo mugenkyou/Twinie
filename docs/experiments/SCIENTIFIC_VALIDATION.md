@@ -18,7 +18,7 @@ Three kinds of result are kept apart throughout:
 |---|---|---|
 | **Observational estimate** | What Twinie reports from telemetry alone: discovery, identification, g-computation. Hidden simulator state is never visible to it. | the pipeline under test |
 | **Simulator intervention** | A paired simulator run with a changed control (`simulate_intervention`). A simulation, never an estimate. | MCP and REST tools; used here only to compute the oracle |
-| **Synthetic ground truth** | The simulator's known graph and its Monte-Carlo `do()` contrast, seen only by the evaluation layer. | `twinie.evaluation` (never imported by the service or the MCP server) |
+| **Synthetic ground truth** | The simulator's known graph and its Monte-Carlo `do()` contrast, seen only by the evaluation layer. | `twinie.evaluation` (never imported by the service or the MCP server; the REST API loads it on the first replay-lab or operations-metrics request, and ground truth appears only in compare-mode scores of simulator-generated runs, never in an estimate) |
 
 An observational estimate is "right" here only in the sense that it agrees with the ground-truth contrast.
 
@@ -133,6 +133,11 @@ Seeds [200, 201, 202, 203, 204], config `config\simulator.yaml`.
   0.50 (many extra edges, 22% fully oriented). `fzp_d10_tiers` and `fzp_d20_tiers` orient more edges (0.49–0.57) but
   produce **false definite ancestral claims**: `fzp_d10_tiers` made 3, 7 and 5 across the three result sets,
   `fzp_d20_tiers` 1, 2 and 0. `fzp_d05_tiers` made 0, 0 and 1.
+- **`fzp_d10` on seeds 200–204 shows `2/0`:** two effects (`machine_load → vibration` and `machine_load → pressure`,
+  seed 203, pre-shift) were estimated although the true PAG does not identify them. Both used a valid adjustment set
+  and their intervals covered the oracle, but they rest on orientations the true PAG does not license. They are
+  correct by luck, not by identification. In the same window this variant also made the 2 false definite claims
+  (`coolant_flow --> coolant_setpoint`, `pressure --> vibration`).
 - **Scenario B changes the ranking.** With noisier sensors the Fisher-Z variants other than `fzp_d05_tiers` reach precision
   0.97–1.00 and recall 0.89–1.00, and `kci400` recall rises to 0.65–0.67.
 
@@ -274,7 +279,8 @@ Seeds 100–129, 200 synthetic reps, 200 bootstrap replicates.
 
 On autocorrelated synthetic data the block bootstrap covers 0.885–0.890 (nominal 0.95) and the iid bootstrap only
 0.34, so block resampling is necessary. On plateau-structured data coverage falls to 0.71–0.84. On the simulator
-factory, coverage per estimand ranges from 0.73 to 1.00. The independent block (seeds 200–229) gives the same range:
+factory, coverage per estimand ranges from 0.77 to 0.97 on seeds 100–129, and from 0.73 to 1.00 on the independent
+block (seeds 200–229):
 
 Seeds 200–229, 200 synthetic reps, 200 bootstrap replicates.
 
@@ -415,7 +421,8 @@ Seeds [200, 201, 202], stability seeds [203, 204, 205, 206].
   interval covering the oracle, but lets 6–7 of 252 null pairs through.
 - **Invalid adjustment sets still produce estimates.** Even with the implied-null gate, 10–19 estimates use an invalid
   adjustment set (`fci_kci_400` 19 and 16, tiers 15 and 13, RCIT 10 and 13). This is the largest unmitigated risk in the evaluation.
-- The router's recommended `fzp_d05_tiers` route produced **0 invalid adjustment sets in all 26 windows** (§3.1).
+- The router's recommended `fzp_d05_tiers` route produced **0 invalid adjustment sets in the 26 default-scenario
+  windows**, and 2 in the 6 scenario-B windows on seeds 42–44 (both on implied-null pairs; 0 on seeds 200–202) (§3.1).
 
 ### 3.5 Regime and boundary handling
 
@@ -501,7 +508,8 @@ written by the same authors as the policy.
 2. Interval coverage is 64–68% pooled and 31% in scenario B, against a nominal 95%.
 3. Invalid adjustment sets are identified for 26–31% of identifications on the default routes and still reach
    estimates after the implied-null gate.
-4. `fzp_d10_tiers` makes false definite ancestral claims (3, 7 and 5 across the three result sets).
+4. `fzp_d10_tiers` makes false definite ancestral claims (3, 7 and 5 across the three result sets), and `fzp_d10`
+   without tiers estimated two effects the true PAG does not identify (correct by luck, §3.1).
 5. The RCIT route is experimental and has non-zero false non-null identifications (4 in seeds 42–44).
 6. The marginal slope comparison flags composition changes as relationship changes; Twinie uses the conditional one.
 

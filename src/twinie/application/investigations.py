@@ -42,24 +42,25 @@ class InvestigationStore:
         """Load records written since the last scan, e.g. by another Twinie process (API and MCP share a dir)."""
         if not self.directory.is_dir():
             return
-        for path in sorted(self.directory.glob(f"{self.prefix}_*.json")):
-            if path.stem in self._records or path.name in self._skipped:
-                continue
-            try:
-                record = json.loads(path.read_text(encoding="utf-8"))
-                if not isinstance(record, dict) or record.get(self.id_field) != path.stem:
-                    raise ValueError(f"{self.id_field} does not match the file name")
-            except (OSError, ValueError) as exc:  # one bad file must not hide the others
-                log.warning("Skipping unreadable record %s: %s", path.name, exc)
-                self._skipped.add(path.name)
-                continue
-            if "integrity_sha256" not in record:
-                record["integrity"] = "unverified"  # saved before Phase 3.5 digests
-            else:
-                record["integrity"] = "ok" if record["integrity_sha256"] == record_digest(record) else "mismatch"
-            if record["integrity"] == "mismatch":
-                log.warning("Record %s does not match its stored digest", path.name)
-            self._records[record[self.id_field]] = record
+        with self._lock:  # background runs add records while request threads list them
+            for path in sorted(self.directory.glob(f"{self.prefix}_*.json")):
+                if path.stem in self._records or path.name in self._skipped:
+                    continue
+                try:
+                    record = json.loads(path.read_text(encoding="utf-8"))
+                    if not isinstance(record, dict) or record.get(self.id_field) != path.stem:
+                        raise ValueError(f"{self.id_field} does not match the file name")
+                except (OSError, ValueError) as exc:  # one bad file must not hide the others
+                    log.warning("Skipping unreadable record %s: %s", path.name, exc)
+                    self._skipped.add(path.name)
+                    continue
+                if "integrity_sha256" not in record:
+                    record["integrity"] = "unverified"  # saved before Phase 3.5 digests
+                else:
+                    record["integrity"] = "ok" if record["integrity_sha256"] == record_digest(record) else "mismatch"
+                if record["integrity"] == "mismatch":
+                    log.warning("Record %s does not match its stored digest", path.name)
+                self._records[record[self.id_field]] = record
 
     def add(self, record: dict[str, Any]) -> dict[str, Any]:
         record = {**record, "record_version": RECORD_VERSION}
@@ -85,7 +86,9 @@ class InvestigationStore:
 
     def list(self) -> list[dict[str, Any]]:
         self.refresh()
-        return sorted((copy.deepcopy(r) for r in self._records.values()), key=lambda r: r["created_at"], reverse=True)
+        with self._lock:
+            records = list(self._records.values())
+        return sorted((copy.deepcopy(r) for r in records), key=lambda r: r["created_at"], reverse=True)
 
     def __len__(self) -> int:
         self.refresh()

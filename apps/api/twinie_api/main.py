@@ -198,6 +198,8 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
                     yield "event: end\ndata: {}\n\n"
                     return
                 idle = 0.0 if events else idle + 0.25
+                if idle and idle % 15 == 0:  # a write is the only way to notice a client that went away
+                    yield ": keepalive\n\n"
                 time.sleep(0.25)
 
         return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})

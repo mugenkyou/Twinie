@@ -50,7 +50,7 @@ The saved report for a finished investigation:
 - **Discovery is conservative.** FCI/KCI is the default; PC/Fisher-Z is kept only as a comparison baseline because it assumes no hidden causes, which Twinie cannot confirm. Optional setpoint tiers are applied only on a confirmed assumption.
 - **Estimation needs permission.** The estimator requires explicit confirmation that the data is a single regime and abstains when the contrast lies outside the observed treatment range or the conditional support is thin.
 - **Abstention is a result.** Abstentions and failures are listed with the stage and reason in the run, the report and the MCP output.
-- **Observational, simulated and ground-truth results stay separate.** Estimates come from observational data. Paired simulation is a simulator experiment. Ground-truth scoring is offline evaluation, and `twinie.evaluation` is never imported by the service or the MCP server.
+- **Observational, simulated and ground-truth results stay separate.** Estimates come from observational data. Paired simulation is a simulator experiment. Ground-truth scoring is offline evaluation: `twinie.evaluation` is never imported by the service or the MCP server. The REST API loads it for the replay lab, where ground truth appears only in compare-mode scores of simulator-generated runs, never in an estimate.
 - **Saved records are integrity-checked.** Reports, models, identifications and estimates are linked by id and fingerprint, and a model is rejected if it does not match the report it claims to come from.
 - **Boundary evidence is provenance.** A discovery window that crosses a caller-supplied regime boundary says so; with no boundary supplied, the report says it is unavailable, not that the window is homogeneous.
 
@@ -110,7 +110,7 @@ All evaluation is on the built-in synthetic factory, scored against its known gr
 | Question | Result (synthetic, seeds 42–44, held-out 45–49, independent 200–204) |
 |---|---|
 | Discovery, default FCI/KCI on 400 rows | skeleton precision 0.93–0.94 but recall 0.41; no orientation without setpoint tiers (0.32–0.36 with them) |
-| Discovery, recommended route (Fisher-Z power guard, tiers) | recall 1.00, precision about 0.50; 0 invalid adjustment sets in 26 windows; recovers 182 of 312 identifiable effects |
+| Discovery, recommended route (Fisher-Z power guard, tiers) | recall 1.00, precision about 0.50; 0 invalid adjustment sets in 26 default-scenario windows (2 in 12 noisier-sensor windows); recovers 182 of 312 identifiable effects |
 | FCI/KCI against PC/Fisher-Z (400 rows) | PC recovers more adjacencies (recall 0.67–0.72 against 0.41–0.48); neither orients an edge; FCI keeps 3.7–4.3 true edges unresolved, PC none |
 | Effect error when an effect is reported | median absolute relative error 0.3–0.6% (1.6–2.1% with noisier sensors) |
 | Interval coverage against the oracle | 64–68% for a nominal 95% (31% with noisier sensors): estimates are accurate but over-confident |
@@ -165,6 +165,12 @@ cd apps/web && npx tsc -b                    # type check
 cd apps/web && npx vitest run                # frontend unit tests
 cd apps/web && npx playwright test           # end-to-end against the real API and Vite
 ```
+
+CI (`.github/workflows/ci.yml`) runs the backend suite, the frontend tests and the production build on every push and
+pull request. The backend suite includes a fast scientific check (`tests/test_validation_results.py`): the report's
+tables must match `results/`, and the gate-isolation track must reproduce its committed JSON. The full evaluation runs
+only on demand (`validation.yml`, manual trigger) and uploads its results without committing them. Playwright is not run
+in CI.
 
 Playwright reuses an API already on port 8000, so stop a stale one first; `TWINIE_E2E_DATA_DIR` chooses its data directory. Screenshots are regenerated with `TWINIE_SHOWCASE=1 npx playwright test e2e/showcase.spec.ts`. The full evaluation takes about two hours: `bash scripts/reproduce_validation.sh`.
 

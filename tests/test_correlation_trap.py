@@ -140,6 +140,8 @@ def test_gate_keeps_null_estimates_the_data_agree_with() -> None:
         assert ident.implied_null_effect
         if est.status == "ESTIMATED":
             assert est.ci_lower <= 0.0 <= est.ci_upper
+            assert est.diagnostics["implied_null_rejected"] is False
+            assert any("not evidence that the effect is exactly zero" in s for s in est.limitations)
             kept += 1
     assert kept >= 16, f"gate abstained on {20 - kept}/20 correct null graphs"
 

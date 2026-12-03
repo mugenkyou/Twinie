@@ -36,3 +36,6 @@ data/*
 .vscode/
 .DS_Store
 Thumbs.db
+
+# GitHub automation (kept local for now)
+.github/

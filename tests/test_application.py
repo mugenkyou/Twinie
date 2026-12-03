@@ -84,6 +84,21 @@ def both(tmp_path_factory):
                 mcp_parent=msim)
 
 
+@pytest.mark.parametrize("text, message", [("temperature,failure\n", "no rows"),
+                                           ("temperature,failure\nhot,1\n", "non-numeric")])
+def test_csv_path_and_upload_reject_the_same_invalid_files(tmp_path, text, message) -> None:
+    from twinie.application.service import ServiceError, TwinieService
+
+    svc = TwinieService(tmp_path)
+    path = tmp_path / "bad.csv"
+    path.write_text(text, encoding="utf-8")
+    for load in (lambda: svc.load_csv_path(str(path)),  # MCP
+                 lambda: svc.load_csv_bytes("bad.csv", text.encode(), 2**20)):  # REST upload
+        with pytest.raises(ServiceError, match=message):
+            load()
+    assert svc.list_datasets() == []
+
+
 def test_rest_and_mcp_return_identical_scientific_results(both) -> None:
     rest, mcp = both["rest"], both["mcp"]
     assert both["rest_ds"]["dataset_fingerprint"] == both["mcp_ds"]["dataset_fingerprint"]
