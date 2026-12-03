@@ -8,7 +8,7 @@
   "config": "config\\simulator.yaml",
   "block_length_rule": "fixed",
   "n_bootstrap": 200,
-  "seconds": 559,
+  "seconds": 462,
   "target": "window mean + 0.5 SD of the treatment; baseline = window mean",
   "oracle": "structural Monte Carlo do()-contrast, 200k draws, common random numbers"
  },
@@ -24,7 +24,7 @@
    "incompatible_rate": 0.0,
    "false_definite_ancestral_claims": 0,
    "skeleton_jaccard_across_windows": 0.7650793650793651,
-   "discovery_seconds_mean": 0.09500000000000001,
+   "discovery_seconds_mean": 0.07833333333333334,
    "identified": 300,
    "identified_non_null": 62,
    "false_identification": 26,
@@ -62,7 +62,7 @@
    "incompatible_rate": 0.0,
    "false_definite_ancestral_claims": 0,
    "skeleton_jaccard_across_windows": 1.0,
-   "discovery_seconds_mean": 0.9366666666666666,
+   "discovery_seconds_mean": 0.7183333333333333,
    "identified": 162,
    "identified_non_null": 42,
    "false_identification": 0,
@@ -100,7 +100,7 @@
    "incompatible_rate": 0.018518518518518517,
    "false_definite_ancestral_claims": 0,
    "skeleton_jaccard_across_windows": 0.8966300366300367,
-   "discovery_seconds_mean": 0.35333333333333333,
+   "discovery_seconds_mean": 0.25666666666666665,
    "identified": 152,
    "identified_non_null": 2,
    "false_identification": 2,
@@ -138,7 +138,7 @@
    "incompatible_rate": 0.0,
    "false_definite_ancestral_claims": 3,
    "skeleton_jaccard_across_windows": 0.8966300366300367,
-   "discovery_seconds_mean": 0.4033333333333333,
+   "discovery_seconds_mean": 0.25833333333333336,
    "identified": 217,
    "identified_non_null": 56,
    "false_identification": 0,
@@ -176,7 +176,7 @@
    "incompatible_rate": 0.27777777777777773,
    "false_definite_ancestral_claims": 1,
    "skeleton_jaccard_across_windows": 0.9404040404040402,
-   "discovery_seconds_mean": 0.26166666666666666,
+   "discovery_seconds_mean": 0.18833333333333332,
    "identified": 237,
    "identified_non_null": 54,
    "false_identification": 5,
@@ -214,7 +214,7 @@
    "incompatible_rate": 0.0,
    "false_definite_ancestral_claims": 0,
    "skeleton_jaccard_across_windows": 0.6933333333333334,
-   "discovery_seconds_mean": 13.151666666666666,
+   "discovery_seconds_mean": 11.968333333333334,
    "identified": 260,
    "identified_non_null": 0,
    "false_identification": 79,
@@ -252,7 +252,7 @@
    "incompatible_rate": 0.0,
    "false_definite_ancestral_claims": 0,
    "skeleton_jaccard_across_windows": 0.6933333333333334,
-   "discovery_seconds_mean": 13.151666666666666,
+   "discovery_seconds_mean": 12.49,
    "identified": 302,
    "identified_non_null": 26,
    "false_identification": 79,
@@ -283,38 +283,38 @@
    "variant": "rcit_all_tiers",
    "windows": 6,
    "pairs": 336,
-   "skeleton_precision": 1.0,
-   "skeleton_recall": 0.5925925925925926,
-   "skeleton_f1": 0.7428571428571429,
-   "fully_oriented_rate": 0.5925925925925926,
-   "incompatible_rate": 0.0,
+   "skeleton_precision": 0.9722222222222222,
+   "skeleton_recall": 0.5740740740740741,
+   "skeleton_f1": 0.7184371184371184,
+   "fully_oriented_rate": 0.48148148148148157,
+   "incompatible_rate": 0.07407407407407407,
    "false_definite_ancestral_claims": 0,
-   "skeleton_jaccard_across_windows": 0.7682539682539683,
-   "discovery_seconds_mean": 8.688333333333333,
-   "identified": 304,
-   "identified_non_null": 55,
-   "false_identification": 32,
-   "false_identification_non_null": 0,
-   "ungated_null_false_causal_claims": 20,
+   "skeleton_jaccard_across_windows": 0.7257142857142856,
+   "discovery_seconds_mean": 11.165000000000001,
+   "identified": 295,
+   "identified_non_null": 42,
+   "false_identification": 63,
+   "false_identification_non_null": 4,
+   "ungated_null_false_causal_claims": 36,
    "null_false_causal_claims": 0,
-   "estimates_reported": 107,
+   "estimates_reported": 93,
    "estimates_with_invalid_Z": 12,
    "causal_pairs": 84,
-   "causal_effects_estimated": 32,
-   "causal_effects_estimated_non_null_claim": 32,
-   "causal_ci_covers_oracle": 25,
-   "causal_with_ci": 32,
+   "causal_effects_estimated": 23,
+   "causal_effects_estimated_non_null_claim": 23,
+   "causal_ci_covers_oracle": 19,
+   "causal_with_ci": 23,
    "wrong_sign_causal_claims": 0,
-   "causal_median_abs_relative_error": 0.003872475222434089,
-   "causal_mean_signed_relative_error": -0.006550394682804573,
+   "causal_median_abs_relative_error": 0.0036850021441519657,
+   "causal_mean_signed_relative_error": -0.006122446716738508,
    "identifiable_in_truth": 72,
-   "identifiable_recovered": 32,
-   "false_abstention": 40,
+   "identifiable_recovered": 23,
+   "false_abstention": 49,
    "false_abstention_by_reason": {
-    "not_identified_from_discovered_graph": 0,
+    "not_identified_from_discovered_graph": 4,
     "support_positivity_check": 30,
     "implied_null_gate": 0,
-    "other_estimator_abstention": 10
+    "other_estimator_abstention": 15
    }
   }
  ],
@@ -327,7 +327,7 @@
      "machine_load o-o vibration",
      "machine_load_setpoint o-o machine_load"
     ],
-    "seconds": 14.5,
+    "seconds": 13.24,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "machine_load|machine_load_setpoint",
@@ -351,7 +351,7 @@
      "machine_load --> vibration",
      "machine_load_setpoint --> machine_load"
     ],
-    "seconds": 15.35,
+    "seconds": 14.39,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "machine_load|machine_load_setpoint",
@@ -376,7 +376,7 @@
      "machine_load_setpoint --> machine_load",
      "vibration --> failure"
     ],
-    "seconds": 7.82,
+    "seconds": 20.58,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "failure|vibration",
@@ -403,7 +403,7 @@
      "machine_load_setpoint --> machine_load",
      "vibration --> failure"
     ],
-    "seconds": 0.09,
+    "seconds": 0.1,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "failure|vibration",
@@ -439,7 +439,7 @@
      "vibration --> failure",
      "vibration o-> pressure"
     ],
-    "seconds": 0.34,
+    "seconds": 0.28,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "coolant_flow|temperature",
@@ -487,7 +487,7 @@
      "vibration o-o pressure",
      "vibration o-> temperature"
     ],
-    "seconds": 0.79,
+    "seconds": 0.69,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "coolant_flow|temperature",
@@ -535,7 +535,7 @@
      "vibration --> failure",
      "vibration o-> pressure"
     ],
-    "seconds": 0.49,
+    "seconds": 0.28,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "coolant_flow|temperature",
@@ -576,7 +576,7 @@
      "pressure --> temperature",
      "vibration <-> failure"
     ],
-    "seconds": 0.22,
+    "seconds": 0.23,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "coolant_flow|temperature",
@@ -611,7 +611,7 @@
      "machine_load o-o vibration",
      "machine_load_setpoint o-o machine_load"
     ],
-    "seconds": 15.32,
+    "seconds": 16.97,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "machine_load|machine_load_setpoint",
@@ -635,7 +635,7 @@
      "machine_load --> vibration",
      "machine_load_setpoint --> machine_load"
     ],
-    "seconds": 14.13,
+    "seconds": 13.65,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "machine_load|machine_load_setpoint",
@@ -661,7 +661,7 @@
      "machine_load --> vibration",
      "machine_load_setpoint --> machine_load"
     ],
-    "seconds": 7.9,
+    "seconds": 13.13,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "coolant_flow|temperature",
@@ -689,7 +689,7 @@
      "machine_load --> vibration",
      "machine_load_setpoint --> machine_load"
     ],
-    "seconds": 0.1,
+    "seconds": 0.08,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "coolant_flow|temperature",
@@ -724,7 +724,7 @@
      "vibration o-> failure",
      "vibration o-> pressure"
     ],
-    "seconds": 0.41,
+    "seconds": 0.25,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "coolant_flow|temperature",
@@ -771,7 +771,7 @@
      "vibration o-o pressure",
      "vibration o-> temperature"
     ],
-    "seconds": 1.0,
+    "seconds": 0.71,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "coolant_flow|temperature",
@@ -818,7 +818,7 @@
      "vibration o-> failure",
      "vibration o-> pressure"
     ],
-    "seconds": 0.36,
+    "seconds": 0.27,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "coolant_flow|temperature",
@@ -857,7 +857,7 @@
      "pressure <-> failure",
      "vibration <-> failure"
     ],
-    "seconds": 0.25,
+    "seconds": 0.18,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "coolant_flow|temperature",
@@ -889,7 +889,7 @@
      "machine_load o-o vibration",
      "machine_load_setpoint o-o machine_load"
     ],
-    "seconds": 15.37,
+    "seconds": 13.07,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "machine_load|machine_load_setpoint",
@@ -913,7 +913,7 @@
      "machine_load --> vibration",
      "machine_load_setpoint --> machine_load"
     ],
-    "seconds": 13.09,
+    "seconds": 12.49,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "machine_load|machine_load_setpoint",
@@ -938,7 +938,7 @@
      "machine_load --> vibration",
      "machine_load_setpoint --> machine_load"
     ],
-    "seconds": 9.32,
+    "seconds": 6.95,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "machine_load|machine_load_setpoint",
@@ -964,7 +964,7 @@
      "machine_load --> vibration",
      "machine_load_setpoint --> machine_load"
     ],
-    "seconds": 0.09,
+    "seconds": 0.07,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "machine_load|machine_load_setpoint",
@@ -997,7 +997,7 @@
      "vibration o-> failure",
      "vibration o-> pressure"
     ],
-    "seconds": 0.35,
+    "seconds": 0.22,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "coolant_flow|temperature",
@@ -1043,7 +1043,7 @@
      "vibration o-o pressure",
      "vibration o-> temperature"
     ],
-    "seconds": 0.85,
+    "seconds": 0.68,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "coolant_flow|temperature",
@@ -1089,7 +1089,7 @@
      "vibration o-> failure",
      "vibration o-> pressure"
     ],
-    "seconds": 0.29,
+    "seconds": 0.22,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "coolant_flow|temperature",
@@ -1127,7 +1127,7 @@
      "pressure <-> failure",
      "vibration <-> failure"
     ],
-    "seconds": 0.22,
+    "seconds": 0.18,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "coolant_flow|temperature",
@@ -1159,7 +1159,7 @@
      "machine_load o-o temperature",
      "machine_load o-o vibration"
     ],
-    "seconds": 11.79,
+    "seconds": 10.51,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "machine_load|pressure",
@@ -1183,7 +1183,7 @@
      "machine_load o-o temperature",
      "machine_load o-o vibration"
     ],
-    "seconds": 12.89,
+    "seconds": 15.79,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "machine_load|pressure",
@@ -1203,13 +1203,41 @@
    "rcit_all_tiers": {
     "edges": [
      "coolant_setpoint --> coolant_flow",
+     "failure o-> vibration",
+     "machine_load --> pressure",
+     "machine_load <-> vibration",
+     "machine_load_setpoint --> machine_load",
+     "temperature o-> machine_load"
+    ],
+    "seconds": 16.47,
+    "skeleton": [
+     "coolant_flow|coolant_setpoint",
+     "failure|vibration",
+     "machine_load|machine_load_setpoint",
+     "machine_load|pressure",
+     "machine_load|temperature",
+     "machine_load|vibration"
+    ],
+    "skeleton_precision": 1.0,
+    "skeleton_recall": 0.6666666666666666,
+    "skeleton_f1": 0.8,
+    "fully_oriented_rate": 0.3333333333333333,
+    "ambiguity_rate": 0.0,
+    "incompatible_rate": 0.3333333333333333,
+    "definite_ancestral_claims": 3,
+    "false_definite_ancestral_claims": 0,
+    "false_definite_claim_edges": []
+   },
+   "fz_all_tiers": {
+    "edges": [
+     "coolant_setpoint --> coolant_flow",
      "machine_load --> pressure",
      "machine_load --> temperature",
      "machine_load --> vibration",
      "machine_load_setpoint --> machine_load",
      "vibration --> failure"
     ],
-    "seconds": 6.79,
+    "seconds": 0.07,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "failure|vibration",
@@ -1225,6 +1253,534 @@
     "ambiguity_rate": 0.0,
     "incompatible_rate": 0.0,
     "definite_ancestral_claims": 6,
+    "false_definite_ancestral_claims": 0,
+    "false_definite_claim_edges": []
+   },
+   "fzp_d10": {
+    "edges": [
+     "coolant_flow o-> temperature",
+     "coolant_setpoint o-o coolant_flow",
+     "machine_load o-> failure",
+     "machine_load o-o pressure",
+     "machine_load o-> temperature",
+     "machine_load o-o vibration",
+     "machine_load_setpoint o-> failure",
+     "machine_load_setpoint o-o machine_load",
+     "machine_load_setpoint o-o pressure",
+     "pressure o-> failure",
+     "temperature <-> failure",
+     "vibration o-> failure",
+     "vibration o-o pressure"
+    ],
+    "seconds": 0.26,
+    "skeleton": [
+     "coolant_flow|coolant_setpoint",
+     "coolant_flow|temperature",
+     "failure|machine_load",
+     "failure|machine_load_setpoint",
+     "failure|pressure",
+     "failure|temperature",
+     "failure|vibration",
+     "machine_load_setpoint|pressure",
+     "machine_load|machine_load_setpoint",
+     "machine_load|pressure",
+     "machine_load|temperature",
+     "machine_load|vibration",
+     "pressure|vibration"
+    ],
+    "skeleton_precision": 0.6923076923076923,
+    "skeleton_recall": 1.0,
+    "skeleton_f1": 0.8181818181818181,
+    "fully_oriented_rate": 0.0,
+    "ambiguity_rate": 1.0,
+    "incompatible_rate": 0.0,
+    "definite_ancestral_claims": 0,
+    "false_definite_ancestral_claims": 0,
+    "false_definite_claim_edges": []
+   },
+   "fzp_d05_tiers": {
+    "edges": [
+     "coolant_flow o-> temperature",
+     "coolant_setpoint --> coolant_flow",
+     "coolant_setpoint --> temperature",
+     "failure o-> temperature",
+     "machine_load o-o failure",
+     "machine_load o-o pressure",
+     "machine_load o-> temperature",
+     "machine_load o-o vibration",
+     "machine_load_setpoint --> failure",
+     "machine_load_setpoint --> machine_load",
+     "machine_load_setpoint --> pressure",
+     "machine_load_setpoint --> temperature",
+     "machine_load_setpoint --> vibration",
+     "pressure o-o failure",
+     "pressure o-> temperature",
+     "vibration o-o failure",
+     "vibration o-o pressure",
+     "vibration o-> temperature"
+    ],
+    "seconds": 0.67,
+    "skeleton": [
+     "coolant_flow|coolant_setpoint",
+     "coolant_flow|temperature",
+     "coolant_setpoint|temperature",
+     "failure|machine_load",
+     "failure|machine_load_setpoint",
+     "failure|pressure",
+     "failure|temperature",
+     "failure|vibration",
+     "machine_load_setpoint|pressure",
+     "machine_load_setpoint|temperature",
+     "machine_load_setpoint|vibration",
+     "machine_load|machine_load_setpoint",
+     "machine_load|pressure",
+     "machine_load|temperature",
+     "machine_load|vibration",
+     "pressure|temperature",
+     "pressure|vibration",
+     "temperature|vibration"
+    ],
+    "skeleton_precision": 0.5,
+    "skeleton_recall": 1.0,
+    "skeleton_f1": 0.6666666666666666,
+    "fully_oriented_rate": 0.2222222222222222,
+    "ambiguity_rate": 0.7777777777777778,
+    "incompatible_rate": 0.0,
+    "definite_ancestral_claims": 7,
+    "false_definite_ancestral_claims": 0,
+    "false_definite_claim_edges": []
+   },
+   "fzp_d10_tiers": {
+    "edges": [
+     "coolant_flow --> temperature",
+     "coolant_setpoint --> coolant_flow",
+     "machine_load o-> failure",
+     "machine_load o-o pressure",
+     "machine_load --> temperature",
+     "machine_load --> vibration",
+     "machine_load_setpoint --> failure",
+     "machine_load_setpoint --> machine_load",
+     "machine_load_setpoint --> pressure",
+     "pressure o-> failure",
+     "pressure --> vibration",
+     "temperature <-> failure",
+     "vibration o-> failure"
+    ],
+    "seconds": 0.27,
+    "skeleton": [
+     "coolant_flow|coolant_setpoint",
+     "coolant_flow|temperature",
+     "failure|machine_load",
+     "failure|machine_load_setpoint",
+     "failure|pressure",
+     "failure|temperature",
+     "failure|vibration",
+     "machine_load_setpoint|pressure",
+     "machine_load|machine_load_setpoint",
+     "machine_load|pressure",
+     "machine_load|temperature",
+     "machine_load|vibration",
+     "pressure|vibration"
+    ],
+    "skeleton_precision": 0.6923076923076923,
+    "skeleton_recall": 1.0,
+    "skeleton_f1": 0.8181818181818181,
+    "fully_oriented_rate": 0.5555555555555556,
+    "ambiguity_rate": 0.4444444444444444,
+    "incompatible_rate": 0.0,
+    "definite_ancestral_claims": 8,
+    "false_definite_ancestral_claims": 1,
+    "false_definite_claim_edges": [
+     "pressure --> vibration"
+    ]
+   },
+   "fzp_d20_tiers": {
+    "edges": [
+     "coolant_flow --> temperature",
+     "coolant_setpoint --> coolant_flow",
+     "machine_load <-> failure",
+     "machine_load o-o pressure",
+     "machine_load --> temperature",
+     "machine_load --> vibration",
+     "machine_load_setpoint --> machine_load",
+     "machine_load_setpoint --> pressure",
+     "pressure <-> failure",
+     "vibration <-> failure"
+    ],
+    "seconds": 0.18,
+    "skeleton": [
+     "coolant_flow|coolant_setpoint",
+     "coolant_flow|temperature",
+     "failure|machine_load",
+     "failure|pressure",
+     "failure|vibration",
+     "machine_load_setpoint|pressure",
+     "machine_load|machine_load_setpoint",
+     "machine_load|pressure",
+     "machine_load|temperature",
+     "machine_load|vibration"
+    ],
+    "skeleton_precision": 0.9,
+    "skeleton_recall": 1.0,
+    "skeleton_f1": 0.9473684210526316,
+    "fully_oriented_rate": 0.5555555555555556,
+    "ambiguity_rate": 0.1111111111111111,
+    "incompatible_rate": 0.3333333333333333,
+    "definite_ancestral_claims": 6,
+    "false_definite_ancestral_claims": 0,
+    "false_definite_claim_edges": []
+   }
+  },
+  "44/pre_shift": {
+   "kci400": {
+    "edges": [
+     "coolant_setpoint o-o coolant_flow",
+     "machine_load o-o pressure",
+     "temperature o-o vibration"
+    ],
+    "seconds": 10.14,
+    "skeleton": [
+     "coolant_flow|coolant_setpoint",
+     "machine_load|pressure",
+     "temperature|vibration"
+    ],
+    "skeleton_precision": 0.6666666666666666,
+    "skeleton_recall": 0.2222222222222222,
+    "skeleton_f1": 0.3333333333333333,
+    "fully_oriented_rate": 0.0,
+    "ambiguity_rate": 0.2222222222222222,
+    "incompatible_rate": 0.0,
+    "definite_ancestral_claims": 0,
+    "false_definite_ancestral_claims": 0,
+    "false_definite_claim_edges": []
+   },
+   "kci400_tiers": {
+    "edges": [
+     "coolant_setpoint --> coolant_flow",
+     "machine_load o-o pressure",
+     "temperature o-o vibration"
+    ],
+    "seconds": 10.62,
+    "skeleton": [
+     "coolant_flow|coolant_setpoint",
+     "machine_load|pressure",
+     "temperature|vibration"
+    ],
+    "skeleton_precision": 0.6666666666666666,
+    "skeleton_recall": 0.2222222222222222,
+    "skeleton_f1": 0.3333333333333333,
+    "fully_oriented_rate": 0.1111111111111111,
+    "ambiguity_rate": 0.1111111111111111,
+    "incompatible_rate": 0.0,
+    "definite_ancestral_claims": 1,
+    "false_definite_ancestral_claims": 0,
+    "false_definite_claim_edges": []
+   },
+   "rcit_all_tiers": {
+    "edges": [
+     "coolant_setpoint --> coolant_flow",
+     "machine_load --> pressure",
+     "machine_load_setpoint --> machine_load",
+     "vibration o-> machine_load"
+    ],
+    "seconds": 4.7,
+    "skeleton": [
+     "coolant_flow|coolant_setpoint",
+     "machine_load|machine_load_setpoint",
+     "machine_load|pressure",
+     "machine_load|vibration"
+    ],
+    "skeleton_precision": 1.0,
+    "skeleton_recall": 0.4444444444444444,
+    "skeleton_f1": 0.6153846153846153,
+    "fully_oriented_rate": 0.3333333333333333,
+    "ambiguity_rate": 0.0,
+    "incompatible_rate": 0.1111111111111111,
+    "definite_ancestral_claims": 3,
+    "false_definite_ancestral_claims": 0,
+    "false_definite_claim_edges": []
+   },
+   "fz_all_tiers": {
+    "edges": [
+     "coolant_flow --> temperature",
+     "coolant_setpoint --> coolant_flow",
+     "machine_load --> pressure",
+     "machine_load --> vibration",
+     "machine_load_setpoint --> failure",
+     "machine_load_setpoint --> machine_load",
+     "vibration --> failure"
+    ],
+    "seconds": 0.07,
+    "skeleton": [
+     "coolant_flow|coolant_setpoint",
+     "coolant_flow|temperature",
+     "failure|machine_load_setpoint",
+     "failure|vibration",
+     "machine_load|machine_load_setpoint",
+     "machine_load|pressure",
+     "machine_load|vibration"
+    ],
+    "skeleton_precision": 0.8571428571428571,
+    "skeleton_recall": 0.6666666666666666,
+    "skeleton_f1": 0.75,
+    "fully_oriented_rate": 0.6666666666666666,
+    "ambiguity_rate": 0.0,
+    "incompatible_rate": 0.0,
+    "definite_ancestral_claims": 7,
+    "false_definite_ancestral_claims": 0,
+    "false_definite_claim_edges": []
+   },
+   "fzp_d10": {
+    "edges": [
+     "coolant_flow o-> temperature",
+     "coolant_setpoint o-o coolant_flow",
+     "machine_load --> failure",
+     "machine_load o-> machine_load_setpoint",
+     "machine_load o-o pressure",
+     "machine_load o-> temperature",
+     "machine_load o-o vibration",
+     "machine_load_setpoint --> failure",
+     "machine_load_setpoint <-> temperature",
+     "pressure --> failure",
+     "pressure o-> machine_load_setpoint",
+     "vibration o-> failure",
+     "vibration o-o pressure"
+    ],
+    "seconds": 0.24,
+    "skeleton": [
+     "coolant_flow|coolant_setpoint",
+     "coolant_flow|temperature",
+     "failure|machine_load",
+     "failure|machine_load_setpoint",
+     "failure|pressure",
+     "failure|vibration",
+     "machine_load_setpoint|pressure",
+     "machine_load_setpoint|temperature",
+     "machine_load|machine_load_setpoint",
+     "machine_load|pressure",
+     "machine_load|temperature",
+     "machine_load|vibration",
+     "pressure|vibration"
+    ],
+    "skeleton_precision": 0.6923076923076923,
+    "skeleton_recall": 1.0,
+    "skeleton_f1": 0.8181818181818181,
+    "fully_oriented_rate": 0.2222222222222222,
+    "ambiguity_rate": 0.6666666666666666,
+    "incompatible_rate": 0.1111111111111111,
+    "definite_ancestral_claims": 3,
+    "false_definite_ancestral_claims": 0,
+    "false_definite_claim_edges": []
+   },
+   "fzp_d05_tiers": {
+    "edges": [
+     "coolant_flow o-> temperature",
+     "coolant_setpoint --> coolant_flow",
+     "coolant_setpoint --> temperature",
+     "failure o-> temperature",
+     "machine_load o-o failure",
+     "machine_load o-o pressure",
+     "machine_load o-> temperature",
+     "machine_load o-o vibration",
+     "machine_load_setpoint --> failure",
+     "machine_load_setpoint --> machine_load",
+     "machine_load_setpoint --> pressure",
+     "machine_load_setpoint --> temperature",
+     "machine_load_setpoint --> vibration",
+     "pressure o-o failure",
+     "pressure o-> temperature",
+     "vibration o-o failure",
+     "vibration o-o pressure",
+     "vibration o-> temperature"
+    ],
+    "seconds": 0.67,
+    "skeleton": [
+     "coolant_flow|coolant_setpoint",
+     "coolant_flow|temperature",
+     "coolant_setpoint|temperature",
+     "failure|machine_load",
+     "failure|machine_load_setpoint",
+     "failure|pressure",
+     "failure|temperature",
+     "failure|vibration",
+     "machine_load_setpoint|pressure",
+     "machine_load_setpoint|temperature",
+     "machine_load_setpoint|vibration",
+     "machine_load|machine_load_setpoint",
+     "machine_load|pressure",
+     "machine_load|temperature",
+     "machine_load|vibration",
+     "pressure|temperature",
+     "pressure|vibration",
+     "temperature|vibration"
+    ],
+    "skeleton_precision": 0.5,
+    "skeleton_recall": 1.0,
+    "skeleton_f1": 0.6666666666666666,
+    "fully_oriented_rate": 0.2222222222222222,
+    "ambiguity_rate": 0.7777777777777778,
+    "incompatible_rate": 0.0,
+    "definite_ancestral_claims": 7,
+    "false_definite_ancestral_claims": 0,
+    "false_definite_claim_edges": []
+   },
+   "fzp_d10_tiers": {
+    "edges": [
+     "coolant_flow --> temperature",
+     "coolant_setpoint --> coolant_flow",
+     "machine_load o-> failure",
+     "machine_load o-o pressure",
+     "machine_load o-> temperature",
+     "machine_load --> vibration",
+     "machine_load_setpoint --> failure",
+     "machine_load_setpoint --> machine_load",
+     "machine_load_setpoint --> pressure",
+     "machine_load_setpoint --> temperature",
+     "pressure o-> failure",
+     "pressure --> vibration",
+     "vibration o-> failure"
+    ],
+    "seconds": 0.25,
+    "skeleton": [
+     "coolant_flow|coolant_setpoint",
+     "coolant_flow|temperature",
+     "failure|machine_load",
+     "failure|machine_load_setpoint",
+     "failure|pressure",
+     "failure|vibration",
+     "machine_load_setpoint|pressure",
+     "machine_load_setpoint|temperature",
+     "machine_load|machine_load_setpoint",
+     "machine_load|pressure",
+     "machine_load|temperature",
+     "machine_load|vibration",
+     "pressure|vibration"
+    ],
+    "skeleton_precision": 0.6923076923076923,
+    "skeleton_recall": 1.0,
+    "skeleton_f1": 0.8181818181818181,
+    "fully_oriented_rate": 0.4444444444444444,
+    "ambiguity_rate": 0.5555555555555556,
+    "incompatible_rate": 0.0,
+    "definite_ancestral_claims": 8,
+    "false_definite_ancestral_claims": 1,
+    "false_definite_claim_edges": [
+     "pressure --> vibration"
+    ]
+   },
+   "fzp_d20_tiers": {
+    "edges": [
+     "coolant_flow --> temperature",
+     "coolant_setpoint --> coolant_flow",
+     "machine_load o-> failure",
+     "machine_load o-o pressure",
+     "machine_load --> temperature",
+     "machine_load --> vibration",
+     "machine_load_setpoint --> failure",
+     "machine_load_setpoint --> machine_load",
+     "machine_load_setpoint --> pressure",
+     "pressure o-> failure",
+     "vibration o-> failure"
+    ],
+    "seconds": 0.19,
+    "skeleton": [
+     "coolant_flow|coolant_setpoint",
+     "coolant_flow|temperature",
+     "failure|machine_load",
+     "failure|machine_load_setpoint",
+     "failure|pressure",
+     "failure|vibration",
+     "machine_load_setpoint|pressure",
+     "machine_load|machine_load_setpoint",
+     "machine_load|pressure",
+     "machine_load|temperature",
+     "machine_load|vibration"
+    ],
+    "skeleton_precision": 0.8181818181818182,
+    "skeleton_recall": 1.0,
+    "skeleton_f1": 0.9,
+    "fully_oriented_rate": 0.5555555555555556,
+    "ambiguity_rate": 0.4444444444444444,
+    "incompatible_rate": 0.0,
+    "definite_ancestral_claims": 7,
+    "false_definite_ancestral_claims": 0,
+    "false_definite_claim_edges": []
+   }
+  },
+  "44/post_shift": {
+   "kci400": {
+    "edges": [
+     "coolant_setpoint o-o coolant_flow",
+     "machine_load o-o pressure",
+     "machine_load o-o vibration",
+     "machine_load_setpoint o-o machine_load"
+    ],
+    "seconds": 7.88,
+    "skeleton": [
+     "coolant_flow|coolant_setpoint",
+     "machine_load|machine_load_setpoint",
+     "machine_load|pressure",
+     "machine_load|vibration"
+    ],
+    "skeleton_precision": 1.0,
+    "skeleton_recall": 0.4444444444444444,
+    "skeleton_f1": 0.6153846153846153,
+    "fully_oriented_rate": 0.0,
+    "ambiguity_rate": 0.4444444444444444,
+    "incompatible_rate": 0.0,
+    "definite_ancestral_claims": 0,
+    "false_definite_ancestral_claims": 0,
+    "false_definite_claim_edges": []
+   },
+   "kci400_tiers": {
+    "edges": [
+     "coolant_setpoint --> coolant_flow",
+     "machine_load --> pressure",
+     "machine_load --> vibration",
+     "machine_load_setpoint --> machine_load"
+    ],
+    "seconds": 8.0,
+    "skeleton": [
+     "coolant_flow|coolant_setpoint",
+     "machine_load|machine_load_setpoint",
+     "machine_load|pressure",
+     "machine_load|vibration"
+    ],
+    "skeleton_precision": 1.0,
+    "skeleton_recall": 0.4444444444444444,
+    "skeleton_f1": 0.6153846153846153,
+    "fully_oriented_rate": 0.4444444444444444,
+    "ambiguity_rate": 0.0,
+    "incompatible_rate": 0.0,
+    "definite_ancestral_claims": 4,
+    "false_definite_ancestral_claims": 0,
+    "false_definite_claim_edges": []
+   },
+   "rcit_all_tiers": {
+    "edges": [
+     "coolant_setpoint --> coolant_flow",
+     "machine_load --> pressure",
+     "machine_load o-o temperature",
+     "machine_load --> vibration",
+     "machine_load_setpoint --> machine_load",
+     "machine_load_setpoint --> temperature"
+    ],
+    "seconds": 5.16,
+    "skeleton": [
+     "coolant_flow|coolant_setpoint",
+     "machine_load_setpoint|temperature",
+     "machine_load|machine_load_setpoint",
+     "machine_load|pressure",
+     "machine_load|temperature",
+     "machine_load|vibration"
+    ],
+    "skeleton_precision": 0.8333333333333334,
+    "skeleton_recall": 0.5555555555555556,
+    "skeleton_f1": 0.6666666666666667,
+    "fully_oriented_rate": 0.4444444444444444,
+    "ambiguity_rate": 0.1111111111111111,
+    "incompatible_rate": 0.0,
+    "definite_ancestral_claims": 5,
     "false_definite_ancestral_claims": 0,
     "false_definite_claim_edges": []
    },
@@ -1272,7 +1828,7 @@
      "vibration o-> failure",
      "vibration o-o pressure"
     ],
-    "seconds": 0.37,
+    "seconds": 0.29,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "coolant_flow|temperature",
@@ -1319,7 +1875,7 @@
      "vibration o-o pressure",
      "vibration o-> temperature"
     ],
-    "seconds": 1.0,
+    "seconds": 0.89,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "coolant_flow|temperature",
@@ -1366,7 +1922,7 @@
      "temperature <-> failure",
      "vibration o-> failure"
     ],
-    "seconds": 0.37,
+    "seconds": 0.26,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "coolant_flow|temperature",
@@ -1407,563 +1963,7 @@
      "pressure <-> failure",
      "vibration <-> failure"
     ],
-    "seconds": 0.27,
-    "skeleton": [
-     "coolant_flow|coolant_setpoint",
-     "coolant_flow|temperature",
-     "failure|machine_load",
-     "failure|pressure",
-     "failure|vibration",
-     "machine_load_setpoint|pressure",
-     "machine_load|machine_load_setpoint",
-     "machine_load|pressure",
-     "machine_load|temperature",
-     "machine_load|vibration"
-    ],
-    "skeleton_precision": 0.9,
-    "skeleton_recall": 1.0,
-    "skeleton_f1": 0.9473684210526316,
-    "fully_oriented_rate": 0.5555555555555556,
-    "ambiguity_rate": 0.1111111111111111,
-    "incompatible_rate": 0.3333333333333333,
-    "definite_ancestral_claims": 6,
-    "false_definite_ancestral_claims": 0,
-    "false_definite_claim_edges": []
-   }
-  },
-  "44/pre_shift": {
-   "kci400": {
-    "edges": [
-     "coolant_setpoint o-o coolant_flow",
-     "machine_load o-o pressure",
-     "temperature o-o vibration"
-    ],
-    "seconds": 11.42,
-    "skeleton": [
-     "coolant_flow|coolant_setpoint",
-     "machine_load|pressure",
-     "temperature|vibration"
-    ],
-    "skeleton_precision": 0.6666666666666666,
-    "skeleton_recall": 0.2222222222222222,
-    "skeleton_f1": 0.3333333333333333,
-    "fully_oriented_rate": 0.0,
-    "ambiguity_rate": 0.2222222222222222,
-    "incompatible_rate": 0.0,
-    "definite_ancestral_claims": 0,
-    "false_definite_ancestral_claims": 0,
-    "false_definite_claim_edges": []
-   },
-   "kci400_tiers": {
-    "edges": [
-     "coolant_setpoint --> coolant_flow",
-     "machine_load o-o pressure",
-     "temperature o-o vibration"
-    ],
-    "seconds": 12.28,
-    "skeleton": [
-     "coolant_flow|coolant_setpoint",
-     "machine_load|pressure",
-     "temperature|vibration"
-    ],
-    "skeleton_precision": 0.6666666666666666,
-    "skeleton_recall": 0.2222222222222222,
-    "skeleton_f1": 0.3333333333333333,
-    "fully_oriented_rate": 0.1111111111111111,
-    "ambiguity_rate": 0.1111111111111111,
-    "incompatible_rate": 0.0,
-    "definite_ancestral_claims": 1,
-    "false_definite_ancestral_claims": 0,
-    "false_definite_claim_edges": []
-   },
-   "rcit_all_tiers": {
-    "edges": [
-     "coolant_setpoint --> coolant_flow",
-     "machine_load --> pressure",
-     "machine_load --> vibration",
-     "machine_load_setpoint --> machine_load",
-     "vibration --> failure"
-    ],
-    "seconds": 6.04,
-    "skeleton": [
-     "coolant_flow|coolant_setpoint",
-     "failure|vibration",
-     "machine_load|machine_load_setpoint",
-     "machine_load|pressure",
-     "machine_load|vibration"
-    ],
-    "skeleton_precision": 1.0,
-    "skeleton_recall": 0.5555555555555556,
-    "skeleton_f1": 0.7142857142857143,
-    "fully_oriented_rate": 0.5555555555555556,
-    "ambiguity_rate": 0.0,
-    "incompatible_rate": 0.0,
-    "definite_ancestral_claims": 5,
-    "false_definite_ancestral_claims": 0,
-    "false_definite_claim_edges": []
-   },
-   "fz_all_tiers": {
-    "edges": [
-     "coolant_flow --> temperature",
-     "coolant_setpoint --> coolant_flow",
-     "machine_load --> pressure",
-     "machine_load --> vibration",
-     "machine_load_setpoint --> failure",
-     "machine_load_setpoint --> machine_load",
-     "vibration --> failure"
-    ],
-    "seconds": 0.12,
-    "skeleton": [
-     "coolant_flow|coolant_setpoint",
-     "coolant_flow|temperature",
-     "failure|machine_load_setpoint",
-     "failure|vibration",
-     "machine_load|machine_load_setpoint",
-     "machine_load|pressure",
-     "machine_load|vibration"
-    ],
-    "skeleton_precision": 0.8571428571428571,
-    "skeleton_recall": 0.6666666666666666,
-    "skeleton_f1": 0.75,
-    "fully_oriented_rate": 0.6666666666666666,
-    "ambiguity_rate": 0.0,
-    "incompatible_rate": 0.0,
-    "definite_ancestral_claims": 7,
-    "false_definite_ancestral_claims": 0,
-    "false_definite_claim_edges": []
-   },
-   "fzp_d10": {
-    "edges": [
-     "coolant_flow o-> temperature",
-     "coolant_setpoint o-o coolant_flow",
-     "machine_load --> failure",
-     "machine_load o-> machine_load_setpoint",
-     "machine_load o-o pressure",
-     "machine_load o-> temperature",
-     "machine_load o-o vibration",
-     "machine_load_setpoint --> failure",
-     "machine_load_setpoint <-> temperature",
-     "pressure --> failure",
-     "pressure o-> machine_load_setpoint",
-     "vibration o-> failure",
-     "vibration o-o pressure"
-    ],
-    "seconds": 0.3,
-    "skeleton": [
-     "coolant_flow|coolant_setpoint",
-     "coolant_flow|temperature",
-     "failure|machine_load",
-     "failure|machine_load_setpoint",
-     "failure|pressure",
-     "failure|vibration",
-     "machine_load_setpoint|pressure",
-     "machine_load_setpoint|temperature",
-     "machine_load|machine_load_setpoint",
-     "machine_load|pressure",
-     "machine_load|temperature",
-     "machine_load|vibration",
-     "pressure|vibration"
-    ],
-    "skeleton_precision": 0.6923076923076923,
-    "skeleton_recall": 1.0,
-    "skeleton_f1": 0.8181818181818181,
-    "fully_oriented_rate": 0.2222222222222222,
-    "ambiguity_rate": 0.6666666666666666,
-    "incompatible_rate": 0.1111111111111111,
-    "definite_ancestral_claims": 3,
-    "false_definite_ancestral_claims": 0,
-    "false_definite_claim_edges": []
-   },
-   "fzp_d05_tiers": {
-    "edges": [
-     "coolant_flow o-> temperature",
-     "coolant_setpoint --> coolant_flow",
-     "coolant_setpoint --> temperature",
-     "failure o-> temperature",
-     "machine_load o-o failure",
-     "machine_load o-o pressure",
-     "machine_load o-> temperature",
-     "machine_load o-o vibration",
-     "machine_load_setpoint --> failure",
-     "machine_load_setpoint --> machine_load",
-     "machine_load_setpoint --> pressure",
-     "machine_load_setpoint --> temperature",
-     "machine_load_setpoint --> vibration",
-     "pressure o-o failure",
-     "pressure o-> temperature",
-     "vibration o-o failure",
-     "vibration o-o pressure",
-     "vibration o-> temperature"
-    ],
-    "seconds": 0.99,
-    "skeleton": [
-     "coolant_flow|coolant_setpoint",
-     "coolant_flow|temperature",
-     "coolant_setpoint|temperature",
-     "failure|machine_load",
-     "failure|machine_load_setpoint",
-     "failure|pressure",
-     "failure|temperature",
-     "failure|vibration",
-     "machine_load_setpoint|pressure",
-     "machine_load_setpoint|temperature",
-     "machine_load_setpoint|vibration",
-     "machine_load|machine_load_setpoint",
-     "machine_load|pressure",
-     "machine_load|temperature",
-     "machine_load|vibration",
-     "pressure|temperature",
-     "pressure|vibration",
-     "temperature|vibration"
-    ],
-    "skeleton_precision": 0.5,
-    "skeleton_recall": 1.0,
-    "skeleton_f1": 0.6666666666666666,
-    "fully_oriented_rate": 0.2222222222222222,
-    "ambiguity_rate": 0.7777777777777778,
-    "incompatible_rate": 0.0,
-    "definite_ancestral_claims": 7,
-    "false_definite_ancestral_claims": 0,
-    "false_definite_claim_edges": []
-   },
-   "fzp_d10_tiers": {
-    "edges": [
-     "coolant_flow --> temperature",
-     "coolant_setpoint --> coolant_flow",
-     "machine_load o-> failure",
-     "machine_load o-o pressure",
-     "machine_load o-> temperature",
-     "machine_load --> vibration",
-     "machine_load_setpoint --> failure",
-     "machine_load_setpoint --> machine_load",
-     "machine_load_setpoint --> pressure",
-     "machine_load_setpoint --> temperature",
-     "pressure o-> failure",
-     "pressure --> vibration",
-     "vibration o-> failure"
-    ],
-    "seconds": 0.34,
-    "skeleton": [
-     "coolant_flow|coolant_setpoint",
-     "coolant_flow|temperature",
-     "failure|machine_load",
-     "failure|machine_load_setpoint",
-     "failure|pressure",
-     "failure|vibration",
-     "machine_load_setpoint|pressure",
-     "machine_load_setpoint|temperature",
-     "machine_load|machine_load_setpoint",
-     "machine_load|pressure",
-     "machine_load|temperature",
-     "machine_load|vibration",
-     "pressure|vibration"
-    ],
-    "skeleton_precision": 0.6923076923076923,
-    "skeleton_recall": 1.0,
-    "skeleton_f1": 0.8181818181818181,
-    "fully_oriented_rate": 0.4444444444444444,
-    "ambiguity_rate": 0.5555555555555556,
-    "incompatible_rate": 0.0,
-    "definite_ancestral_claims": 8,
-    "false_definite_ancestral_claims": 1,
-    "false_definite_claim_edges": [
-     "pressure --> vibration"
-    ]
-   },
-   "fzp_d20_tiers": {
-    "edges": [
-     "coolant_flow --> temperature",
-     "coolant_setpoint --> coolant_flow",
-     "machine_load o-> failure",
-     "machine_load o-o pressure",
-     "machine_load --> temperature",
-     "machine_load --> vibration",
-     "machine_load_setpoint --> failure",
-     "machine_load_setpoint --> machine_load",
-     "machine_load_setpoint --> pressure",
-     "pressure o-> failure",
-     "vibration o-> failure"
-    ],
-    "seconds": 0.27,
-    "skeleton": [
-     "coolant_flow|coolant_setpoint",
-     "coolant_flow|temperature",
-     "failure|machine_load",
-     "failure|machine_load_setpoint",
-     "failure|pressure",
-     "failure|vibration",
-     "machine_load_setpoint|pressure",
-     "machine_load|machine_load_setpoint",
-     "machine_load|pressure",
-     "machine_load|temperature",
-     "machine_load|vibration"
-    ],
-    "skeleton_precision": 0.8181818181818182,
-    "skeleton_recall": 1.0,
-    "skeleton_f1": 0.9,
-    "fully_oriented_rate": 0.5555555555555556,
-    "ambiguity_rate": 0.4444444444444444,
-    "incompatible_rate": 0.0,
-    "definite_ancestral_claims": 7,
-    "false_definite_ancestral_claims": 0,
-    "false_definite_claim_edges": []
-   }
-  },
-  "44/post_shift": {
-   "kci400": {
-    "edges": [
-     "coolant_setpoint o-o coolant_flow",
-     "machine_load o-o pressure",
-     "machine_load o-o vibration",
-     "machine_load_setpoint o-o machine_load"
-    ],
-    "seconds": 10.51,
-    "skeleton": [
-     "coolant_flow|coolant_setpoint",
-     "machine_load|machine_load_setpoint",
-     "machine_load|pressure",
-     "machine_load|vibration"
-    ],
-    "skeleton_precision": 1.0,
-    "skeleton_recall": 0.4444444444444444,
-    "skeleton_f1": 0.6153846153846153,
-    "fully_oriented_rate": 0.0,
-    "ambiguity_rate": 0.4444444444444444,
-    "incompatible_rate": 0.0,
-    "definite_ancestral_claims": 0,
-    "false_definite_ancestral_claims": 0,
-    "false_definite_claim_edges": []
-   },
-   "kci400_tiers": {
-    "edges": [
-     "coolant_setpoint --> coolant_flow",
-     "machine_load --> pressure",
-     "machine_load --> vibration",
-     "machine_load_setpoint --> machine_load"
-    ],
-    "seconds": 11.17,
-    "skeleton": [
-     "coolant_flow|coolant_setpoint",
-     "machine_load|machine_load_setpoint",
-     "machine_load|pressure",
-     "machine_load|vibration"
-    ],
-    "skeleton_precision": 1.0,
-    "skeleton_recall": 0.4444444444444444,
-    "skeleton_f1": 0.6153846153846153,
-    "fully_oriented_rate": 0.4444444444444444,
-    "ambiguity_rate": 0.0,
-    "incompatible_rate": 0.0,
-    "definite_ancestral_claims": 4,
-    "false_definite_ancestral_claims": 0,
-    "false_definite_claim_edges": []
-   },
-   "rcit_all_tiers": {
-    "edges": [
-     "coolant_setpoint --> coolant_flow",
-     "machine_load --> pressure",
-     "machine_load --> temperature",
-     "machine_load --> vibration",
-     "machine_load_setpoint --> machine_load"
-    ],
-    "seconds": 14.26,
-    "skeleton": [
-     "coolant_flow|coolant_setpoint",
-     "machine_load|machine_load_setpoint",
-     "machine_load|pressure",
-     "machine_load|temperature",
-     "machine_load|vibration"
-    ],
-    "skeleton_precision": 1.0,
-    "skeleton_recall": 0.5555555555555556,
-    "skeleton_f1": 0.7142857142857143,
-    "fully_oriented_rate": 0.5555555555555556,
-    "ambiguity_rate": 0.0,
-    "incompatible_rate": 0.0,
-    "definite_ancestral_claims": 5,
-    "false_definite_ancestral_claims": 0,
-    "false_definite_claim_edges": []
-   },
-   "fz_all_tiers": {
-    "edges": [
-     "coolant_setpoint --> coolant_flow",
-     "machine_load --> pressure",
-     "machine_load --> temperature",
-     "machine_load --> vibration",
-     "machine_load_setpoint --> machine_load",
-     "vibration --> failure"
-    ],
-    "seconds": 0.09,
-    "skeleton": [
-     "coolant_flow|coolant_setpoint",
-     "failure|vibration",
-     "machine_load|machine_load_setpoint",
-     "machine_load|pressure",
-     "machine_load|temperature",
-     "machine_load|vibration"
-    ],
-    "skeleton_precision": 1.0,
-    "skeleton_recall": 0.6666666666666666,
-    "skeleton_f1": 0.8,
-    "fully_oriented_rate": 0.6666666666666666,
-    "ambiguity_rate": 0.0,
-    "incompatible_rate": 0.0,
-    "definite_ancestral_claims": 6,
-    "false_definite_ancestral_claims": 0,
-    "false_definite_claim_edges": []
-   },
-   "fzp_d10": {
-    "edges": [
-     "coolant_flow o-> temperature",
-     "coolant_setpoint o-o coolant_flow",
-     "machine_load o-> failure",
-     "machine_load o-o pressure",
-     "machine_load o-> temperature",
-     "machine_load o-o vibration",
-     "machine_load_setpoint o-> failure",
-     "machine_load_setpoint o-o machine_load",
-     "machine_load_setpoint o-o pressure",
-     "pressure o-> failure",
-     "temperature <-> failure",
-     "vibration o-> failure",
-     "vibration o-o pressure"
-    ],
-    "seconds": 0.35,
-    "skeleton": [
-     "coolant_flow|coolant_setpoint",
-     "coolant_flow|temperature",
-     "failure|machine_load",
-     "failure|machine_load_setpoint",
-     "failure|pressure",
-     "failure|temperature",
-     "failure|vibration",
-     "machine_load_setpoint|pressure",
-     "machine_load|machine_load_setpoint",
-     "machine_load|pressure",
-     "machine_load|temperature",
-     "machine_load|vibration",
-     "pressure|vibration"
-    ],
-    "skeleton_precision": 0.6923076923076923,
-    "skeleton_recall": 1.0,
-    "skeleton_f1": 0.8181818181818181,
-    "fully_oriented_rate": 0.0,
-    "ambiguity_rate": 1.0,
-    "incompatible_rate": 0.0,
-    "definite_ancestral_claims": 0,
-    "false_definite_ancestral_claims": 0,
-    "false_definite_claim_edges": []
-   },
-   "fzp_d05_tiers": {
-    "edges": [
-     "coolant_flow o-> temperature",
-     "coolant_setpoint --> coolant_flow",
-     "coolant_setpoint --> temperature",
-     "failure o-> temperature",
-     "machine_load o-o failure",
-     "machine_load o-o pressure",
-     "machine_load o-> temperature",
-     "machine_load o-o vibration",
-     "machine_load_setpoint --> failure",
-     "machine_load_setpoint --> machine_load",
-     "machine_load_setpoint --> pressure",
-     "machine_load_setpoint --> temperature",
-     "machine_load_setpoint --> vibration",
-     "pressure o-o failure",
-     "pressure o-> temperature",
-     "vibration o-o failure",
-     "vibration o-o pressure",
-     "vibration o-> temperature"
-    ],
-    "seconds": 0.99,
-    "skeleton": [
-     "coolant_flow|coolant_setpoint",
-     "coolant_flow|temperature",
-     "coolant_setpoint|temperature",
-     "failure|machine_load",
-     "failure|machine_load_setpoint",
-     "failure|pressure",
-     "failure|temperature",
-     "failure|vibration",
-     "machine_load_setpoint|pressure",
-     "machine_load_setpoint|temperature",
-     "machine_load_setpoint|vibration",
-     "machine_load|machine_load_setpoint",
-     "machine_load|pressure",
-     "machine_load|temperature",
-     "machine_load|vibration",
-     "pressure|temperature",
-     "pressure|vibration",
-     "temperature|vibration"
-    ],
-    "skeleton_precision": 0.5,
-    "skeleton_recall": 1.0,
-    "skeleton_f1": 0.6666666666666666,
-    "fully_oriented_rate": 0.2222222222222222,
-    "ambiguity_rate": 0.7777777777777778,
-    "incompatible_rate": 0.0,
-    "definite_ancestral_claims": 7,
-    "false_definite_ancestral_claims": 0,
-    "false_definite_claim_edges": []
-   },
-   "fzp_d10_tiers": {
-    "edges": [
-     "coolant_flow --> temperature",
-     "coolant_setpoint --> coolant_flow",
-     "machine_load o-> failure",
-     "machine_load o-o pressure",
-     "machine_load --> temperature",
-     "machine_load --> vibration",
-     "machine_load_setpoint --> failure",
-     "machine_load_setpoint --> machine_load",
-     "machine_load_setpoint --> pressure",
-     "pressure o-> failure",
-     "pressure --> vibration",
-     "temperature <-> failure",
-     "vibration o-> failure"
-    ],
-    "seconds": 0.57,
-    "skeleton": [
-     "coolant_flow|coolant_setpoint",
-     "coolant_flow|temperature",
-     "failure|machine_load",
-     "failure|machine_load_setpoint",
-     "failure|pressure",
-     "failure|temperature",
-     "failure|vibration",
-     "machine_load_setpoint|pressure",
-     "machine_load|machine_load_setpoint",
-     "machine_load|pressure",
-     "machine_load|temperature",
-     "machine_load|vibration",
-     "pressure|vibration"
-    ],
-    "skeleton_precision": 0.6923076923076923,
-    "skeleton_recall": 1.0,
-    "skeleton_f1": 0.8181818181818181,
-    "fully_oriented_rate": 0.5555555555555556,
-    "ambiguity_rate": 0.4444444444444444,
-    "incompatible_rate": 0.0,
-    "definite_ancestral_claims": 8,
-    "false_definite_ancestral_claims": 1,
-    "false_definite_claim_edges": [
-     "pressure --> vibration"
-    ]
-   },
-   "fzp_d20_tiers": {
-    "edges": [
-     "coolant_flow --> temperature",
-     "coolant_setpoint --> coolant_flow",
-     "machine_load <-> failure",
-     "machine_load o-o pressure",
-     "machine_load --> temperature",
-     "machine_load --> vibration",
-     "machine_load_setpoint --> machine_load",
-     "machine_load_setpoint --> pressure",
-     "pressure <-> failure",
-     "vibration <-> failure"
-    ],
-    "seconds": 0.34,
+    "seconds": 0.17,
     "skeleton": [
      "coolant_flow|coolant_setpoint",
      "coolant_flow|temperature",
@@ -46742,27 +46742,29 @@
    "identifiable_in_truth": true,
    "identification_status": "IDENTIFIED",
    "implied_null_effect": false,
-   "adjustment_set": [],
-   "z_valid_in_truth": true,
+   "adjustment_set": [
+    "temperature"
+   ],
+   "z_valid_in_truth": false,
    "gate_on": {
-    "status": "ESTIMATED",
-    "effect": 0.09784654738030885,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     0.09742413336709141,
-     0.0982390322623303
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.489, baseline=0.438)."
    },
    "gate_off": {
-    "status": "ESTIMATED",
-    "effect": 0.09784654738030885,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     0.09742413336709141,
-     0.0982390322623303
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.489, baseline=0.438)."
    }
   },
   {
@@ -46845,18 +46847,18 @@
    "oracle_effect": 6.373786647512659,
    "identifiable_in_truth": true,
    "identification_status": "IDENTIFIED",
-   "implied_null_effect": false,
+   "implied_null_effect": true,
    "adjustment_set": [],
    "z_valid_in_truth": true,
    "gate_on": {
-    "status": "ESTIMATED",
-    "effect": 6.340826329770522,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     6.295305240374643,
-     6.393327288041881
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
+    "reason": "The identified graph has no possibly-directed path from machine_load_setpoint to temperature, so it implies a zero total effect given adjustment set []. The dat"
    },
    "gate_off": {
     "status": "ESTIMATED",
@@ -46879,28 +46881,30 @@
    "oracle_effect": 0.5393204086356871,
    "identifiable_in_truth": true,
    "identification_status": "IDENTIFIED",
-   "implied_null_effect": false,
-   "adjustment_set": [],
-   "z_valid_in_truth": true,
+   "implied_null_effect": true,
+   "adjustment_set": [
+    "failure"
+   ],
+   "z_valid_in_truth": false,
    "gate_on": {
-    "status": "ESTIMATED",
-    "effect": 0.5370591618691751,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     0.5340327251808833,
-     0.5396894031922544
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
+    "reason": "The identified graph has no possibly-directed path from machine_load_setpoint to vibration, so it implies a zero total effect given adjustment set ['failure']. "
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": 0.5370591618691751,
+    "effect": 0.5329866821385387,
     "ci": [
-     0.5340327251808833,
-     0.5396894031922544
+     0.529370063783193,
+     0.536231959280632
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['failure']."
    }
   },
   {
@@ -46914,27 +46918,29 @@
    "identifiable_in_truth": true,
    "identification_status": "IDENTIFIED",
    "implied_null_effect": false,
-   "adjustment_set": [],
-   "z_valid_in_truth": true,
+   "adjustment_set": [
+    "temperature"
+   ],
+   "z_valid_in_truth": false,
    "gate_on": {
-    "status": "ESTIMATED",
-    "effect": 10.761560230658986,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     10.714065595234809,
-     10.805318006219768
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.489, baseline=0.438)."
    },
    "gate_off": {
-    "status": "ESTIMATED",
-    "effect": 10.761560230658986,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     10.714065595234809,
-     10.805318006219768
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.489, baseline=0.438)."
    }
   },
   {
@@ -46947,18 +46953,18 @@
    "oracle_effect": 0.0761426843232021,
    "identifiable_in_truth": true,
    "identification_status": "IDENTIFIED",
-   "implied_null_effect": false,
+   "implied_null_effect": true,
    "adjustment_set": [],
    "z_valid_in_truth": true,
    "gate_on": {
-    "status": "ESTIMATED",
-    "effect": 0.07205014994364348,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     0.06620350667450277,
-     0.07641239538472874
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated binary total causal contrast via logistic_g_computation using formal GAC adjustment set []."
+    "reason": "The identified graph has no possibly-directed path from machine_load_setpoint to failure, so it implies a zero total effect given adjustment set []. The data re"
    },
    "gate_off": {
     "status": "ESTIMATED",
@@ -46997,9 +47003,10 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
-   "z_valid_in_truth": true,
+   "z_valid_in_truth": false,
    "gate_on": {
     "status": "UNSUPPORTED",
     "effect": null,
@@ -47008,7 +47015,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.697, baseline=0.665)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.749, baseline=0.719)."
    },
    "gate_off": {
     "status": "UNSUPPORTED",
@@ -47018,7 +47025,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.697, baseline=0.665)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.749, baseline=0.719)."
    }
   },
   {
@@ -47034,9 +47041,10 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "coolant_setpoint",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
-   "z_valid_in_truth": true,
+   "z_valid_in_truth": false,
    "gate_on": {
     "status": "UNSUPPORTED",
     "effect": null,
@@ -47045,7 +47053,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.697, baseline=0.666)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.887, baseline=0.879)."
    },
    "gate_off": {
     "status": "UNSUPPORTED",
@@ -47055,7 +47063,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.697, baseline=0.666)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.887, baseline=0.879)."
    }
   },
   {
@@ -47067,32 +47075,10 @@
    "truth": "causal",
    "oracle_effect": 6.430173294687407,
    "identifiable_in_truth": true,
-   "identification_status": "IDENTIFIED",
+   "identification_status": "UNSUPPORTED",
    "implied_null_effect": false,
-   "adjustment_set": [
-    "machine_load_setpoint"
-   ],
-   "z_valid_in_truth": true,
-   "gate_on": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.697, baseline=0.665)."
-   },
-   "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.697, baseline=0.665)."
-   }
+   "adjustment_set": null,
+   "z_valid_in_truth": null
   },
   {
    "seed": 43,
@@ -47103,32 +47089,10 @@
    "truth": "causal",
    "oracle_effect": 0.5440915864735523,
    "identifiable_in_truth": true,
-   "identification_status": "IDENTIFIED",
+   "identification_status": "UNSUPPORTED",
    "implied_null_effect": false,
-   "adjustment_set": [
-    "machine_load_setpoint"
-   ],
-   "z_valid_in_truth": true,
-   "gate_on": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.697, baseline=0.665)."
-   },
-   "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.697, baseline=0.665)."
-   }
+   "adjustment_set": null,
+   "z_valid_in_truth": null
   },
   {
    "seed": 43,
@@ -47142,7 +47106,8 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": false,
    "adjustment_set": [
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -47153,7 +47118,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.697, baseline=0.665)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.749, baseline=0.719)."
    },
    "gate_off": {
     "status": "UNSUPPORTED",
@@ -47163,7 +47128,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.697, baseline=0.665)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.749, baseline=0.719)."
    }
   },
   {
@@ -47176,9 +47141,10 @@
    "oracle_effect": 0.07545689031529076,
    "identifiable_in_truth": true,
    "identification_status": "IDENTIFIED",
-   "implied_null_effect": false,
+   "implied_null_effect": true,
    "adjustment_set": [
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -47189,7 +47155,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.697, baseline=0.665)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.749, baseline=0.719)."
    },
    "gate_off": {
     "status": "UNSUPPORTED",
@@ -47199,7 +47165,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.697, baseline=0.665)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.749, baseline=0.719)."
    }
   },
   {
@@ -47248,28 +47214,29 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
-   "z_valid_in_truth": true,
+   "z_valid_in_truth": false,
    "gate_on": {
-    "status": "ESTIMATED",
-    "effect": 0.00024997764932988,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     -0.00011429472469195178,
-     0.000604122681040764
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load_setpoint']."
+    "reason": "The identified graph has no possibly-directed path from coolant_setpoint to machine_load, so it implies a zero total effect given adjustment set ['machine_load_"
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": 0.00024997764932988,
+    "effect": 0.0178143049972862,
     "ci": [
-     -0.00011429472469195178,
-     0.000604122681040764
+     0.0175913161756373,
+     0.0180542299388744
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load_setpoint']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load_setpoint', 'temperature']."
    }
   },
   {
@@ -47317,10 +47284,7 @@
    "identifiable_in_truth": true,
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint"
-   ],
+   "adjustment_set": [],
    "z_valid_in_truth": true,
    "gate_on": {
     "status": "UNSUPPORTED",
@@ -47330,17 +47294,17 @@
      null
     ],
     "block": null,
-    "reason": "The identified graph has no possibly-directed path from coolant_setpoint to temperature, so it implies a zero total effect given adjustment set ['machine_load',"
+    "reason": "The identified graph has no possibly-directed path from coolant_setpoint to temperature, so it implies a zero total effect given adjustment set []. The data rej"
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": -1.3487285267842566,
+    "effect": -1.2107713914033411,
     "ci": [
-     -1.3598148105487085,
-     -1.3378721281018595
+     -1.4057939147122127,
+     -1.0491384376412067
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
    }
   },
   {
@@ -47355,29 +47319,28 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint"
+    "failure"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
     "status": "ESTIMATED",
-    "effect": -0.0005178597587351952,
+    "effect": 0.007300108331035116,
     "ci": [
-     -0.002441785277969988,
-     0.0014128228921693083
+     -0.007584610153079097,
+     0.020828032407217346
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['failure']."
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": -0.0005178597587351952,
+    "effect": 0.007300108331035116,
     "ci": [
-     -0.002441785277969988,
-     0.0014128228921693083
+     -0.007584610153079097,
+     0.020828032407217346
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['failure']."
    }
   },
   {
@@ -47393,28 +47356,29 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
-    "status": "ESTIMATED",
-    "effect": -0.0003520749225316422,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     -0.007181116879367266,
-     0.005732602710622815
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint']."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.444, baseline=0.444)."
    },
    "gate_off": {
-    "status": "ESTIMATED",
-    "effect": -0.0003520749225316422,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     -0.007181116879367266,
-     0.005732602710622815
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint']."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.444, baseline=0.444)."
    }
   },
   {
@@ -47428,31 +47392,27 @@
    "identifiable_in_truth": false,
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint",
-    "vibration"
-   ],
+   "adjustment_set": [],
    "z_valid_in_truth": true,
    "gate_on": {
     "status": "ESTIMATED",
-    "effect": 0.0011686943571576902,
+    "effect": 0.0025719917581126794,
     "ci": [
-     -0.0027393918380551633,
-     0.005923240989468131
+     -0.0022928274592348744,
+     0.0076930791695118605
     ],
     "block": null,
-    "reason": "Estimated binary total causal contrast via logistic_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'vibration']."
+    "reason": "Estimated binary total causal contrast via logistic_g_computation using formal GAC adjustment set []."
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": 0.0011686943571576902,
+    "effect": 0.0025719917581126794,
     "ci": [
-     -0.0027393918380551633,
-     0.005923240989468131
+     -0.0022928274592348744,
+     0.0076930791695118605
     ],
     "block": null,
-    "reason": "Estimated binary total causal contrast via logistic_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'vibration']."
+    "reason": "Estimated binary total causal contrast via logistic_g_computation using formal GAC adjustment set []."
    }
   },
   {
@@ -47504,9 +47464,10 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "coolant_setpoint",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
-   "z_valid_in_truth": true,
+   "z_valid_in_truth": false,
    "gate_on": {
     "status": "UNSUPPORTED",
     "effect": null,
@@ -47554,9 +47515,7 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "coolant_setpoint",
-    "machine_load",
-    "machine_load_setpoint"
+    "coolant_setpoint"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -47593,8 +47552,7 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "coolant_setpoint",
-    "machine_load",
-    "machine_load_setpoint"
+    "failure"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -47632,7 +47590,8 @@
    "adjustment_set": [
     "coolant_setpoint",
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -47643,7 +47602,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.910, baseline=0.913)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.904, baseline=0.913)."
    },
    "gate_off": {
     "status": "UNSUPPORTED",
@@ -47653,7 +47612,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.910, baseline=0.913)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.904, baseline=0.913)."
    }
   },
   {
@@ -47668,10 +47627,7 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "coolant_setpoint",
-    "machine_load",
-    "machine_load_setpoint",
-    "vibration"
+    "coolant_setpoint"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -47706,10 +47662,8 @@
    "identifiable_in_truth": false,
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load"
-   ],
-   "z_valid_in_truth": true,
+   "adjustment_set": [],
+   "z_valid_in_truth": false,
    "gate_on": {
     "status": "UNSUPPORTED",
     "effect": null,
@@ -47718,17 +47672,17 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.574, baseline=0.524)."
+    "reason": "The identified graph has no possibly-directed path from temperature to machine_load_setpoint, so it implies a zero total effect given adjustment set []. The dat"
    },
    "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
+    "status": "ESTIMATED",
+    "effect": 0.09477959733488683,
     "ci": [
-     null,
-     null
+     0.093973139574175,
+     0.09564973833802465
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.574, baseline=0.524)."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
    }
   },
   {
@@ -47756,10 +47710,7 @@
    "identifiable_in_truth": false,
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint"
-   ],
+   "adjustment_set": [],
    "z_valid_in_truth": false,
    "gate_on": {
     "status": "UNSUPPORTED",
@@ -47769,17 +47720,17 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.574, baseline=0.524)."
+    "reason": "The identified graph has no possibly-directed path from temperature to coolant_setpoint, so it implies a zero total effect given adjustment set []. The data rej"
    },
    "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
+    "status": "ESTIMATED",
+    "effect": -0.5499270969577985,
     "ci": [
-     null,
-     null
+     -0.6643398530792448,
+     -0.43012458605270343
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.574, baseline=0.524)."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
    }
   },
   {
@@ -47794,30 +47745,28 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "coolant_setpoint",
-    "machine_load",
-    "machine_load_setpoint"
+    "coolant_setpoint"
    ],
    "z_valid_in_truth": false,
    "gate_on": {
-    "status": "UNSUPPORTED",
-    "effect": null,
+    "status": "ESTIMATED",
+    "effect": -0.0024363282071213632,
     "ci": [
-     null,
-     null
+     -0.005797519959268893,
+     0.000711735217920762
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.879, baseline=0.871)."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['coolant_setpoint']."
    },
    "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
+    "status": "ESTIMATED",
+    "effect": -0.0024363282071213632,
     "ci": [
-     null,
-     null
+     -0.005797519959268893,
+     0.000711735217920762
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.879, baseline=0.871)."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['coolant_setpoint']."
    }
   },
   {
@@ -47832,10 +47781,9 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint"
+    "failure"
    ],
-   "z_valid_in_truth": true,
+   "z_valid_in_truth": false,
    "gate_on": {
     "status": "UNSUPPORTED",
     "effect": null,
@@ -47844,17 +47792,17 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.574, baseline=0.524)."
+    "reason": "The identified graph has no possibly-directed path from temperature to vibration, so it implies a zero total effect given adjustment set ['failure']. The data r"
    },
    "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
+    "status": "ESTIMATED",
+    "effect": 0.5225684879883099,
     "ci": [
-     null,
-     null
+     0.5164060319561614,
+     0.5294824775504382
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.574, baseline=0.524)."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['failure']."
    }
   },
   {
@@ -47866,33 +47814,10 @@
    "truth": "null",
    "oracle_effect": 0.0,
    "identifiable_in_truth": false,
-   "identification_status": "IDENTIFIED",
-   "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint"
-   ],
-   "z_valid_in_truth": true,
-   "gate_on": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.574, baseline=0.524)."
-   },
-   "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.574, baseline=0.524)."
-   }
+   "identification_status": "UNSUPPORTED",
+   "implied_null_effect": false,
+   "adjustment_set": null,
+   "z_valid_in_truth": null
   },
   {
    "seed": 43,
@@ -47905,12 +47830,8 @@
    "identifiable_in_truth": false,
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint",
-    "vibration"
-   ],
-   "z_valid_in_truth": true,
+   "adjustment_set": [],
+   "z_valid_in_truth": false,
    "gate_on": {
     "status": "UNSUPPORTED",
     "effect": null,
@@ -47919,17 +47840,17 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.573, baseline=0.524)."
+    "reason": "The identified graph has no possibly-directed path from temperature to failure, so it implies a zero total effect given adjustment set []. The data reject this "
    },
    "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
+    "status": "ESTIMATED",
+    "effect": 0.07242809372376247,
     "ci": [
-     null,
-     null
+     0.06556578790576734,
+     0.07957005873426032
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.573, baseline=0.524)."
+    "reason": "Estimated binary total causal contrast via logistic_g_computation using formal GAC adjustment set []."
    }
   },
   {
@@ -47944,9 +47865,9 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "machine_load"
+    "failure"
    ],
-   "z_valid_in_truth": true,
+   "z_valid_in_truth": false,
    "gate_on": {
     "status": "UNSUPPORTED",
     "effect": null,
@@ -47955,17 +47876,17 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.767, baseline=0.750)."
+    "reason": "The identified graph has no possibly-directed path from vibration to machine_load_setpoint, so it implies a zero total effect given adjustment set ['failure']. "
    },
    "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
+    "status": "ESTIMATED",
+    "effect": 0.09620786768220524,
     "ci": [
-     null,
-     null
+     0.09560394351554796,
+     0.09689653660510852
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.767, baseline=0.750)."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['failure']."
    }
   },
   {
@@ -47994,29 +47915,28 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint"
+    "failure"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
-    "status": "UNSUPPORTED",
-    "effect": null,
+    "status": "ESTIMATED",
+    "effect": 0.05087090032928643,
     "ci": [
-     null,
-     null
+     -0.052219280497673014,
+     0.13534510769187869
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.768, baseline=0.751)."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['failure']."
    },
    "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
+    "status": "ESTIMATED",
+    "effect": 0.05087090032928643,
     "ci": [
-     null,
-     null
+     -0.052219280497673014,
+     0.13534510769187869
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.768, baseline=0.751)."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['failure']."
    }
   },
   {
@@ -48032,29 +47952,28 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "coolant_setpoint",
-    "machine_load",
-    "machine_load_setpoint"
+    "failure"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
-    "status": "UNSUPPORTED",
-    "effect": null,
+    "status": "ESTIMATED",
+    "effect": -0.0014080635513273876,
     "ci": [
-     null,
-     null
+     -0.005648228140523059,
+     0.0023422283190241994
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.768, baseline=0.750)."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['coolant_setpoint', 'failure']."
    },
    "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
+    "status": "ESTIMATED",
+    "effect": -0.0014080635513273876,
     "ci": [
-     null,
-     null
+     -0.005648228140523059,
+     0.0023422283190241994
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.768, baseline=0.750)."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['coolant_setpoint', 'failure']."
    }
   },
   {
@@ -48069,10 +47988,9 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint"
+    "failure"
    ],
-   "z_valid_in_truth": true,
+   "z_valid_in_truth": false,
    "gate_on": {
     "status": "UNSUPPORTED",
     "effect": null,
@@ -48081,17 +47999,17 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.768, baseline=0.751)."
+    "reason": "The identified graph has no possibly-directed path from vibration to temperature, so it implies a zero total effect given adjustment set ['failure']. The data r"
    },
    "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
+    "status": "ESTIMATED",
+    "effect": 6.370970268530414,
     "ci": [
-     null,
-     null
+     6.3190101194717645,
+     6.425733892991387
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.768, baseline=0.751)."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['failure']."
    }
   },
   {
@@ -48106,10 +48024,12 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
+    "failure",
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
-   "z_valid_in_truth": true,
+   "z_valid_in_truth": false,
    "gate_on": {
     "status": "UNSUPPORTED",
     "effect": null,
@@ -48118,7 +48038,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.768, baseline=0.751)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.768, baseline=0.750)."
    },
    "gate_off": {
     "status": "UNSUPPORTED",
@@ -48128,7 +48048,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.768, baseline=0.751)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.768, baseline=0.750)."
    }
   },
   {
@@ -48140,33 +48060,10 @@
    "truth": "causal",
    "oracle_effect": 0.03537031157706495,
    "identifiable_in_truth": false,
-   "identification_status": "IDENTIFIED",
+   "identification_status": "UNSUPPORTED",
    "implied_null_effect": false,
-   "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint"
-   ],
-   "z_valid_in_truth": true,
-   "gate_on": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.768, baseline=0.751)."
-   },
-   "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.768, baseline=0.751)."
-   }
+   "adjustment_set": null,
+   "z_valid_in_truth": null
   },
   {
    "seed": 43,
@@ -48180,7 +48077,8 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "machine_load"
+    "machine_load",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -48231,7 +48129,8 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -48269,7 +48168,8 @@
    "adjustment_set": [
     "coolant_setpoint",
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -48342,10 +48242,12 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
+    "failure",
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
-   "z_valid_in_truth": true,
+   "z_valid_in_truth": false,
    "gate_on": {
     "status": "UNSUPPORTED",
     "effect": null,
@@ -48381,7 +48283,7 @@
    "adjustment_set": [
     "machine_load",
     "machine_load_setpoint",
-    "vibration"
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -48392,7 +48294,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.952, baseline=0.948)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.953, baseline=0.948)."
    },
    "gate_off": {
     "status": "UNSUPPORTED",
@@ -48402,7 +48304,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.952, baseline=0.948)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.953, baseline=0.948)."
    }
   },
   {
@@ -48416,30 +48318,27 @@
    "identifiable_in_truth": false,
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load",
-    "vibration"
-   ],
-   "z_valid_in_truth": true,
+   "adjustment_set": [],
+   "z_valid_in_truth": false,
    "gate_on": {
-    "status": "ESTIMATED",
-    "effect": 0.00013686458339623453,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     -0.00031206442982698864,
-     0.000590369919230152
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'vibration']."
+    "reason": "The identified graph has no possibly-directed path from failure to machine_load_setpoint, so it implies a zero total effect given adjustment set []. The data re"
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": 0.00013686458339623453,
+    "effect": 0.0452643471380233,
     "ci": [
-     -0.00031206442982698864,
-     0.000590369919230152
+     0.04306102636684592,
+     0.04780900312196189
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'vibration']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
    }
   },
   {
@@ -48455,28 +48354,28 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "machine_load_setpoint",
-    "vibration"
+    "temperature"
    ],
    "z_valid_in_truth": false,
    "gate_on": {
-    "status": "ESTIMATED",
-    "effect": 0.0001125151652227041,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     -0.00014750448774649704,
-     0.00037593934896373583
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load_setpoint', 'vibration']."
+    "reason": "The identified graph has no possibly-directed path from failure to machine_load, so it implies a zero total effect given adjustment set ['machine_load_setpoint'"
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": 0.0001125151652227041,
+    "effect": 0.0008556928397961405,
     "ci": [
-     -0.00014750448774649704,
-     0.00037593934896373583
+     0.00048646614627661236,
+     0.001300696187696318
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load_setpoint', 'vibration']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load_setpoint', 'temperature']."
    }
   },
   {
@@ -48490,31 +48389,27 @@
    "identifiable_in_truth": false,
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint",
-    "vibration"
-   ],
+   "adjustment_set": [],
    "z_valid_in_truth": true,
    "gate_on": {
     "status": "ESTIMATED",
-    "effect": 0.020670348300534158,
+    "effect": 0.04473447674417841,
     "ci": [
-     -0.06819797580397999,
-     0.12034022166267287
+     -0.04127707875193902,
+     0.13990604759770317
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'vibration']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": 0.020670348300534158,
+    "effect": 0.04473447674417841,
     "ci": [
-     -0.06819797580397999,
-     0.12034022166267287
+     -0.04127707875193902,
+     0.13990604759770317
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'vibration']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
    }
   },
   {
@@ -48529,31 +48424,28 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "coolant_setpoint",
-    "machine_load",
-    "machine_load_setpoint",
-    "vibration"
+    "coolant_setpoint"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
     "status": "ESTIMATED",
-    "effect": -1.9994778366339006e-05,
+    "effect": -0.0006916762184232539,
     "ci": [
-     -0.0030497172114401392,
-     0.0036860993223561973
+     -0.0033395097872809918,
+     0.002102296534387893
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['coolant_setpoint', 'machine_load', 'machine_load_setpoint', '"
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['coolant_setpoint']."
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": -1.9994778366339006e-05,
+    "effect": -0.0006916762184232539,
     "ci": [
-     -0.0030497172114401392,
-     0.0036860993223561973
+     -0.0033395097872809918,
+     0.002102296534387893
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['coolant_setpoint', 'machine_load', 'machine_load_setpoint', '"
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['coolant_setpoint']."
    }
   },
   {
@@ -48567,31 +48459,27 @@
    "identifiable_in_truth": false,
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint",
-    "vibration"
-   ],
-   "z_valid_in_truth": true,
+   "adjustment_set": [],
+   "z_valid_in_truth": false,
    "gate_on": {
-    "status": "ESTIMATED",
-    "effect": -0.013658551783521489,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     -0.05675654694863397,
-     0.02797011919174466
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'vibration']."
+    "reason": "The identified graph has no possibly-directed path from failure to temperature, so it implies a zero total effect given adjustment set []. The data reject this "
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": -0.013658551783521489,
+    "effect": 2.9742158276721256,
     "ci": [
-     -0.05675654694863397,
-     0.02797011919174466
+     2.815935003537552,
+     3.164726434248625
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'vibration']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
    }
   },
   {
@@ -48622,28 +48510,28 @@
    "adjustment_set": [
     "machine_load",
     "machine_load_setpoint",
-    "vibration"
+    "temperature"
    ],
    "z_valid_in_truth": false,
    "gate_on": {
     "status": "ESTIMATED",
-    "effect": -0.0018587990801677279,
+    "effect": -0.0017413771840324443,
     "ci": [
-     -0.00916522428539004,
-     0.005263861875851466
+     -0.0091849435099558,
+     0.005407196658608985
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'vibration']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'temperature']."
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": -0.0018587990801677279,
+    "effect": -0.0017413771840324443,
     "ci": [
-     -0.00916522428539004,
-     0.005263861875851466
+     -0.0091849435099558,
+     0.005407196658608985
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'vibration']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'temperature']."
    }
   },
   {
@@ -60507,27 +60395,29 @@
    "identifiable_in_truth": true,
    "identification_status": "IDENTIFIED",
    "implied_null_effect": false,
-   "adjustment_set": [],
-   "z_valid_in_truth": true,
+   "adjustment_set": [
+    "vibration"
+   ],
+   "z_valid_in_truth": false,
    "gate_on": {
-    "status": "ESTIMATED",
-    "effect": 0.09700659017853064,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     0.09662231786830773,
-     0.09742406122691244
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.630, baseline=0.574)."
    },
    "gate_off": {
-    "status": "ESTIMATED",
-    "effect": 0.09700659017853064,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     0.09662231786830773,
-     0.09742406122691244
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.630, baseline=0.574)."
    }
   },
   {
@@ -60644,18 +60534,18 @@
    "oracle_effect": 0.5379936798946181,
    "identifiable_in_truth": true,
    "identification_status": "IDENTIFIED",
-   "implied_null_effect": false,
+   "implied_null_effect": true,
    "adjustment_set": [],
    "z_valid_in_truth": true,
    "gate_on": {
-    "status": "ESTIMATED",
-    "effect": 0.5332343267434911,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     0.5304643597972575,
-     0.5353342744392195
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
+    "reason": "The identified graph has no possibly-directed path from machine_load_setpoint to vibration, so it implies a zero total effect given adjustment set []. The data "
    },
    "gate_off": {
     "status": "ESTIMATED",
@@ -60679,27 +60569,29 @@
    "identifiable_in_truth": true,
    "identification_status": "IDENTIFIED",
    "implied_null_effect": false,
-   "adjustment_set": [],
-   "z_valid_in_truth": true,
+   "adjustment_set": [
+    "vibration"
+   ],
+   "z_valid_in_truth": false,
    "gate_on": {
-    "status": "ESTIMATED",
-    "effect": 10.670915070612295,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     10.627766419283567,
-     10.71730460093942
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.630, baseline=0.574)."
    },
    "gate_off": {
-    "status": "ESTIMATED",
-    "effect": 10.670915070612295,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     10.627766419283567,
-     10.71730460093942
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.630, baseline=0.574)."
    }
   },
   {
@@ -60712,18 +60604,18 @@
    "oracle_effect": 0.0794251938532426,
    "identifiable_in_truth": true,
    "identification_status": "IDENTIFIED",
-   "implied_null_effect": false,
+   "implied_null_effect": true,
    "adjustment_set": [],
    "z_valid_in_truth": true,
    "gate_on": {
-    "status": "ESTIMATED",
-    "effect": 0.08134552919881746,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     0.07542607443132583,
-     0.08696817612875699
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated binary total causal contrast via logistic_g_computation using formal GAC adjustment set []."
+    "reason": "The identified graph has no possibly-directed path from machine_load_setpoint to failure, so it implies a zero total effect given adjustment set []. The data re"
    },
    "gate_off": {
     "status": "ESTIMATED",
@@ -60762,7 +60654,8 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "vibration"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -60773,7 +60666,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.699, baseline=0.650)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.822, baseline=0.788)."
    },
    "gate_off": {
     "status": "UNSUPPORTED",
@@ -60783,7 +60676,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.699, baseline=0.650)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.822, baseline=0.788)."
    }
   },
   {
@@ -60799,7 +60692,8 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "coolant_setpoint",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "vibration"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -60810,7 +60704,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.700, baseline=0.650)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.822, baseline=0.788)."
    },
    "gate_off": {
     "status": "UNSUPPORTED",
@@ -60820,7 +60714,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.700, baseline=0.650)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.822, baseline=0.788)."
    }
   },
   {
@@ -60835,7 +60729,8 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "vibration"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -60846,7 +60741,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.699, baseline=0.650)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.822, baseline=0.788)."
    },
    "gate_off": {
     "status": "UNSUPPORTED",
@@ -60856,7 +60751,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.699, baseline=0.650)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.822, baseline=0.788)."
    }
   },
   {
@@ -60868,32 +60763,10 @@
    "truth": "causal",
    "oracle_effect": 0.53980432241049,
    "identifiable_in_truth": true,
-   "identification_status": "IDENTIFIED",
+   "identification_status": "UNSUPPORTED",
    "implied_null_effect": false,
-   "adjustment_set": [
-    "machine_load_setpoint"
-   ],
-   "z_valid_in_truth": true,
-   "gate_on": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.699, baseline=0.650)."
-   },
-   "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.699, baseline=0.650)."
-   }
+   "adjustment_set": null,
+   "z_valid_in_truth": null
   },
   {
    "seed": 44,
@@ -60907,7 +60780,8 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": false,
    "adjustment_set": [
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "vibration"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -60918,7 +60792,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.699, baseline=0.650)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.822, baseline=0.788)."
    },
    "gate_off": {
     "status": "UNSUPPORTED",
@@ -60928,7 +60802,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.699, baseline=0.650)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.822, baseline=0.788)."
    }
   },
   {
@@ -60941,11 +60815,12 @@
    "oracle_effect": 0.07730809226592664,
    "identifiable_in_truth": true,
    "identification_status": "IDENTIFIED",
-   "implied_null_effect": false,
+   "implied_null_effect": true,
    "adjustment_set": [
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "vibration"
    ],
-   "z_valid_in_truth": true,
+   "z_valid_in_truth": false,
    "gate_on": {
     "status": "UNSUPPORTED",
     "effect": null,
@@ -60954,7 +60829,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.699, baseline=0.650)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.822, baseline=0.788)."
    },
    "gate_off": {
     "status": "UNSUPPORTED",
@@ -60964,7 +60839,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.699, baseline=0.650)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.822, baseline=0.788)."
    }
   },
   {
@@ -61013,28 +60888,29 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "vibration"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
     "status": "ESTIMATED",
-    "effect": 0.0002876155370800104,
+    "effect": 1.7751738673021933e-05,
     "ci": [
-     -6.238835774610982e-05,
-     0.0006227016372526428
+     -0.00023281227532377657,
+     0.0002126855386972743
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load_setpoint']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load_setpoint', 'vibration']."
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": 0.0002876155370800104,
+    "effect": 1.7751738673021933e-05,
     "ci": [
-     -6.238835774610982e-05,
-     0.0006227016372526428
+     -0.00023281227532377657,
+     0.0002126855386972743
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load_setpoint']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load_setpoint', 'vibration']."
    }
   },
   {
@@ -61116,30 +60992,27 @@
    "identifiable_in_truth": false,
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint"
-   ],
+   "adjustment_set": [],
    "z_valid_in_truth": true,
    "gate_on": {
     "status": "ESTIMATED",
-    "effect": 0.0006967714111372203,
+    "effect": 0.0028757825419898353,
     "ci": [
-     -0.0008458927020458472,
-     0.002388699160752728
+     -0.01231590716465939,
+     0.017929372049314475
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": 0.0006967714111372203,
+    "effect": 0.0028757825419898353,
     "ci": [
-     -0.0008458927020458472,
-     0.002388699160752728
+     -0.01231590716465939,
+     0.017929372049314475
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
    }
   },
   {
@@ -61155,28 +61028,29 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "vibration"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
     "status": "ESTIMATED",
-    "effect": -0.005077695682416561,
+    "effect": -0.005124373495618784,
     "ci": [
-     -0.009594432506641581,
-     0.001664508668838139
+     -0.009741054599338739,
+     0.0015525830117400837
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'vibration']."
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": -0.005077695682416561,
+    "effect": -0.005124373495618784,
     "ci": [
-     -0.009594432506641581,
-     0.001664508668838139
+     -0.009741054599338739,
+     0.0015525830117400837
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'vibration']."
    }
   },
   {
@@ -61190,31 +61064,27 @@
    "identifiable_in_truth": false,
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint",
-    "vibration"
-   ],
+   "adjustment_set": [],
    "z_valid_in_truth": true,
    "gate_on": {
     "status": "ESTIMATED",
-    "effect": -0.0015576307670699951,
+    "effect": -0.0012989679393625442,
     "ci": [
-     -0.005644501532121985,
-     0.0028946774988944345
+     -0.006560956252402628,
+     0.00433723282963556
     ],
     "block": null,
-    "reason": "Estimated binary total causal contrast via logistic_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'vibration']."
+    "reason": "Estimated binary total causal contrast via logistic_g_computation using formal GAC adjustment set []."
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": -0.0015576307670699951,
+    "effect": -0.0012989679393625442,
     "ci": [
-     -0.005644501532121985,
-     0.0028946774988944345
+     -0.006560956252402628,
+     0.00433723282963556
     ],
     "block": null,
-    "reason": "Estimated binary total causal contrast via logistic_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'vibration']."
+    "reason": "Estimated binary total causal contrast via logistic_g_computation using formal GAC adjustment set []."
    }
   },
   {
@@ -61266,7 +61136,8 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "coolant_setpoint",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "vibration"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -61277,7 +61148,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.927, baseline=0.948)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.926, baseline=0.948)."
    },
    "gate_off": {
     "status": "UNSUPPORTED",
@@ -61287,7 +61158,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.927, baseline=0.948)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.926, baseline=0.948)."
    }
   },
   {
@@ -61352,9 +61223,7 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "coolant_setpoint",
-    "machine_load",
-    "machine_load_setpoint"
+    "coolant_setpoint"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -61392,44 +61261,6 @@
    "adjustment_set": [
     "coolant_setpoint",
     "machine_load",
-    "machine_load_setpoint"
-   ],
-   "z_valid_in_truth": true,
-   "gate_on": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.927, baseline=0.948)."
-   },
-   "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.927, baseline=0.948)."
-   }
-  },
-  {
-   "seed": 44,
-   "regime": "pre_shift",
-   "variant": "rcit_all_tiers",
-   "treatment": "coolant_flow",
-   "outcome": "failure",
-   "truth": "null",
-   "oracle_effect": 0.0,
-   "identifiable_in_truth": false,
-   "identification_status": "IDENTIFIED",
-   "implied_null_effect": true,
-   "adjustment_set": [
-    "coolant_setpoint",
-    "machine_load",
     "machine_load_setpoint",
     "vibration"
    ],
@@ -61453,6 +61284,42 @@
     ],
     "block": null,
     "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.925, baseline=0.948)."
+   }
+  },
+  {
+   "seed": 44,
+   "regime": "pre_shift",
+   "variant": "rcit_all_tiers",
+   "treatment": "coolant_flow",
+   "outcome": "failure",
+   "truth": "null",
+   "oracle_effect": 0.0,
+   "identifiable_in_truth": false,
+   "identification_status": "IDENTIFIED",
+   "implied_null_effect": true,
+   "adjustment_set": [
+    "coolant_setpoint"
+   ],
+   "z_valid_in_truth": true,
+   "gate_on": {
+    "status": "UNSUPPORTED",
+    "effect": null,
+    "ci": [
+     null,
+     null
+    ],
+    "block": null,
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.927, baseline=0.948)."
+   },
+   "gate_off": {
+    "status": "UNSUPPORTED",
+    "effect": null,
+    "ci": [
+     null,
+     null
+    ],
+    "block": null,
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.927, baseline=0.948)."
    }
   },
   {
@@ -61501,7 +61368,8 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "vibration"
    ],
    "z_valid_in_truth": false,
    "gate_on": {
@@ -61516,13 +61384,13 @@
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": 0.009987722295649593,
+    "effect": 0.0038559887781199897,
     "ci": [
-     0.008628886549727469,
-     0.011912518753211027
+     0.0033000491461571218,
+     0.004732244950015752
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load_setpoint']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load_setpoint', 'vibration']."
    }
   },
   {
@@ -61606,30 +61474,27 @@
    "identifiable_in_truth": false,
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint"
-   ],
-   "z_valid_in_truth": true,
+   "adjustment_set": [],
+   "z_valid_in_truth": false,
    "gate_on": {
-    "status": "ESTIMATED",
-    "effect": -0.0016752141917866226,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     -0.00584209461167492,
-     0.001973912952105962
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint']."
+    "reason": "The identified graph has no possibly-directed path from temperature to vibration, so it implies a zero total effect given adjustment set []. The data reject thi"
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": -0.0016752141917866226,
+    "effect": 0.4889046778847268,
     "ci": [
-     -0.00584209461167492,
-     0.001973912952105962
+     0.47592667173890957,
+     0.5045648977027863
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
    }
   },
   {
@@ -61638,43 +61503,6 @@
    "variant": "rcit_all_tiers",
    "treatment": "temperature",
    "outcome": "pressure",
-   "truth": "null",
-   "oracle_effect": 0.0,
-   "identifiable_in_truth": false,
-   "identification_status": "IDENTIFIED",
-   "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint"
-   ],
-   "z_valid_in_truth": true,
-   "gate_on": {
-    "status": "ESTIMATED",
-    "effect": 0.013117526319547324,
-    "ci": [
-     -0.0032545601991746053,
-     0.023601337108109993
-    ],
-    "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint']."
-   },
-   "gate_off": {
-    "status": "ESTIMATED",
-    "effect": 0.013117526319547324,
-    "ci": [
-     -0.0032545601991746053,
-     0.023601337108109993
-    ],
-    "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint']."
-   }
-  },
-  {
-   "seed": 44,
-   "regime": "pre_shift",
-   "variant": "rcit_all_tiers",
-   "treatment": "temperature",
-   "outcome": "failure",
    "truth": "null",
    "oracle_effect": 0.0,
    "identifiable_in_truth": false,
@@ -61688,23 +61516,57 @@
    "z_valid_in_truth": true,
    "gate_on": {
     "status": "ESTIMATED",
-    "effect": 0.002504219544546743,
+    "effect": 0.01322992490212016,
     "ci": [
-     -0.006999540602460288,
-     0.012258791941168445
+     -0.002977146093029148,
+     0.02402160300576917
     ],
     "block": null,
-    "reason": "Estimated binary total causal contrast via logistic_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'vibration']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'vibration']."
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": 0.002504219544546743,
+    "effect": 0.01322992490212016,
     "ci": [
-     -0.006999540602460288,
-     0.012258791941168445
+     -0.002977146093029148,
+     0.02402160300576917
     ],
     "block": null,
-    "reason": "Estimated binary total causal contrast via logistic_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'vibration']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'vibration']."
+   }
+  },
+  {
+   "seed": 44,
+   "regime": "pre_shift",
+   "variant": "rcit_all_tiers",
+   "treatment": "temperature",
+   "outcome": "failure",
+   "truth": "null",
+   "oracle_effect": 0.0,
+   "identifiable_in_truth": false,
+   "identification_status": "IDENTIFIED",
+   "implied_null_effect": true,
+   "adjustment_set": [],
+   "z_valid_in_truth": false,
+   "gate_on": {
+    "status": "UNSUPPORTED",
+    "effect": null,
+    "ci": [
+     null,
+     null
+    ],
+    "block": null,
+    "reason": "The identified graph has no possibly-directed path from temperature to failure, so it implies a zero total effect given adjustment set []. The data reject this "
+   },
+   "gate_off": {
+    "status": "ESTIMATED",
+    "effect": 0.08008804056009518,
+    "ci": [
+     0.07123582272674417,
+     0.09122485297455625
+    ],
+    "block": null,
+    "reason": "Estimated binary total causal contrast via logistic_g_computation using formal GAC adjustment set []."
    }
   },
   {
@@ -61718,10 +61580,8 @@
    "identifiable_in_truth": false,
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load"
-   ],
-   "z_valid_in_truth": true,
+   "adjustment_set": [],
+   "z_valid_in_truth": false,
    "gate_on": {
     "status": "UNSUPPORTED",
     "effect": null,
@@ -61730,17 +61590,17 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.784, baseline=0.741)."
+    "reason": "The identified graph has no possibly-directed path from vibration to machine_load_setpoint, so it implies a zero total effect given adjustment set []. The data "
    },
    "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
+    "status": "ESTIMATED",
+    "effect": 0.09606817049481298,
     "ci": [
-     null,
-     null
+     0.09561868526319842,
+     0.09661466127269816
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.784, baseline=0.741)."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
    }
   },
   {
@@ -61768,30 +61628,27 @@
    "identifiable_in_truth": false,
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint"
-   ],
+   "adjustment_set": [],
    "z_valid_in_truth": true,
    "gate_on": {
-    "status": "UNSUPPORTED",
-    "effect": null,
+    "status": "ESTIMATED",
+    "effect": 0.018318462204700126,
     "ci": [
-     null,
-     null
+     -0.08037674566287674,
+     0.1073575180291772
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.784, baseline=0.741)."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
    },
    "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
+    "status": "ESTIMATED",
+    "effect": 0.018318462204700126,
     "ci": [
-     null,
-     null
+     -0.08037674566287674,
+     0.1073575180291772
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.784, baseline=0.741)."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
    }
   },
   {
@@ -61806,30 +61663,28 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "coolant_setpoint",
-    "machine_load",
-    "machine_load_setpoint"
+    "coolant_setpoint"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
-    "status": "UNSUPPORTED",
-    "effect": null,
+    "status": "ESTIMATED",
+    "effect": -0.0024224906231431476,
     "ci": [
-     null,
-     null
+     -0.005345557763217012,
+     0.0006636646776350132
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.784, baseline=0.741)."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['coolant_setpoint']."
    },
    "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
+    "status": "ESTIMATED",
+    "effect": -0.0024224906231431476,
     "ci": [
-     null,
-     null
+     -0.005345557763217012,
+     0.0006636646776350132
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.784, baseline=0.741)."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['coolant_setpoint']."
    }
   },
   {
@@ -61843,11 +61698,8 @@
    "identifiable_in_truth": false,
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint"
-   ],
-   "z_valid_in_truth": true,
+   "adjustment_set": [],
+   "z_valid_in_truth": false,
    "gate_on": {
     "status": "UNSUPPORTED",
     "effect": null,
@@ -61856,17 +61708,17 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.784, baseline=0.741)."
+    "reason": "The identified graph has no possibly-directed path from vibration to temperature, so it implies a zero total effect given adjustment set []. The data reject thi"
    },
    "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
+    "status": "ESTIMATED",
+    "effect": 6.313255406734186,
     "ci": [
-     null,
-     null
+     6.23508904853787,
+     6.404396167058965
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.784, baseline=0.741)."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
    }
   },
   {
@@ -61878,33 +61730,10 @@
    "truth": "null",
    "oracle_effect": 0.0,
    "identifiable_in_truth": false,
-   "identification_status": "IDENTIFIED",
-   "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint"
-   ],
-   "z_valid_in_truth": true,
-   "gate_on": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.784, baseline=0.741)."
-   },
-   "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.784, baseline=0.741)."
-   }
+   "identification_status": "UNSUPPORTED",
+   "implied_null_effect": false,
+   "adjustment_set": null,
+   "z_valid_in_truth": null
   },
   {
    "seed": 44,
@@ -61916,12 +61745,9 @@
    "oracle_effect": 0.03580373183947318,
    "identifiable_in_truth": false,
    "identification_status": "IDENTIFIED",
-   "implied_null_effect": false,
-   "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint"
-   ],
-   "z_valid_in_truth": true,
+   "implied_null_effect": true,
+   "adjustment_set": [],
+   "z_valid_in_truth": false,
    "gate_on": {
     "status": "UNSUPPORTED",
     "effect": null,
@@ -61930,17 +61756,17 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.784, baseline=0.741)."
+    "reason": "The identified graph has no possibly-directed path from vibration to failure, so it implies a zero total effect given adjustment set []. The data reject this (9"
    },
    "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
+    "status": "ESTIMATED",
+    "effect": 0.0811965794424636,
     "ci": [
-     null,
-     null
+     0.07552888491896648,
+     0.08728869496766971
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.784, baseline=0.741)."
+    "reason": "Estimated binary total causal contrast via logistic_g_computation using formal GAC adjustment set []."
    }
   },
   {
@@ -61955,7 +61781,8 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "machine_load"
+    "machine_load",
+    "vibration"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -61966,7 +61793,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.956, baseline=0.945)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.957, baseline=0.946)."
    },
    "gate_off": {
     "status": "UNSUPPORTED",
@@ -61976,7 +61803,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.956, baseline=0.945)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.957, baseline=0.946)."
    }
   },
   {
@@ -62006,7 +61833,8 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "vibration"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -62044,7 +61872,8 @@
    "adjustment_set": [
     "coolant_setpoint",
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "vibration"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -62055,7 +61884,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.956, baseline=0.945)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.956, baseline=0.946)."
    },
    "gate_off": {
     "status": "UNSUPPORTED",
@@ -62065,7 +61894,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.956, baseline=0.945)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.956, baseline=0.946)."
    }
   },
   {
@@ -62081,7 +61910,8 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "vibration"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -62191,11 +62021,8 @@
    "identifiable_in_truth": false,
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load",
-    "vibration"
-   ],
-   "z_valid_in_truth": true,
+   "adjustment_set": [],
+   "z_valid_in_truth": false,
    "gate_on": {
     "status": "UNSUPPORTED",
     "effect": null,
@@ -62204,17 +62031,17 @@
      null
     ],
     "block": null,
-    "reason": "The identified graph has no possibly-directed path from failure to machine_load_setpoint, so it implies a zero total effect given adjustment set ['machine_load'"
+    "reason": "The identified graph has no possibly-directed path from failure to machine_load_setpoint, so it implies a zero total effect given adjustment set []. The data re"
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": 0.0005002767889001891,
+    "effect": 0.04710205022508318,
     "ci": [
-     0.00013148372770654948,
-     0.001002345116721265
+     0.04534548494332436,
+     0.04926004989828634
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'vibration']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
    }
   },
   {
@@ -62265,31 +62092,27 @@
    "identifiable_in_truth": false,
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint",
-    "vibration"
-   ],
+   "adjustment_set": [],
    "z_valid_in_truth": true,
    "gate_on": {
     "status": "ESTIMATED",
-    "effect": -0.041815141915027,
+    "effect": -0.02562739505361833,
     "ci": [
-     -0.16891395831435094,
-     0.07318097264061182
+     -0.13674627497556752,
+     0.08491388506456454
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'vibration']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": -0.041815141915027,
+    "effect": -0.02562739505361833,
     "ci": [
-     -0.16891395831435094,
-     0.07318097264061182
+     -0.13674627497556752,
+     0.08491388506456454
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'vibration']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
    }
   },
   {
@@ -62304,31 +62127,28 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "coolant_setpoint",
-    "machine_load",
-    "machine_load_setpoint",
-    "vibration"
+    "coolant_setpoint"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
     "status": "ESTIMATED",
-    "effect": -0.00028939577526898574,
+    "effect": -0.0013294902832576838,
     "ci": [
-     -0.003962649809473096,
-     0.004060361548005354
+     -0.004173815026348749,
+     0.002586653935659023
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['coolant_setpoint', 'machine_load', 'machine_load_setpoint', '"
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['coolant_setpoint']."
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": -0.00028939577526898574,
+    "effect": -0.0013294902832576838,
     "ci": [
-     -0.003962649809473096,
-     0.004060361548005354
+     -0.004173815026348749,
+     0.002586653935659023
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['coolant_setpoint', 'machine_load', 'machine_load_setpoint', '"
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['coolant_setpoint']."
    }
   },
   {
@@ -62342,31 +62162,27 @@
    "identifiable_in_truth": false,
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint",
-    "vibration"
-   ],
-   "z_valid_in_truth": true,
+   "adjustment_set": [],
+   "z_valid_in_truth": false,
    "gate_on": {
-    "status": "ESTIMATED",
-    "effect": 0.023123232688995188,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     -0.08035618485970683,
-     0.12793240002795556
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'vibration']."
+    "reason": "The identified graph has no possibly-directed path from failure to temperature, so it implies a zero total effect given adjustment set []. The data reject this "
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": 0.023123232688995188,
+    "effect": 3.089748088806971,
     "ci": [
-     -0.08035618485970683,
-     0.12793240002795556
+     2.9474414648762477,
+     3.2473657147653756
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'vibration']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
    }
   },
   {
@@ -62378,10 +62194,30 @@
    "truth": "null",
    "oracle_effect": 0.0,
    "identifiable_in_truth": false,
-   "identification_status": "UNSUPPORTED",
-   "implied_null_effect": false,
-   "adjustment_set": null,
-   "z_valid_in_truth": null
+   "identification_status": "IDENTIFIED",
+   "implied_null_effect": true,
+   "adjustment_set": [],
+   "z_valid_in_truth": false,
+   "gate_on": {
+    "status": "UNSUPPORTED",
+    "effect": null,
+    "ci": [
+     null,
+     null
+    ],
+    "block": null,
+    "reason": "The identified graph has no possibly-directed path from failure to vibration, so it implies a zero total effect given adjustment set []. The data reject this (9"
+   },
+   "gate_off": {
+    "status": "ESTIMATED",
+    "effect": 0.26271087789607384,
+    "ci": [
+     0.2531481344333204,
+     0.27341631232517366
+    ],
+    "block": null,
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set []."
+   }
   },
   {
    "seed": 44,
@@ -74482,9 +74318,10 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
-   "z_valid_in_truth": true,
+   "z_valid_in_truth": false,
    "gate_on": {
     "status": "UNSUPPORTED",
     "effect": null,
@@ -74493,7 +74330,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.688, baseline=0.653)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.736, baseline=0.712)."
    },
    "gate_off": {
     "status": "UNSUPPORTED",
@@ -74503,7 +74340,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.688, baseline=0.653)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.736, baseline=0.712)."
    }
   },
   {
@@ -74519,9 +74356,10 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "coolant_setpoint",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
-   "z_valid_in_truth": true,
+   "z_valid_in_truth": false,
    "gate_on": {
     "status": "UNSUPPORTED",
     "effect": null,
@@ -74530,7 +74368,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.689, baseline=0.653)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.888, baseline=0.877)."
    },
    "gate_off": {
     "status": "UNSUPPORTED",
@@ -74540,7 +74378,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.689, baseline=0.653)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.888, baseline=0.877)."
    }
   },
   {
@@ -74552,32 +74390,10 @@
    "truth": "causal",
    "oracle_effect": 6.401507919784166,
    "identifiable_in_truth": true,
-   "identification_status": "IDENTIFIED",
+   "identification_status": "UNSUPPORTED",
    "implied_null_effect": false,
-   "adjustment_set": [
-    "machine_load_setpoint"
-   ],
-   "z_valid_in_truth": true,
-   "gate_on": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.688, baseline=0.653)."
-   },
-   "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.688, baseline=0.653)."
-   }
+   "adjustment_set": null,
+   "z_valid_in_truth": null
   },
   {
    "seed": 44,
@@ -74591,7 +74407,8 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": false,
    "adjustment_set": [
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -74602,7 +74419,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.688, baseline=0.653)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.736, baseline=0.712)."
    },
    "gate_off": {
     "status": "UNSUPPORTED",
@@ -74612,7 +74429,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.688, baseline=0.653)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.736, baseline=0.712)."
    }
   },
   {
@@ -74627,7 +74444,8 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": false,
    "adjustment_set": [
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -74638,7 +74456,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.688, baseline=0.653)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.736, baseline=0.712)."
    },
    "gate_off": {
     "status": "UNSUPPORTED",
@@ -74648,7 +74466,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.688, baseline=0.653)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.736, baseline=0.712)."
    }
   },
   {
@@ -74663,7 +74481,8 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -74674,7 +74493,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.688, baseline=0.653)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.736, baseline=0.712)."
    },
    "gate_off": {
     "status": "UNSUPPORTED",
@@ -74684,7 +74503,7 @@
      null
     ],
     "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.688, baseline=0.653)."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.736, baseline=0.712)."
    }
   },
   {
@@ -74733,9 +74552,10 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
-   "z_valid_in_truth": true,
+   "z_valid_in_truth": false,
    "gate_on": {
     "status": "UNSUPPORTED",
     "effect": null,
@@ -74748,13 +74568,13 @@
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": 0.0003802547868810846,
+    "effect": 0.018246113267944786,
     "ci": [
-     2.0563137129331334e-05,
-     0.0007973352255556898
+     0.018093133527530093,
+     0.01848357555649229
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load_setpoint']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load_setpoint', 'temperature']."
    }
   },
   {
@@ -74841,28 +74661,29 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
-    "status": "ESTIMATED",
-    "effect": 0.0009629959947106137,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     -0.0006819515184555701,
-     0.002317445604946711
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint']."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.478, baseline=0.503)."
    },
    "gate_off": {
-    "status": "ESTIMATED",
-    "effect": 0.0009629959947106137,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     -0.0006819515184555701,
-     0.002317445604946711
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint']."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.478, baseline=0.503)."
    }
   },
   {
@@ -74878,28 +74699,29 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
-    "status": "ESTIMATED",
-    "effect": -0.0018640097355984153,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     -0.008907974800960616,
-     0.005299265370579325
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint']."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.478, baseline=0.503)."
    },
    "gate_off": {
-    "status": "ESTIMATED",
-    "effect": -0.0018640097355984153,
+    "status": "UNSUPPORTED",
+    "effect": null,
     "ci": [
-     -0.008907974800960616,
-     0.005299265370579325
+     null,
+     null
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint']."
+    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.478, baseline=0.503)."
    }
   },
   {
@@ -74985,9 +74807,10 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "coolant_setpoint",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
-   "z_valid_in_truth": true,
+   "z_valid_in_truth": false,
    "gate_on": {
     "status": "UNSUPPORTED",
     "effect": null,
@@ -75075,7 +74898,8 @@
    "adjustment_set": [
     "coolant_setpoint",
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -75113,7 +74937,8 @@
    "adjustment_set": [
     "coolant_setpoint",
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -75182,32 +75007,10 @@
    "truth": "null",
    "oracle_effect": 0.0,
    "identifiable_in_truth": false,
-   "identification_status": "IDENTIFIED",
-   "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load"
-   ],
-   "z_valid_in_truth": true,
-   "gate_on": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.569, baseline=0.516)."
-   },
-   "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.569, baseline=0.516)."
-   }
+   "identification_status": "UNSUPPORTED",
+   "implied_null_effect": false,
+   "adjustment_set": null,
+   "z_valid_in_truth": null
   },
   {
    "seed": 44,
@@ -75307,33 +75110,10 @@
    "truth": "null",
    "oracle_effect": 0.0,
    "identifiable_in_truth": false,
-   "identification_status": "IDENTIFIED",
-   "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint"
-   ],
-   "z_valid_in_truth": true,
-   "gate_on": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.568, baseline=0.517)."
-   },
-   "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.568, baseline=0.517)."
-   }
+   "identification_status": "UNSUPPORTED",
+   "implied_null_effect": false,
+   "adjustment_set": null,
+   "z_valid_in_truth": null
   },
   {
    "seed": 44,
@@ -75344,33 +75124,10 @@
    "truth": "null",
    "oracle_effect": 0.0,
    "identifiable_in_truth": false,
-   "identification_status": "IDENTIFIED",
-   "implied_null_effect": true,
-   "adjustment_set": [
-    "machine_load",
-    "machine_load_setpoint"
-   ],
-   "z_valid_in_truth": true,
-   "gate_on": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.568, baseline=0.517)."
-   },
-   "gate_off": {
-    "status": "UNSUPPORTED",
-    "effect": null,
-    "ci": [
-     null,
-     null
-    ],
-    "block": null,
-    "reason": "Conditional-support extrapolation fraction exceeded threshold 0.25 (target=0.568, baseline=0.517)."
-   }
+   "identification_status": "UNSUPPORTED",
+   "implied_null_effect": false,
+   "adjustment_set": null,
+   "z_valid_in_truth": null
   },
   {
    "seed": 44,
@@ -75421,7 +75178,8 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "machine_load"
+    "machine_load",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -75472,7 +75230,8 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -75510,7 +75269,8 @@
    "adjustment_set": [
     "coolant_setpoint",
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -75584,7 +75344,8 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -75621,7 +75382,8 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -75657,7 +75419,8 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "machine_load"
+    "machine_load",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -75708,7 +75471,8 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -75746,7 +75510,8 @@
    "adjustment_set": [
     "coolant_setpoint",
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -75820,7 +75585,8 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -75857,7 +75623,8 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": true,
    "gate_on": {
@@ -75927,7 +75694,8 @@
    "identification_status": "IDENTIFIED",
    "implied_null_effect": true,
    "adjustment_set": [
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": false,
    "gate_on": {
@@ -75942,13 +75710,13 @@
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": 0.0012500292419528325,
+    "effect": 0.0009091702305716876,
     "ci": [
-     0.0007120131655530659,
-     0.0017303089331465185
+     0.0005186665743469127,
+     0.001277043753102414
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load_setpoint']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load_setpoint', 'temperature']."
    }
   },
   {
@@ -76071,7 +75839,8 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": false,
    "gate_on": {
@@ -76086,13 +75855,13 @@
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": 0.0021272225493738084,
+    "effect": 0.002121273064270568,
     "ci": [
-     0.0002882489525268595,
-     0.004159960547450193
+     0.0002895094824586608,
+     0.004154489871867373
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'temperature']."
    }
   },
   {
@@ -76108,28 +75877,29 @@
    "implied_null_effect": true,
    "adjustment_set": [
     "machine_load",
-    "machine_load_setpoint"
+    "machine_load_setpoint",
+    "temperature"
    ],
    "z_valid_in_truth": false,
    "gate_on": {
     "status": "ESTIMATED",
-    "effect": 0.003318999128666178,
+    "effect": 0.0033356118713356864,
     "ci": [
-     -0.005579704078301262,
-     0.01012241513193253
+     -0.005588879861255336,
+     0.010150286630067387
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'temperature']."
    },
    "gate_off": {
     "status": "ESTIMATED",
-    "effect": 0.003318999128666178,
+    "effect": 0.0033356118713356864,
     "ci": [
-     -0.005579704078301262,
-     0.01012241513193253
+     -0.005588879861255336,
+     0.010150286630067387
     ],
     "block": null,
-    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint']."
+    "reason": "Estimated continuous total causal contrast via ols_g_computation using formal GAC adjustment set ['machine_load', 'machine_load_setpoint', 'temperature']."
    }
   },
   {

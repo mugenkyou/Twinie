@@ -34,7 +34,7 @@
   ],
   "synthetic_reps": 200,
   "n_bootstrap": 200,
-  "seconds": 840,
+  "seconds": 811,
   "oracle": {
    "pre_shift/machine_load_setpoint": {
     "temperature": 6.5,
