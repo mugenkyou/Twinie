@@ -3,7 +3,7 @@ import type {
   DatasetSummary, DiscoveryResult, EstimateResult, IdentificationResult, ModelResult, QualityReport, RegimeResult,
 } from "./api/types";
 
-export type Page = "overview" | "investigate" | "telemetry" | "discovery" | "graph" | "intervention" | "results" | "history" | "memory" | "experiments";
+export type Page = "welcome" | "overview" | "investigate" | "telemetry" | "discovery" | "graph" | "intervention" | "results" | "history" | "memory" | "experiments";
 
 export interface Session {
   datasets: DatasetSummary[];
@@ -35,7 +35,7 @@ interface Ctx {
 
 const SessionCtx = createContext<Ctx | null>(null);
 
-export function SessionProvider({ children, initialPage = "overview", initial }: {
+export function SessionProvider({ children, initialPage = "welcome", initial }: {
   children: ReactNode; initialPage?: Page; initial?: Partial<Session>;
 }) {
   const [s, setS] = useState<Session>({ ...EMPTY, ...initial });

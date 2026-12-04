@@ -10,11 +10,12 @@ import { Memory } from "./pages/Memory";
 import { Overview } from "./pages/Overview";
 import { Results } from "./pages/Results";
 import { Telemetry } from "./pages/Telemetry";
+import { Welcome } from "./pages/Welcome";
 import { Toasts } from "./components/ui";
 import { SessionProvider, useSession, type Page } from "./state";
 
 const I = (d: string) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false"><path d={d} /></svg>;
-const ICON: Record<Page, string> = {
+const ICON: Record<Exclude<Page, "welcome">, string> = {
   overview: "M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z",
   investigate: "M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5",
   telemetry: "M3 12h4l3-8 4 16 3-8h4",
@@ -26,7 +27,7 @@ const ICON: Record<Page, string> = {
   memory: "M5 5h14v14H5zM9 9h6M9 13h6",
   experiments: "M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3M8 15h8",
 };
-const NAV: { page: Page; label: string; group?: string }[] = [
+const NAV: { page: Exclude<Page, "welcome">; label: string; group?: string }[] = [
   { page: "overview", label: "Overview", group: "Workspace" },
   { page: "investigate", label: "Investigate" },
   { page: "telemetry", label: "Telemetry", group: "Analysis" },
@@ -45,6 +46,7 @@ function Shell() {
   // The API keeps registered datasets across a browser refresh; list them again without selecting one.
   useEffect(() => { api.datasets().then((l) => l.forEach((d) => addDataset(d, false))).catch(() => undefined); }, []);
   const openInvestigation = (id: string | null) => { setOpenId(id); go("history"); };
+  if (page === "welcome") return <Welcome />;
   return (
     <div className="shell">
       <nav className={`sidebar`} aria-label="Main">

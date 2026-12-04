@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import type { DatasetPreview, Health, InvestigationSummary } from "../api/types";
 import { Sparkline, TimeSeries } from "../components/charts";
-import { Button, Callout, Disclosure, Empty, Metric, Panel, StatusBadge, fmt } from "../components/ui";
+import { Button, Callout, Disclosure, Empty, ErrorText, Metric, Panel, StatusBadge, fmt, useAction } from "../components/ui";
 import { useSession } from "../state";
 
 const TREND = ["temperature", "machine_load", "coolant_flow", "vibration", "pressure"];
 
 export function Overview({ onOpenInvestigation }: { onOpenInvestigation: (id: string) => void }) {
-  const { s, go } = useSession();
+  const { s, go, addDataset } = useSession();
+  const demo = useAction();
   const [health, setHealth] = useState<Health | null>(null);
   const [offline, setOffline] = useState<string | null>(null);
   const [recent, setRecent] = useState<InvestigationSummary[]>([]);
@@ -37,6 +38,14 @@ export function Overview({ onOpenInvestigation }: { onOpenInvestigation: (id: st
   const shown = trend ?? TREND.find((c) => numeric.includes(c)) ?? numeric[0];
   const failure = preview?.series["failure"];
   const events = failure ? failure.filter((v) => v === 1).length : null;
+  const startDemo = () => demo.run(async () => {
+    if (!ds) {
+      const response = await fetch("/sample-telemetry.csv");
+      if (!response.ok) throw new Error("The sample dataset is unavailable. Load data from Telemetry instead.");
+      addDataset(await api.uploadCsv(new File([await response.blob()], "sample-telemetry.csv", { type: "text/csv" })));
+    }
+    go("investigate");
+  });
 
   const next: [string, string, "telemetry" | "discovery" | "intervention" | "results"] =
     !ds ? ["Load telemetry to begin.", "Load telemetry", "telemetry"]
@@ -54,9 +63,33 @@ export function Overview({ onOpenInvestigation }: { onOpenInvestigation: (id: st
           <h1>Factory overview</h1>
           <p>{ds ? <>Working on <span className="mono">{ds.label}</span>{r ? ` · regime ${r.report.status.replace(/_/g, " ").toLowerCase()}` : " · regime not yet compared"}.</> : "Load telemetry to start an analysis. Every value here comes from the Twinie API."}</p>
         </div>
-        <Button primary onClick={() => go("telemetry")}>Load telemetry</Button>
+        <Button onClick={() => go("telemetry")}>Explore telemetry</Button>
       </div>
-      <div className="callout abstain row" style={{ justifyContent: "space-between", marginBottom: 16 }} data-testid="next-step"><span><b>Next step:</b> {next[0]}</span><Button primary onClick={() => go(next[2])}>{next[1]}</Button></div>
+      <section className="demo-hero" aria-labelledby="demo-title">
+        <div>
+          <div className="eyebrow">Start here · guided demonstration</div>
+          <h2 id="demo-title">What happens if we change a factory setpoint?</h2>
+          <p>Twinie uses sensor data to investigate whether changing an input could change an outcome. It checks the data, proposes a causal graph, and reports an effect only when the evidence supports one.</p>
+          <p className="demo-example"><b>Example:</b> If we change <code>coolant_setpoint</code>, what happens to <code>temperature</code>?</p>
+          <div className="row">
+            <Button primary busy={demo.busy} onClick={startDemo}>{ds ? "Open investigation" : "Load sample and investigate"}</Button>
+            <span className="muted">The sample is synthetic. You confirm assumptions before the analysis runs.</span>
+          </div>
+          <ErrorText error={demo.error} />
+        </div>
+        <div className="demo-outcomes" aria-label="Possible outcomes">
+          <b>What the judge will see</b>
+          <span>1. Why the data can or cannot be used</span>
+          <span>2. Which causal links remain uncertain</span>
+          <span>3. An estimate with caveats, or a clear reason Twinie abstains</span>
+        </div>
+      </section>
+      <div className="demo-steps" aria-label="Demonstration path">
+        <div><b>01 · Ask</b><span>Choose the input and outcome. State the assumptions you know.</span></div>
+        <div><b>02 · Investigate</b><span>Review the recommended method, then watch each check run.</span></div>
+        <div><b>03 · Explain</b><span>Read the graph, result, uncertainty and saved report.</span></div>
+      </div>
+      {ds && <div className="callout abstain row" style={{ justifyContent: "space-between", marginBottom: 16 }} data-testid="next-step"><span><b>Detailed workspace:</b> {next[0]}</span><Button onClick={() => go(next[2])}>{next[1]}</Button></div>}
       {offline && <Callout tone="critical" title="API unreachable">{offline}</Callout>}
 
       <div className="grid cols-4">

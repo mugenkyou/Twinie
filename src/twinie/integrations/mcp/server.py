@@ -154,6 +154,8 @@ class TwinieServer(FastMCP):
             ("list_routing_decisions", "Routing decision history, newest first, optionally for one dataset.", self._list_routing_decisions),
             ("accept_routing_decision", "Record that the user explicitly accepted a recommended configuration. Only call when the user asks. A setpoint-tier recommendation also needs acknowledge_setpoint_exogeneity=true, and discovery still needs its own acknowledgement.", self._accept_routing_decision),
             ("run_investigation", "Run the whole pipeline for one causal question in one call: data quality, regime fit, routing, discovery, PAG/partial SCM, identification, estimation only when identified, the conditional-slope diagnostic across operating windows, and advisory causal memory. Persisted with provenance. Without an ACCEPTED routing_decision_id it stops after routing with status needs_acceptance; accept only when the user asks. single_regime_confirmed and temporal_continuity_confirmed are the user's confirmations and are never set on their behalf. Status is completed, abstained, needs_acceptance or failed; every stage reports its own status and reason.", self._run_investigation),
+            ("start_investigation", "Start the same unified investigation in the background. Returns a run_id immediately; poll get_execution for actual stage progress and use get_investigation_run for the completed result. Routing acceptance and user confirmations follow the same rules as run_investigation. Runs are process-local and cannot be cancelled.", self._start_investigation),
+            ("get_execution", "Read a live or finished investigation execution by run_id, including stage statuses, measured durations and ordered events. A completed result is available through get_investigation_run with the same run_id.", self._get_execution),
             ("get_investigation_run", "One stored unified investigation result, with its integrity check.", self._get_investigation_run),
             ("list_investigation_runs", "Unified investigation history, newest first, optionally for one dataset.", self._list_investigation_runs),
             ("discover_causal_graph", "Discover a PAG/CPDAG from a registered dataset. Defaults: FCI/KCI, 400 rows, no setpoint tiers. enforce_setpoint_tiers requires acknowledge_setpoint_exogeneity=true. Optional routing_decision_id (an accepted decision) records the run's outcome against that decision. Optional known_boundary_positions: regime boundaries you know from an authorized source, as row offsets into this dataset (0..row_count, between rows; a boundary strictly inside is reported as crossed, one at an end is not). They are evidence only and are never inferred; omitting them reports the assessment as unavailable, which does not mean the data is homogeneous.", self._discover_causal_graph),
@@ -313,6 +315,27 @@ class TwinieServer(FastMCP):
         with _tool_errors():
             return self.service.get_investigation_run(run_id)
 
+    def _start_investigation(
+        self, dataset_id: StrictStr, treatment: StrictStr, outcome: StrictStr,
+        routing_decision_id: StrictStr | None = None, setpoints_exogenous_confirmed: StrictBool = False,
+        target_value: StrictFloat | None = None, baseline_value: StrictFloat | None = None,
+        single_regime_confirmed: StrictBool = False, temporal_continuity_confirmed: StrictBool = False,
+        diagnostic_controls: list[StrictStr] | None = None, diagnostic_windows: list[dict[str, Any]] | None = None,
+        title: StrictStr | None = None,
+    ) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.start_execution(
+                dataset_id, treatment, outcome, routing_decision_id=routing_decision_id,
+                output_context=_route_discovery_stdout_to_stderr,
+                setpoints_exogenous_confirmed=setpoints_exogenous_confirmed, target_value=target_value,
+                baseline_value=baseline_value, single_regime_confirmed=single_regime_confirmed,
+                temporal_continuity_confirmed=temporal_continuity_confirmed, diagnostic_controls=diagnostic_controls,
+                diagnostic_windows=diagnostic_windows, title=title)
+
+    def _get_execution(self, run_id: StrictStr) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.get_execution(run_id)
+
     def _list_investigation_runs(self, dataset_id: StrictStr | None = None, limit: StrictInt = 50) -> dict[str, Any]:
         with _tool_errors():
             return {"runs": self.service.list_investigation_runs(dataset_id, limit)}
@@ -440,13 +463,12 @@ Present findings, assumptions, uncertainty, limitations, unsupported conclusions
         return {"role": "user", "content": f"""Answer the causal question "what happens to `{outcome}` if `{treatment}` is set to a value?" using Twinie on dataset_id `{dataset_id}`.
 
 1. `describe_dataset` and `assess_data_quality`. Stop and report if quality is FAIL.
-2. Ask the user for the operating window if regimes may differ, then `assess_regime_shift` and `create_window` with an explicit label. Never invent window boundaries.
-3. `recommend_discovery_config` with setpoints_exogenous_confirmed=false unless the user has explicitly confirmed setpoint exogeneity. Show the rationale, rejected alternatives, assumptions and limitations.
-4. `discover_causal_graph` with the chosen configuration. Only if the user confirmed exogeneity: enforce_setpoint_tiers=true and acknowledge_setpoint_exogeneity=true.
-5. `build_partial_scm`, then `identify_intervention` for `{treatment}` -> `{outcome}`.
-6. Only if IDENTIFIED: ask for target and baseline values inside the observed range (`describe_dataset` gives min/max), then `estimate_causal_effect`.
-7. Report: identification status and adjustment set; the estimate with its 95% interval, or the abstention with its reason; all assumptions and known_caveats; what evidence would reduce the uncertainty.
-8. Offer `save_investigation`.
+2. Ask for an operating window if regimes may differ. Use `assess_regime_shift` and `create_window` only with boundaries supplied by the user or an authorized source; never invent them.
+3. Call `run_investigation` for `{treatment}` -> `{outcome}` with setpoints_exogenous_confirmed=false unless the user explicitly confirmed that assumption. This first call normally returns needs_acceptance and a routing decision. Show its rationale, rejected candidates, assumptions and limitations.
+4. Ask the user whether to accept that exact routing decision. Only after explicit acceptance, call `accept_routing_decision` with its decision_id. Set acknowledge_setpoint_exogeneity=true only if the user explicitly confirmed setpoint exogeneity and the selected configuration needs it. Never accept a route or confirm an assumption on the user's behalf.
+5. Ask for target and baseline values within the observed treatment range and for the single-regime and temporal-continuity confirmations. Set single_regime_confirmed and temporal_continuity_confirmed only when the user actually confirms them. Rerun `run_investigation` with the accepted routing_decision_id and only the confirmed inputs. For long work, `start_investigation` runs the same workflow; poll `get_execution` for real stage progress, then read `get_investigation_run` with the returned run_id.
+6. Report the actual identification status, adjustment set, estimate and interval if one exists, every abstention and failure, assumptions, limitations and known_caveats. Explain what evidence could reduce uncertainty. Do not turn an abstention into an effect claim.
+7. The direct `discover_causal_graph`, `build_partial_scm`, `identify_intervention` and `estimate_causal_effect` tools are for advanced step-by-step analysis; use the accepted unified workflow for this question.
 
 {_SAFETY_RULES}"""}
 

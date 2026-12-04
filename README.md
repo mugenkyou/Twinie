@@ -10,7 +10,20 @@ Twinie takes sensor data from a plant and asks a cause-and-effect question of it
 
 Twinie is a **research prototype validated on synthetic factory data only**. Nothing here is evidence about a real plant. See [Limitations](#limitations).
 
-![Investigation entry](docs/screenshots/01_investigation_entry.png)
+![Twinie welcome page](docs/screenshots/00_welcome.png)
+
+The landing page also lets visitors inspect [actual rows from the synthetic sample](docs/screenshots/00_sample_explorer.png) before entering the analysis portal. Its temperature chart shows observations, not a causal effect.
+
+## Demo UI: before and now
+
+| Before | Now | Why it helps a first-time judge |
+| --- | --- | --- |
+| Twinie opened directly to a sidebar dashboard. The purpose of the project was explained lower on that page. | A standalone landing page explains the synthetic factory, its settings, measurements, and failure flag before showing the portal. | The judge knows what data Twinie analyzes and what question it tries to answer. |
+| The sample was reached through Telemetry, then the visitor had to find the investigation flow. | **Enter analysis portal → Load sample and investigate** leads directly to the main question. | The presenter spends less time navigating. |
+| The investigation form started with technical selectors and confirmations. | A short guide defines treatment and outcome; **Use example question** fills the coolant-to-temperature pair. Confirmations remain unchecked. | The question is clear without pretending that scientific assumptions were verified. |
+| The first view showed metrics but no data values to inspect. | An interactive chart reads the first 120 rows of the bundled CSV and shows temperature, coolant target, actual flow, and failure flag. | The judge can see real sample observations while the page makes clear they are not a causal estimate. |
+
+Compare the [earlier investigation screen](docs/screenshots/01_investigation_entry.png) with the [new landing page](docs/screenshots/00_welcome.png), [sample explorer](docs/screenshots/00_sample_explorer.png), and [guided investigation form](docs/screenshots/11_demo_investigate_after.png). A fuller walkthrough is in [UI_DEMO_REVIEW.md](docs/engineering/UI_DEMO_REVIEW.md).
 
 ## What it does
 
@@ -68,7 +81,7 @@ npm install
 npm run dev                                       # http://127.0.0.1:5173
 ```
 
-In the app: **Telemetry → Load sample data** (or *Load simulator telemetry*, or upload a CSV), then **Investigate**.
+In the app: read the standalone landing page, select **Enter analysis portal**, then **Load sample and investigate** for a guided introduction. For a manual workflow, open **Telemetry** to load simulator data or upload a CSV, then open **Investigate**.
 
 Optional environment variables: `TWINIE_DATA_DIR` (where saved investigations, experiments and memory live; default `data/` in a checkout, `~/.twinie/data` for an installed package) and `TWINIE_MAX_UPLOAD_MB` (CSV upload limit, default 25).
 
@@ -76,7 +89,7 @@ A CSV needs the observable sensor columns the simulator produces; see `apps/web/
 
 ## MCP integration
 
-Twinie ships an MCP server (stdio) that calls the same application service as the web app, so an MCP client and the browser see the same datasets, routing decisions, investigations and causal memory. It exposes 27 tools, resource templates for graphs and saved investigations, and three prompts.
+Twinie ships an MCP server (stdio) that uses the same application service code as the web app. Each server process has its own in-memory datasets and active runs: a dataset loaded in the browser is not automatically available to an MCP client, and vice versa. Point both processes at the same `TWINIE_DATA_DIR` to share saved routing decisions, investigations and causal memory; each process still needs its own dataset loaded for analysis. The server exposes 29 tools, resource templates for graphs and saved investigations, and three prompts.
 
 `twinie` is not published on PyPI, so install it and the launcher together from a checkout:
 
@@ -91,7 +104,16 @@ Client configuration:
 { "mcpServers": { "twinie": { "type": "stdio", "command": "twinie-mcp", "args": [] } } }
 ```
 
-`scripts/mcp_demo.py` drives the server with a real MCP client through one investigation: tools, prompts and resources, dataset load, quality and regime checks, routing, a unified investigation, identification, estimation, paired simulation, report retrieval and error and abstention cases. Its output is in [`docs/architecture/mcp_demo_transcript.txt`](docs/architecture/mcp_demo_transcript.txt). Details: [`docs/architecture/MCP_INTEGRATION.md`](docs/architecture/MCP_INTEGRATION.md).
+`scripts/mcp_demo.py` drives the server with a real MCP client through one investigation: tools, prompts and resources, dataset load, quality and regime checks, routing, live stage progress, identification, estimation, paired simulation, report retrieval and error and abstention cases. It prints assumptions, limitations and abstention reasons beside the result. Its output is in [`docs/architecture/mcp_demo_transcript.txt`](docs/architecture/mcp_demo_transcript.txt). Details: [`docs/architecture/MCP_INTEGRATION.md`](docs/architecture/MCP_INTEGRATION.md).
+
+### MCP changes: before and now
+
+| Before | Now | Why it helps |
+| --- | --- | --- |
+| The README implied that the API and MCP server shared active datasets. | Documentation explains that active datasets and runs belong to each process; saved records can share `TWINIE_DATA_DIR`. | A presenter knows why a browser dataset id cannot be pasted into a separate MCP session. |
+| The causal-effect prompt recommended low-level discovery and estimation calls. | It starts with `run_investigation`, shows routing evidence, waits for explicit acceptance, and reruns only with user-confirmed assumptions. | An MCP client follows the same safeguards as the portal. |
+| A long MCP investigation returned only when finished. | `start_investigation` returns a run id; `get_execution` exposes measured stage progress and events, and `get_investigation_run` retrieves the result. | The judge can see which stage is running or where the analysis stopped. |
+| The demo emphasized the numeric estimate. | It displays the route's reasons, assumptions, limitations and abstention reasons with the result. | A number is presented with the evidence and caveats needed to interpret it. |
 
 ## Example
 

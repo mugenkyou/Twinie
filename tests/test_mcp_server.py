@@ -11,6 +11,7 @@ from pathlib import Path
 import subprocess
 import sys
 import threading
+import time
 
 import pytest
 
@@ -283,6 +284,8 @@ def test_load_telemetry_csv_returns_registered_metadata(tmp_path) -> None:
         "list_routing_decisions",
         "accept_routing_decision",
         "run_investigation",
+        "start_investigation",
+        "get_execution",
         "get_investigation_run",
         "list_investigation_runs",
         "discover_causal_graph",
@@ -1487,6 +1490,37 @@ def test_failure_investigation_prompt_registration_and_retrieval(monkeypatch) ->
     assert server._service is None
 
 
+def test_causal_effect_prompt_requires_user_routing_acceptance() -> None:
+    server = server_module.create_server()
+    prompt = asyncio.run(server.get_prompt("investigate_causal_effect", {
+        "dataset_id": "ds_example", "treatment": "coolant_setpoint", "outcome": "temperature"}))
+    content = prompt.messages[0].content.text
+    assert content.index("`run_investigation`") < content.index("`accept_routing_decision`")
+    assert "Only after explicit acceptance" in content
+    assert "Never accept a route or confirm an assumption on the user's behalf" in content
+    assert "`start_investigation`" in content and "`get_execution`" in content
+    assert server._service is None
+
+
+def test_background_mcp_investigation_records_progress_and_acceptance_gate(tmp_path) -> None:
+    server = server_module.create_server(tmp_path)
+    dataset = _structured_result(asyncio.run(server.call_tool("load_telemetry", {
+        "source": "simulator", "sample_count": 200, "seed": 42})))
+    started = _structured_result(asyncio.run(server.call_tool("start_investigation", {
+        "dataset_id": dataset["dataset_id"], "treatment": "coolant_setpoint", "outcome": "temperature"})))
+    assert started["status"] == "RUNNING"
+    for _ in range(100):
+        execution = _structured_result(asyncio.run(server.call_tool("get_execution", {"run_id": started["run_id"]})))
+        if execution["overall_status"] != "RUNNING":
+            break
+        time.sleep(0.05)
+    assert execution["overall_status"] == "AWAITING_INPUT"
+    assert any(event["type"] == "ROUTING_DECISION_CREATED" for event in execution["events"])
+    run = _structured_result(asyncio.run(server.call_tool("get_investigation_run", {"run_id": started["run_id"]})))
+    assert run["status"] == "needs_acceptance"
+    assert run["routing"]["accepted"] is False
+
+
 def test_failure_investigation_prompt_requires_all_context_ids() -> None:
     server = server_module.create_server()
 
@@ -1631,6 +1665,13 @@ def test_stdio_client_end_to_end_mcp_workflow(tmp_path) -> None:
                             "single_regime_confirmed", "temporal_continuity_confirmed",
                             "diagnostic_controls", "diagnostic_windows", "title",
                         },
+                        "start_investigation": {
+                            "dataset_id", "treatment", "outcome", "routing_decision_id",
+                            "setpoints_exogenous_confirmed", "target_value", "baseline_value",
+                            "single_regime_confirmed", "temporal_continuity_confirmed",
+                            "diagnostic_controls", "diagnostic_windows", "title",
+                        },
+                        "get_execution": {"run_id"},
                         "get_investigation_run": {"run_id"},
                         "list_investigation_runs": {"dataset_id", "limit"},
                         "get_discovery_report": {"report_id"},
@@ -1680,6 +1721,8 @@ def test_stdio_client_end_to_end_mcp_workflow(tmp_path) -> None:
 
                     expected_required = {
                         "load_telemetry": {"source"},
+                        "start_investigation": {"dataset_id", "treatment", "outcome"},
+                        "get_execution": {"run_id"},
                         "assess_data_quality": {"dataset_id"},
                         "assess_regime_shift": {
                             "dataset_id",

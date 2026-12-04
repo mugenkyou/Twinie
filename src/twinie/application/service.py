@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import asdict
 from datetime import datetime, timezone
 from importlib import resources
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import io
 import json
 import logging
@@ -22,7 +22,7 @@ import math
 import os
 from pathlib import Path
 import threading
-from typing import Any, Iterator, Literal
+from typing import Any, Callable, ContextManager, Iterator, Literal
 from urllib.parse import urlsplit
 import uuid
 
@@ -706,7 +706,9 @@ class TwinieService:
     # ------------------------------------------------------------------ live execution (process-local)
     _MAX_LIVE_RUNS = 2
 
-    def start_execution(self, dataset_id: str, treatment: str, outcome: str, **options: Any) -> dict[str, Any]:
+    def start_execution(self, dataset_id: str, treatment: str, outcome: str, *,
+                        output_context: Callable[[], ContextManager[Any]] | None = None,
+                        **options: Any) -> dict[str, Any]:
         """Start the unified investigation in a background thread and return at once with its run_id.
 
         Progress is the recorder's real stage events; a client reads them with get_execution / execution_events.
@@ -728,7 +730,8 @@ class TwinieService:
 
         def work() -> None:
             try:
-                run_investigation(self, dataset_id, treatment, outcome, recorder=rec, **options)
+                with output_context() if output_context is not None else nullcontext():
+                    run_investigation(self, dataset_id, treatment, outcome, recorder=rec, **options)
             except Exception as exc:  # noqa: BLE001 - recorded on the run, the thread must not die silently
                 log.exception("Background investigation %s failed", rec.run_id)
                 rec.finish("failed", f"{type(exc).__name__}: {exc}")

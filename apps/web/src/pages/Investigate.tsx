@@ -16,7 +16,7 @@ const STAGE_LABEL: Record<string, string> = {
 };
 
 export function Investigate() {
-  const { s, setDiscovery, setIdentification, setEstimate } = useSession();
+  const { s, go, setDiscovery, setIdentification, setEstimate } = useSession();
   const [datasets, setDatasets] = useState<DatasetSummary[]>(s.datasets);
   const [datasetId, setDatasetId] = useState(s.dataset?.dataset_id ?? "");
   const [treatment, setTreatment] = useState("");
@@ -73,7 +73,7 @@ export function Investigate() {
   });
 
   if (!load.busy && datasets.length === 0)
-    return <Callout tone="info" title="No telemetry loaded">Load simulator data or upload a CSV on the Telemetry page first.</Callout>;
+    return <Callout tone="info" title="No telemetry loaded">Load sample data or upload a CSV to begin. <Button onClick={() => go("telemetry")}>Open Telemetry</Button></Callout>;
 
   const ready = datasetId && treatment && outcome && treatment !== outcome;
   const tiers = Boolean(run?.routing?.selected?.enforce_setpoint_tiers);
@@ -85,6 +85,12 @@ export function Investigate() {
           <p>One causal question, run through every stage: quality, regime, routing, discovery, identification, estimation,
             diagnostics and historical memory. Twinie stops and says why whenever a stage cannot support a conclusion.</p>
         </div>
+      </div>
+
+      <div className="investigate-guide" role="note">
+        <b>One question, one traceable answer</b>
+        <span>Choose what you would change (treatment) and what you would measure (outcome). Twinie checks the data, asks you to accept its method, then shows an estimate or why it cannot answer.</span>
+        <span className="muted">For the synthetic sample, try <code>coolant_setpoint</code> → <code>temperature</code>. A relationship in the data alone does not establish causation.</span>
       </div>
 
       <Panel title="Question">
@@ -108,8 +114,11 @@ export function Investigate() {
             </select>
           </label>
         </div>
+        {ds?.columns.includes("coolant_setpoint") && ds.columns.includes("temperature") &&
+          <div className="row" style={{ marginTop: 10 }}><Button onClick={() => { setTreatment("coolant_setpoint"); setOutcome("temperature"); }}>Use example question</Button>
+            <span className="muted">Fills the question only; review the confirmations below yourself.</span></div>}
         <div className="stack" style={{ marginTop: 12 }}>
-          <p className="muted">Your confirmations. Twinie never sets these for you; each one is recorded with the result.</p>
+          <p className="muted">Confirm only what you know about this dataset. These are assumptions, not findings; Twinie records your choices with the result.</p>
           <label className="row"><input type="checkbox" aria-label="Setpoints exogenous" checked={exogenous} onChange={(e) => setExogenous(e.target.checked)} />
             Setpoints have no observed or latent causes in this plant (lets routing consider setpoint tiers)</label>
           <label className="row"><input type="checkbox" aria-label="Single regime confirmed" checked={singleRegime} onChange={(e) => setSingleRegime(e.target.checked)} />

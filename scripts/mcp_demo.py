@@ -66,19 +66,42 @@ async def main() -> int:
                 question = {"dataset_id": pre, "treatment": "coolant_setpoint", "outcome": "temperature"}
                 ask = await call("run_investigation", {**question, "setpoints_exogenous_confirmed": True})
                 show("route", f"status={ask['status']}; recommended {ask['routing']['selected']}")
+                for reason in ask["routing"].get("rationale", []):
+                    print(f"    reason: {reason}")
+                for assumption in ask["routing"].get("assumptions_to_confirm", []):
+                    print(f"    requires confirmation: {assumption}")
                 await call("accept_routing_decision", {"decision_id": ask["routing"]["decision_id"],
                                                        "acknowledge_setpoint_exogeneity": True})  # stands in for the user
-                run = await call("run_investigation", {
+                started = await call("start_investigation", {
                     **question, "routing_decision_id": ask["routing"]["decision_id"],
                     "single_regime_confirmed": True, "temporal_continuity_confirmed": True,
                     "target_value": 30.0, "baseline_value": 20.0})
+                show("progress", f"started {started['run_id']}; polling actual recorded stages")
+                seen: dict[str, str] = {}
+                while True:
+                    execution = await call("get_execution", {"run_id": started["run_id"]})
+                    for stage in execution["stages"]:
+                        name, status = stage["stage_name"], stage["status"]
+                        if status != "PENDING" and seen.get(name) != status:
+                            print(f"    {name:<22} {status:<15} {stage.get('summary') or ''}".rstrip())
+                            seen[name] = status
+                    if execution["overall_status"] != "RUNNING":
+                        break
+                    await asyncio.sleep(0.25)
+                run = await call("get_investigation_run", {"run_id": started["run_id"]})
                 show("investigate", f"run {run['run_id']} status={run['status']}: {run['headline']}")
-                for stage in run["stages"]:
-                    print(f"    {stage['stage']:<22} {stage['status']:<10} {stage.get('summary') or stage.get('reason') or ''}")
                 ident = (run.get("identification") or {}).get("identification")
                 est = (run.get("estimate") or {}).get("estimate")
                 show("identify", f"{ident['status'] if ident else 'not run'}; adjustment set {ident and ident.get('adjustment_set')}")
                 show("estimate", json.dumps({k: est[k] for k in ("status", "estimated_effect", "ci_lower", "ci_upper")}) if est else "no estimate (abstained)")
+                for label in ("assumptions", "limitations"):
+                    show(label, f"{len(run.get(label, []))} recorded")
+                    for item in run.get(label, []):
+                        print(f"    - {item}")
+                for item in run.get("abstentions", []):
+                    print(f"    abstention: {item['stage']}: {item['reason']}")
+                for item in run.get("failures", []):
+                    print(f"    failure: {item['stage']}: {item['reason']}")
 
                 sim_ds = ds  # the full simulator dataset has the scenario; the window does not
                 what_if = await call("simulate_intervention", {"dataset_id": sim_ds, "control_variable": "coolant_setpoint",
@@ -95,6 +118,8 @@ async def main() -> int:
                                                                "target_value": 30.0, "baseline_value": 20.0})
                 show("abstain", f"stationarity not confirmed -> status={unconfirmed['status']}; "
                                 f"estimate={(unconfirmed.get('estimate') or {}).get('estimate', {}).get('status')}")
+                for item in unconfirmed.get("abstentions", []):
+                    print(f"    reason: {item['stage']}: {item['reason']}")
                 disc = run["discovery"]
                 prompt = await client.get_prompt("investigate_industrial_failure", {
                     "dataset_id": pre, "report_id": disc["report_id"], "model_id": run["model_id"]})

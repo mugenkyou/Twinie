@@ -6,6 +6,7 @@ const fmt4 = (x: number) => x.toFixed(4);
 
 test("full investigation: telemetry → discovery → PAG → identification → estimate → save → reopen, plus an abstention", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Enter analysis portal" }).first().click();
   await expect(page.getByRole("heading", { name: "Factory overview" })).toBeVisible();
   await expect(page.locator('[data-status="ok"]')).toBeVisible();
 

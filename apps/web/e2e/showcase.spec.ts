@@ -16,6 +16,7 @@ test("capture the product walkthrough", async ({ page }) => {
     const el = panel(title); await el.scrollIntoViewIfNeeded(); await el.screenshot({ path: `${OUT}/${name}.png` });
   };
   await page.goto("/");
+  await page.getByRole("button", { name: "Enter analysis portal" }).first().click();
   await expect(page.getByRole("heading", { name: "Factory overview" })).toBeVisible();
 
   await nav(page, "Telemetry");
