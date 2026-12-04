@@ -229,6 +229,7 @@ class SCMBuilder:
             regime_label=discovery_report.regime_label,
             min_detectable_effect=discovery_report.min_detectable_effect,
             effective_sample_size=discovery_report.effective_sample_size,
+            exogenous_variables=discovery_report.exogenous_variables,
         )
         model_id = _compute_model_id(
             model_identity_payload(provenance, discovery_meta, discovery_report, roots)

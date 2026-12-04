@@ -110,7 +110,8 @@ class _PAGView:
             adj=adj,
             endpoints=endpoints,
             has_undirected_edges=has_undirected,
-            exogenous=frozenset(SETPOINT_COLUMNS) & var_set if report.enforce_setpoint_tiers else frozenset(),
+            exogenous=(frozenset(report.exogenous_variables) & var_set if report.exogenous_variables
+                       else frozenset(SETPOINT_COLUMNS) & var_set if report.enforce_setpoint_tiers else frozenset()),
         )
 
     def ep(self, node: str, neighbor: str) -> EndpointMark:
@@ -421,6 +422,9 @@ class InterventionIdentifier:
         base_assumptions = tuple(scm.assumptions) + (
             "Total causal effect identification evaluated via PAG Generalized Adjustment Criterion (GAC).",
         ) + ((
+            ("Variables declared exogenous in the dataset specification (" + ", ".join(discovery_report.exogenous_variables)
+             + "): directed edges out of them are treated as visible, i.e. not confounded by a latent variable.")
+            if discovery_report.exogenous_variables else
             "Setpoints are declared exogenous (setpoint tiers): directed edges out of a setpoint are treated "
             "as visible, i.e. not confounded by a latent variable.",
         ) if discovery_report.enforce_setpoint_tiers else ())

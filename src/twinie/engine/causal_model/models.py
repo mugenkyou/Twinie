@@ -117,6 +117,7 @@ class DiscoveryMetadata:
     regime_label: str | None = None
     min_detectable_effect: float | None = None
     effective_sample_size: bool | None = None
+    exogenous_variables: tuple[str, ...] = ()  # non-factory datasets only
 
     def __post_init__(self) -> None:
         if not math.isfinite(self.alpha):
@@ -135,6 +136,8 @@ class DiscoveryMetadata:
             "regime_label": self.regime_label,
             "min_detectable_effect": self.min_detectable_effect,
             "effective_sample_size": self.effective_sample_size,
+            # only when declared, so the identity of every factory model is unchanged
+            **({"exogenous_variables": sorted(self.exogenous_variables)} if self.exogenous_variables else {}),
         }
 
 

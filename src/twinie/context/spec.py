@@ -158,11 +158,12 @@ def _cap(status: str, *reasons: str) -> dict[str, Any]:
     return {"status": status, "reasons": list(reasons)}
 
 
-def assess_capabilities(spec: Optional[DatasetSpec], columns: list[str]) -> dict[str, Any]:
+def assess_capabilities(spec: Optional[DatasetSpec], columns: list[str], schema_kind: str = "factory") -> dict[str, Any]:
     """What Twinie can and cannot do with this dataset. Advisory: SUPPORTED means runnable, not identifiable."""
-    engine_ready = set(OBSERVABLE_COLUMNS) <= set(columns) and set(columns) <= set(OBSERVABLE_COLUMNS)
+    # a generic dataset (explicit opt-in at load) runs through the same engine with its own column set
+    engine_ready = schema_kind == "generic" or (set(OBSERVABLE_COLUMNS) <= set(columns) and set(columns) <= set(OBSERVABLE_COLUMNS))
     schema_reason = ("the discovery, monitoring and estimation engine currently accepts only the factory telemetry "
-                     f"schema {list(OBSERVABLE_COLUMNS)}; other columns are not yet supported.")
+                     f"schema {list(OBSERVABLE_COLUMNS)} unless the dataset is loaded with the explicit generic option.")
     caps: dict[str, Any] = {}
     caps["discovery"] = _cap("SUPPORTED") if engine_ready else _cap("UNSUPPORTED", schema_reason)
     if spec is None:

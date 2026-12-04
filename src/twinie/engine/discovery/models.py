@@ -74,10 +74,14 @@ class DiscoveryReport:
     # Provenance only, never part of the model identity: it does not shape the graph. Unavailable unless the
     # caller supplied known boundary positions.
     boundary_evidence: RowWindowBoundaryEvidence = field(default_factory=RowWindowBoundaryEvidence)
+    # Non-factory datasets only: the variables declared exogenous. Empty for the factory, whose setpoints are fixed.
+    exogenous_variables: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize the discovery report to a strictly JSON-safe dictionary."""
+        extra = {"exogenous_variables": list(self.exogenous_variables)} if self.exogenous_variables else {}
         return {
+            **extra,
             "status": self.status,
             "algorithm": self.algorithm,
             "ci_test": self.ci_test,

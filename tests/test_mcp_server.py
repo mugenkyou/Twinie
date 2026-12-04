@@ -1626,6 +1626,7 @@ def test_stdio_client_end_to_end_mcp_workflow(tmp_path) -> None:
                             "seed",
                             "time_column",
                             "timezone",
+                            "generic",
                         },
                         "assess_data_quality": {
                             "dataset_id",

@@ -95,6 +95,12 @@ class ContextService:
         meta = self.s.get_dataset(dataset_id)
         return (self.s.get_dataset(meta["parent_dataset_id"]) if meta["parent_dataset_id"] else meta).get("time_axis")
 
+    def confirmed_exogenous(self, dataset_id: str) -> tuple[str, ...]:
+        """Variables the specification declares exogenous AND that a named person confirmed. Never inferred."""
+        rec = self.get_specification(dataset_id)
+        return tuple(dict.fromkeys(b["variables"][0] for b in (rec["spec"]["background"] if rec else [])
+                                   if b["kind"] == "exogenous" and b.get("confirmed_by")))
+
     # ------------------------------------------------------------------ specification
     def attach_specification(self, dataset_id: str, spec: dict[str, Any]) -> dict[str, Any]:
         """Validate a specification against the dataset and save it as the next version. Errors reject it."""
@@ -123,11 +129,12 @@ class ContextService:
 
     def assess(self, dataset_id: str) -> dict[str, Any]:
         record = self.get_specification(dataset_id)
-        columns = self.s.get_dataset(dataset_id)["columns"]
+        meta = self.s.get_dataset(dataset_id)
+        columns = meta["columns"]
         spec = DatasetSpec.model_validate(record["spec"]) if record else None
         return {"dataset_id": dataset_id, "spec_id": record["spec_id"] if record else None,
                 "spec_version": record["spec_version"] if record else None,
-                "dataset_fingerprint": self.fingerprint(dataset_id), **assess_capabilities(spec, columns)}
+                "dataset_fingerprint": self.fingerprint(dataset_id), **assess_capabilities(spec, columns, meta["schema_kind"])}
 
     # ------------------------------------------------------------------ operational events
     def ingest_events(self, dataset_id: str, events: list[dict[str, Any]], source: str,
@@ -224,7 +231,7 @@ class ContextService:
         edges = [{**e, "provenance": {
             "discovered_by": f"{r['algorithm']} / {r['ci_test']}", "report_id": report_id,
             "orientation_basis": ("setpoint-tier background knowledge may have oriented this edge"
-                                  if tiers and {e["source"], e["target"]} & set(SETPOINT_COLUMNS)
+                                  if tiers and {e["source"], e["target"]} & set(r.get("exogenous_variables") or SETPOINT_COLUMNS)
                                   else "discovered; endpoint marks are not independent proof of causal direction")}}
                  for e in r["edges"]]
         return self.snapshots.add({
@@ -232,7 +239,7 @@ class ContextService:
             "dataset_id": dataset_id, "report_id": report_id, "investigation_id": investigation_id,
             "dataset_fingerprint": meta["dataset_fingerprint"], "lineage_fingerprint": self.fingerprint(dataset_id),
             "spec_id": spec["spec_id"] if spec else None, "spec_version": spec["spec_version"] if spec else None,
-            "discovery_config": rep["config"],
+            "discovery_config": rep["config"], "exogenous_variables": r.get("exogenous_variables", []),
             "algorithm": {"name": r["algorithm"], "ci_test": r["ci_test"], "twinie": __version__,
                           "causal_learn": version("causal-learn")},
             "regime": {"label": r["regime_label"], "window": meta["window"],
@@ -257,12 +264,12 @@ class ContextService:
         """Re-run discovery on the snapshot's data with other subsampling seeds and save how often each edge recurs.
 
         Slow (one discovery run per seed) and needs the snapshot's dataset loaded in this session. Recurrence under
-        row subsampling is a diagnostic, not a causal probability; see evaluation/discovery_stability.py.
+        row subsampling is a diagnostic, not a causal probability; see engine/discovery/stability.py.
         """
         from dataclasses import replace
 
         from twinie.engine.discovery.config import DiscoveryConfig
-        from twinie.evaluation.discovery_stability import window_stability
+        from twinie.engine.discovery.stability import window_stability
 
         snap = self.get_snapshot(snapshot_id)
         seeds = tuple(seeds or (100, 101, 102, 103, 104))
@@ -273,8 +280,10 @@ class ContextService:
         if self.s.get_dataset(snap["dataset_id"])["dataset_fingerprint"] != snap["dataset_fingerprint"]:
             raise self._err("The loaded dataset no longer matches the snapshot's fingerprint.")
         try:
-            result = window_stability(self.s._data(snap["dataset_id"]), DiscoveryConfig(**snap["discovery_config"]), seeds,
-                                      snap["regime"]["label"])
+            data = self.s._data(snap["dataset_id"])
+            kw = ({"columns": tuple(map(str, data.columns)), "exogenous": tuple(snap.get("exogenous_variables") or ())}
+                  if self.s.get_dataset(snap["dataset_id"])["schema_kind"] == "generic" else None)
+            result = window_stability(data, DiscoveryConfig(**snap["discovery_config"]), seeds, snap["regime"]["label"], kw)
         except ValueError as exc:
             raise self._err(f"Stability could not be computed: {exc}") from exc
         return self.stabilities.add({"stability_id": f"stab_{uuid.uuid4().hex[:12]}", "created_at": _now(),

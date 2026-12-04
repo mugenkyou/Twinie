@@ -66,11 +66,11 @@ def map_causal_learn_edge(edge: Any) -> DiscoveredEdge:
     )
 
 
-def _build_setpoint_background_knowledge(variables: tuple[str, ...]) -> BackgroundKnowledge:
-    """Forbid incoming edges into actionable setpoint variables."""
+def _build_setpoint_background_knowledge(variables: tuple[str, ...], exogenous: tuple[str, ...] = ()) -> BackgroundKnowledge:
+    """Forbid incoming edges into the exogenous variables (the factory setpoints unless others are named)."""
     bk = BackgroundKnowledge()
     nodes = {name: GraphNode(name) for name in variables}
-    for setpoint in SETPOINT_COLUMNS:
+    for setpoint in exogenous or SETPOINT_COLUMNS:
         if setpoint not in nodes:
             continue
         for other in variables:
@@ -100,22 +100,40 @@ def _unbounded_operating_limits() -> OperatingLimitsConfig:
 class CausalDiscoveryEngine:
     """Independent causal discovery engine producing PAG/CPDAG reports from telemetry."""
 
-    def __init__(self, config: DiscoveryConfig | None = None) -> None:
+    def __init__(self, config: DiscoveryConfig | None = None, columns: Sequence[str] | None = None,
+                 exogenous: Sequence[str] = ()) -> None:
+        """`columns` names a non-factory dataset's variables (leave it out for the factory telemetry schema);
+        `exogenous` is the user-confirmed exogenous set that replaces the factory setpoints when tiers are on."""
         self.config = config if config is not None else DiscoveryConfig()
+        self._exogenous = tuple(exogenous)
+        if self._exogenous and not self.config.enforce_setpoint_tiers:
+            raise ValueError("exogenous variables only apply with enforce_setpoint_tiers=True.")
+        self._factory = columns is None
+        self._columns: tuple[str, ...] = DISCOVERY_COLUMNS if columns is None else tuple(columns)
+        if not self._factory and len(self._columns) < 3:
+            raise ValueError("a non-factory dataset needs at least 3 variables for discovery.")
         self._quality_monitor = TelemetryQualityMonitor(
             DataQualityConfig(
                 operating_limits=_unbounded_operating_limits(),
-                required_columns=DISCOVERY_COLUMNS,
+                required_columns=self._columns,
                 min_observations=20,
             )
         )
+
+    def _binary_columns(self, data: pd.DataFrame) -> tuple[str, ...]:
+        """0/1 columns. The factory's is fixed ('failure'); otherwise decided from the data, never from a name."""
+        if self._factory:
+            return ("failure",)
+        return tuple(c for c in self._columns
+                     if pd.api.types.is_integer_dtype(data[c].dtype) or pd.api.types.is_bool_dtype(data[c].dtype)
+                     if set(pd.unique(data[c])) <= {0, 1, True, False})
 
     def _validate_input(self, data: pd.DataFrame) -> None:
         """Validate observable telemetry schema and value integrity without mutating data."""
         if not isinstance(data, pd.DataFrame):
             raise TypeError("data must be a pandas DataFrame.")
 
-        unexpected = [str(col) for col in data.columns if col not in DISCOVERY_COLUMNS]
+        unexpected = [str(col) for col in data.columns if col not in self._columns]
         if unexpected:
             raise ValueError(
                 f"Unexpected columns in discovery input (ground-truth or unknown fields "
@@ -127,11 +145,11 @@ class CausalDiscoveryEngine:
             details = "; ".join(issue.message for issue in quality.issues if issue.severity == "FAIL")
             raise ValueError(f"Telemetry failed data-quality validation: {details}")
 
-    def _select_variables(self) -> tuple[str, ...]:
+    def _select_variables(self, binary: tuple[str, ...]) -> tuple[str, ...]:
         """Select variables appropriate for the configured CI test."""
         if self.config.ci_test == "fisherz":
-            return CONTINUOUS_DISCOVERY_COLUMNS
-        return DISCOVERY_COLUMNS
+            return tuple(c for c in self._columns if c not in binary)
+        return self._columns
 
     def _subsample(self, data: pd.DataFrame) -> tuple[pd.DataFrame, bool]:
         """Deterministically subsample rows without replacement when exceeding max_samples."""
@@ -150,8 +168,11 @@ class CausalDiscoveryEngine:
                 "effective_sample_size": self.config.effective_sample_size}
 
     def _build_assumptions_and_limitations(
-        self, variables: tuple[str, ...], subsampled: bool
+        self, variables: tuple[str, ...], subsampled: bool, binary: tuple[str, ...] = ("failure",)
     ) -> tuple[tuple[str, ...], tuple[str, ...]]:
+        names = ", ".join(f"'{b}'" for b in binary)  # the factory's binary column is 'failure': its texts are unchanged
+        isare = "is" if len(binary) == 1 else "are"
+        no_binary = not binary
         assumptions: list[str] = [
             "Caller supplied a homogeneous single-regime observation window.",
         ]
@@ -165,37 +186,53 @@ class CausalDiscoveryEngine:
             )
         if self.config.ci_test == "fisherz":
             assumptions.append(
-                "Fisher-Z assumes linear-Gaussian relationships; binary 'failure' is excluded."
+                "Fisher-Z assumes linear-Gaussian relationships"
+                + ("." if no_binary else f"; binary {names} {isare} excluded.")
             )
         elif self.config.ci_test == ci_tests.FISHERZ_POWER:
             assumptions.append(
-                "Power-aware Fisher-Z tests linear partial correlation (binary 'failure' as 0/1, a linear-probability "
-                f"approximation); independence is accepted only when a standardised partial coefficient of "
+                "Power-aware Fisher-Z tests linear partial correlation"
+                + ("" if no_binary else f" (binary {names} as 0/1, a linear-probability approximation)")
+                + f"; independence is accepted only when a standardised partial coefficient of "
                 f"{self.config.min_detectable_effect} was detectable with 80% power, otherwise the edge is kept."
             )
         else:
             assumptions.append(
-                "KCI is non-parametric over continuous/numeric variables; binary 'failure' is encoded as numeric 0/1."
+                "KCI is non-parametric over continuous/numeric variables"
+                + ("." if no_binary else f"; binary {names} {isare} encoded as numeric 0/1.")
             )
-        if self.config.enforce_setpoint_tiers:
+        if self.config.enforce_setpoint_tiers and self._exogenous:
+            assumptions.append(
+                f"Background knowledge forbids incoming edges into {', '.join(self._exogenous)}: these variables "
+                "were declared exogenous in the dataset specification (no observed or latent causes)."
+            )
+        elif self.config.enforce_setpoint_tiers:
             assumptions.append(
                 "Background knowledge forbids incoming edges into machine_load_setpoint and coolant_setpoint: "
                 "setpoints are exogenous (no observed or latent causes)."
             )
 
         limitations: list[str] = [
-            "Temporal dependence may remain because multiple sampled rows can belong to the same coolant-setpoint plateau.",
+            ("Temporal dependence may remain because multiple sampled rows can belong to the same coolant-setpoint plateau."
+             if self._factory else
+             "Temporal dependence may remain because neighbouring rows are not independent samples."),
             "Finite-sample conditional independence tests are subject to Type I/II errors.",
             "No automatic regime detection or regime splitting is performed by discovery.",
             "Discovered edges represent ancestral/PAG relationships under assumptions, not verified industrial physical mechanisms.",
         ]
-        if "failure" in variables and self.config.ci_test == "kci":
+        if self.config.ci_test == "kci" and any(b in variables for b in binary):
+            if self._factory:
+                limitations.append(
+                    "Binary 'failure' (0/1) is processed through KCI's default numeric kernel rather than a dedicated categorical kernel, which may lose calibration when failure events are rare."
+                )
+            else:
+                limitations.append(
+                    f"Binary {names} (0/1) {'is' if len(binary) == 1 else 'are'} processed through KCI's default numeric kernel "
+                    "rather than a dedicated categorical kernel, which may lose calibration when one class is rare."
+                )
+        if self.config.ci_test == "fisherz" and binary:
             limitations.append(
-                "Binary 'failure' (0/1) is processed through KCI's default numeric kernel rather than a dedicated categorical kernel, which may lose calibration when failure events are rare."
-            )
-        if self.config.ci_test == "fisherz":
-            limitations.append(
-                "Reduced variable set: binary 'failure' was excluded for Fisher-Z linear-Gaussian comparison."
+                f"Reduced variable set: binary {names} {'was' if len(binary) == 1 else 'were'} excluded for Fisher-Z linear-Gaussian comparison."
             )
         if self.config.ci_test == ci_tests.FISHERZ_POWER:
             limitations.append(
@@ -239,12 +276,16 @@ class CausalDiscoveryEngine:
         self._validate_input(data)
 
         n_rows_input = int(len(data))
-        variables = self._select_variables()
+        binary = self._binary_columns(data)
+        variables = self._select_variables(binary)
+        missing_exo = [c for c in self._exogenous if c not in variables]
+        if missing_exo:
+            raise ValueError(f"exogenous variables are not among the discovery variables: {missing_exo}.")
         sampled_df, subsampled = self._subsample(data)
         n_rows_used = int(len(sampled_df))
 
         assumptions, limitations = self._build_assumptions_and_limitations(
-            variables, subsampled
+            variables, subsampled, binary
         )
 
         # Require sufficient observations for conditioning sets
@@ -263,14 +304,15 @@ class CausalDiscoveryEngine:
                 subsampled=subsampled,
                 regime_label=regime_label,
                 enforce_setpoint_tiers=self.config.enforce_setpoint_tiers,
+            exogenous_variables=self._exogenous,
                 assumptions=assumptions,
                 limitations=limitations,
             **self._power_settings(),
                 reason=f"Insufficient observations ({n_rows_used} < {min_required}).",
             )
 
-        if "failure" in variables:
-            failure_vals = sampled_df["failure"].to_numpy(dtype=np.int64, copy=False)
+        for bin_col in (b for b in binary if b in variables):
+            failure_vals = sampled_df[bin_col].to_numpy(dtype=np.int64, copy=False)
             n_pos = int(np.sum(failure_vals == 1))
             n_neg = int(np.sum(failure_vals == 0))
             if (
@@ -290,11 +332,12 @@ class CausalDiscoveryEngine:
                     subsampled=subsampled,
                     regime_label=regime_label,
                     enforce_setpoint_tiers=self.config.enforce_setpoint_tiers,
+            exogenous_variables=self._exogenous,
                     assumptions=assumptions,
                     limitations=limitations,
             **self._power_settings(),
                     reason=(
-                        f"Insufficient failure class balance for KCI: positive={n_pos}, "
+                        f"Insufficient {bin_col} class balance for KCI: positive={n_pos}, "
                         f"negative={n_neg}, required>={self.config.min_failure_events}."
                     ),
                 )
@@ -302,7 +345,7 @@ class CausalDiscoveryEngine:
         matrix = sampled_df.loc[:, list(variables)].to_numpy(dtype=np.float64, copy=True)
         node_names = list(variables)
         bk = (
-            _build_setpoint_background_knowledge(variables)
+            _build_setpoint_background_knowledge(variables, self._exogenous)
             if self.config.enforce_setpoint_tiers
             else None
         )
@@ -355,6 +398,7 @@ class CausalDiscoveryEngine:
             subsampled=subsampled,
             regime_label=regime_label,
             enforce_setpoint_tiers=self.config.enforce_setpoint_tiers,
+            exogenous_variables=self._exogenous,
             assumptions=assumptions,
             limitations=limitations,
             **self._power_settings(),

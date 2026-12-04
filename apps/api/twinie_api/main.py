@@ -75,10 +75,11 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
             return service.load_simulator(req.sample_count, req.seed)
 
     @app.post("/api/datasets/upload", response_model=S.DatasetSummary)
-    def upload_csv(file: UploadFile = File(...), time_column: Optional[str] = Form(None), timezone: str = Form("UTC")):
+    def upload_csv(file: UploadFile = File(...), time_column: Optional[str] = Form(None), timezone: str = Form("UTC"),
+                   generic: bool = Form(False)):
         with _service_errors():
             return service.load_csv_bytes(file.filename or "", file.file.read(max_upload_bytes + 1), max_upload_bytes,
-                                          time_column or None, timezone)
+                                          time_column or None, timezone, generic)
 
     @app.post("/api/datasets/{dataset_id}/windows", response_model=S.DatasetSummary)
     def create_window(dataset_id: str, req: S.WindowRequest):

@@ -20,6 +20,7 @@ import json
 import logging
 import math
 import os
+import re
 from pathlib import Path
 import threading
 from typing import Any, Callable, ContextManager, Iterator, Literal
@@ -146,11 +147,21 @@ class TwinieService:
 
     # ------------------------------------------------------------------ telemetry
     @staticmethod
-    def check_observable_frame(data: pd.DataFrame) -> None:
-        """Reject CSV frames that are empty, non-numeric, or have duplicate or non-observable (oracle) columns."""
+    def check_observable_frame(data: pd.DataFrame, generic: bool = False) -> None:
+        """Reject CSV frames that are empty, non-numeric, or have duplicate or non-observable (oracle) columns.
+
+        `generic` is the explicit opt-in for a non-factory dataset: any identifier-like column names are then allowed
+        (oracle column names are still refused by the session registry).
+        """
         if data.columns.has_duplicates:
             raise ServiceError("CSV file contains duplicate column names.")
-        unexpected = sorted(str(c) for c in data.columns if str(c) not in PERMITTED_OBSERVABLE_COLUMNS)
+        if generic:
+            bad = [str(c) for c in data.columns if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.-]{0,63}", str(c))]
+            if bad:
+                raise ServiceError(f"Column names must be identifiers (letters, digits, '_', '.', '-'); got {bad}.")
+            if len(data.columns) < 3:
+                raise ServiceError("A generic dataset needs at least 3 numeric columns.")
+        unexpected = [] if generic else sorted(str(c) for c in data.columns if str(c) not in PERMITTED_OBSERVABLE_COLUMNS)
         if unexpected:
             raise ServiceError(f"CSV contains non-observable or unsupported columns: {unexpected}.")
         if data.empty:
@@ -160,7 +171,8 @@ class TwinieService:
             raise ServiceError(f"Columns must be numeric; non-numeric: {non_numeric}.")
 
     def _register(self, data: pd.DataFrame, *, source: str, label: str | None,
-                  parent: str | None = None, window: dict[str, int] | None = None) -> dict[str, Any]:
+                  parent: str | None = None, window: dict[str, int] | None = None,
+                  schema_kind: str = "factory") -> dict[str, Any]:
         try:
             dataset_id = self.registry.register_dataset(data)
         except (TypeError, ValueError) as exc:
@@ -172,6 +184,7 @@ class TwinieService:
             "missing": {str(c): int(v) for c, v in data.isna().sum().items()},
             "dataset_fingerprint": compute_dataset_fingerprint(data),
             "synthetic": source == "simulator" or bool(parent and self._datasets[parent]["synthetic"]),
+            "schema_kind": schema_kind,  # "generic" only when loaded with the explicit generic opt-in
             "created_at": _now(),
         }
         with self._lock:
@@ -226,7 +239,8 @@ class TwinieService:
             raise ServiceError(f"Unable to simulate intervention: {exc}") from exc
         return result.to_dict()
 
-    def load_csv_path(self, path: str, time_column: str | None = None, timezone_name: str = "UTC") -> dict[str, Any]:
+    def load_csv_path(self, path: str, time_column: str | None = None, timezone_name: str = "UTC",
+                      generic: bool = False) -> dict[str, Any]:
         """Local CSV by path. MCP only (local stdio); the HTTP API never exposes filesystem paths."""
         parsed = urlsplit(path)
         is_windows_drive = len(parsed.scheme) == 1 and len(path) > 1 and path[1] == ":"
@@ -245,10 +259,10 @@ class TwinieService:
             data = pd.read_csv(csv_path)
         except (OSError, UnicodeDecodeError, pd.errors.EmptyDataError, pd.errors.ParserError) as exc:
             raise ServiceError(f"Unable to read CSV file {path!r}: {exc}") from exc
-        return self._register_csv(data, csv_path.name[:64], time_column, timezone_name)
+        return self._register_csv(data, csv_path.name[:64], time_column, timezone_name, generic)
 
     def load_csv_bytes(self, filename: str, raw: bytes, max_bytes: int, time_column: str | None = None,
-                       timezone_name: str = "UTC") -> dict[str, Any]:
+                       timezone_name: str = "UTC", generic: bool = False) -> dict[str, Any]:
         if not filename.lower().endswith(".csv"):
             raise ServiceError("Upload must be a .csv file.")
         if len(raw) > max_bytes:
@@ -257,15 +271,16 @@ class TwinieService:
             data = pd.read_csv(io.BytesIO(raw))
         except (UnicodeDecodeError, pd.errors.EmptyDataError, pd.errors.ParserError) as exc:
             raise ServiceError(f"Unable to parse CSV: {exc}") from exc
-        return self._register_csv(data, Path(filename).name[:64], time_column, timezone_name)
+        return self._register_csv(data, Path(filename).name[:64], time_column, timezone_name, generic)
 
-    def _register_csv(self, data: pd.DataFrame, label: str, time_column: str | None, timezone_name: str) -> dict[str, Any]:
+    def _register_csv(self, data: pd.DataFrame, label: str, time_column: str | None, timezone_name: str,
+                      generic: bool = False) -> dict[str, Any]:
         """Validate a CSV frame and register it. A time column is split off first: the engine only sees numeric sensors."""
         times = None
         if time_column is not None:
             data, times = self.context.split_time_column(data, time_column, timezone_name)
-        self.check_observable_frame(data)
-        meta = self._register(data, source="csv_upload", label=label)
+        self.check_observable_frame(data, generic)
+        meta = self._register(data, source="csv_upload", label=label, schema_kind="generic" if generic else "factory")
         if times is not None:
             self.context.register_time_axis(meta["dataset_id"], times, time_column, timezone_name)
             meta = self.get_dataset(meta["dataset_id"])
@@ -281,7 +296,7 @@ class TwinieService:
             raise ServiceError("label must be 1-64 characters.")
         data = self._data(dataset_id).iloc[start:end]
         return self._register(data, source="window", label=label or f"rows {start}-{end}",
-                              parent=dataset_id, window={"start": start, "end": end})
+                              parent=dataset_id, window={"start": start, "end": end}, schema_kind=parent["schema_kind"])
 
     def list_datasets(self) -> list[dict[str, Any]]:
         with self._lock:
@@ -307,6 +322,7 @@ class TwinieService:
                 "series_stride": stride}
 
     def assess_quality(self, dataset_id: str, **overrides: int | None) -> dict[str, Any]:
+        self._require_factory(dataset_id, "Data-quality monitoring")
         from twinie.engine.monitoring.data_quality import DataQualityConfig, TelemetryQualityMonitor
 
         try:
@@ -324,6 +340,7 @@ class TwinieService:
 
     def assess_regime(self, dataset_id: str, reference_start: int, reference_end: int, current_start: int,
                       current_end: int, columns: list[str] | None = None, **overrides: Any) -> dict[str, Any]:
+        self._require_factory(dataset_id, "Regime monitoring")
         data = self._data(dataset_id)
         if any(b < 0 for b in (reference_start, reference_end, current_start, current_end)):
             raise ServiceError("Window boundaries must be non-negative row positions.")
@@ -358,10 +375,16 @@ class TwinieService:
     def latest_regime(self, dataset_id: str) -> dict[str, Any]:
         return self._stored(self._regime, dataset_id, "regime assessment for dataset_id")
 
+    def _require_factory(self, dataset_id: str, what: str) -> None:
+        if (self._datasets.get(dataset_id) or {}).get("schema_kind") == "generic":  # unknown ids fail later, as before
+            raise ServiceError(f"{what} is available only for the factory telemetry schema; this dataset was loaded as a "
+                               "generic dataset. Use discovery, model, identification and estimation directly.")
+
     # ------------------------------------------------------------------ routing and discovery
     def route(self, dataset_id: str, setpoints_exogenous_confirmed: bool = False,
               treatment: str | None = None, outcome: str | None = None) -> dict[str, Any]:
         """Adaptive routing decision (twinie.intelligence.adaptive), stored write-once. Runs nothing."""
+        self._require_factory(dataset_id, "Adaptive routing")
         meta = self.get_dataset(dataset_id)
         for v in (treatment, outcome):
             if v is not None and v not in meta["columns"]:
@@ -477,9 +500,16 @@ class TwinieService:
             raise ServiceError(EXOGENEITY_ACK_MESSAGE)
         data = self._data(dataset_id)
         meta = self._datasets.get(dataset_id) or {}
+        generic = meta.get("schema_kind") == "generic"
+        exo: tuple[str, ...] = ()
+        if generic and cfg.enforce_setpoint_tiers:  # the exogenous set comes only from a user-confirmed specification
+            exo = self.context.confirmed_exogenous(dataset_id)
+            if not exo:
+                raise ServiceError("This generic dataset has no confirmed exogenous variables: declare them in its "
+                                   "specification (background kind 'exogenous' with confirmed_by) to use tiers.")
         # Only a window carries a regime label; a dataset's own label (e.g. "simulator seed=42") is not a regime.
         regime_label = meta.get("label") if meta.get("source") == "window" else None
-        key = json.dumps([dataset_id, asdict(cfg), regime_label, known_boundary_positions], sort_keys=True, default=str)
+        key = json.dumps([dataset_id, asdict(cfg), regime_label, known_boundary_positions, list(exo)], sort_keys=True, default=str)
         cached = self._report_cache.get(key)
         fresh = fresh or getattr(self._tls, "fresh", False)
         self._tls.cache_hit = False
@@ -490,8 +520,9 @@ class TwinieService:
         from twinie.engine.discovery.engine import CausalDiscoveryEngine
 
         try:
-            report = CausalDiscoveryEngine(cfg).discover(data, regime_label=regime_label,
-                                                         known_boundary_positions=known_boundary_positions)
+            report = CausalDiscoveryEngine(cfg, columns=tuple(map(str, data.columns)) if generic else None,
+                                         exogenous=exo).discover(
+                data, regime_label=regime_label, known_boundary_positions=known_boundary_positions)
         except ValueError as exc:
             raise ServiceError(f"Discovery validation failed: {exc}") from exc
         report_id = self.registry.register_report(report, dataset_id=dataset_id)
@@ -693,6 +724,7 @@ class TwinieService:
         """Run the whole pipeline for one question and persist one result (see application/workflow.py)."""
         from twinie.application.workflow import run_investigation
 
+        self._require_factory(dataset_id, "The unified investigation")
         return run_investigation(self, dataset_id, treatment, outcome, **options)
 
     def get_experiment(self, experiment_id: str) -> dict[str, Any]:
@@ -723,6 +755,7 @@ class TwinieService:
                         output_context: Callable[[], ContextManager[Any]] | None = None,
                         **options: Any) -> dict[str, Any]:
         """Start the unified investigation in a background thread and return at once with its run_id.
+        (Factory schema only.)
 
         Progress is the recorder's real stage events; a client reads them with get_execution / execution_events.
         Process-local: runs do not survive an API restart (see docs). Cancellation is not offered because the

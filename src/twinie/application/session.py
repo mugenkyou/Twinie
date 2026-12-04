@@ -212,6 +212,7 @@ class SessionRegistry:
             or meta.regime_label != rep.regime_label
             or meta.min_detectable_effect != rep.min_detectable_effect
             or meta.effective_sample_size != rep.effective_sample_size
+            or tuple(meta.exogenous_variables) != tuple(rep.exogenous_variables)
         ):
             raise ValueError(
                 f"PartialSCM discovery metadata/variables do not match report_id {rep_handle!r}."
