@@ -454,3 +454,33 @@ export interface OperationalMetrics {
   runs: number; by_status: Record<string, number>; run_duration_ms: DurationStats; stage_duration_ms: Record<string, DurationStats>;
   stage_status: Record<string, Record<string, number>>; discovery_cache_hits: number; min_samples_for_percentiles: number; note: string;
 }
+
+// ---- dataset context: specification, events, snapshots, recommendations
+export interface Capability { status: "SUPPORTED" | "UNSUPPORTED" | "REQUIRES_EVIDENCE"; reasons: string[] }
+export interface Capabilities {
+  dataset_id: string; spec_id: string | null; spec_version: number | null; dataset_fingerprint: string;
+  capabilities: Record<string, Capability>; advisory: string[];
+}
+export interface EventSetSummary { event_set_id: string; created_at: string; source: string; timezone: string; event_count: number; rejected_count: number; duplicate_count: number }
+export interface EventAlignment {
+  event_set_id: string; rejected_count: number; duplicate_count: number; interpretation: string;
+  placed: { source_index: number; kind: string; variable: string | null; row: number; row_range: [number, number]; ambiguous_row: boolean }[];
+  outside_dataset: unknown[]; rows_with_multiple_events: number[]; ambiguous_count: number;
+}
+export interface SnapshotSummary { snapshot_id: string; created_at: string; label: string | null; report_id: string; status: string; edge_count: number; spec_version: number | null; algorithm: string; ci_test: string; regime: { label: string | null; window: { start: number; end: number } | null } }
+export interface SnapshotChange { variables: string[]; change: string; baseline: string | null; other: string | null; uncertain: boolean; possible_explanations: string[]; resolution?: string }
+export interface SnapshotComparison {
+  status: string; interpretation: string; notes?: string[]; reasons?: string[]; counts: Record<string, number>;
+  config_differences?: Record<string, unknown[]>; changes: SnapshotChange[]; unresolved_edges?: number;
+}
+export interface RecommendationRow {
+  candidate: number; step: number; cost: number; rejected_because: string[]; meets_goal?: string;
+  evidence?: { effect?: number; ci_lower?: number; ci_upper?: number; outcome_change?: number; simulation_only?: boolean };
+}
+export interface Recommendation {
+  recommendation_id: string; tier: "IDENTIFIED" | "SIMULATOR_ONLY" | "UNSUPPORTED";
+  status: "RECOMMENDED" | "SIMULATION_FINDING" | "NO_FEASIBLE_CANDIDATE" | "NOT_SUPPORTED";
+  treatment: string; outcome: string; baseline_value: number; candidates: RecommendationRow[]; selected: RecommendationRow | null;
+  reasons: string[]; approval: { policy: string }; visible_limits: { tier_meaning: string; reversible_as_stated_by_requester: boolean | null };
+  approvals?: { decision: string; decided_by: string; created_at: string }[];
+}

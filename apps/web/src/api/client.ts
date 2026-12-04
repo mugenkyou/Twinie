@@ -1,6 +1,7 @@
 import type {
   DatasetPreview, DatasetSummary, DiscoveryRequest, DiscoveryResult, EstimateRequest, EstimateResult, Health,
   IdentificationResult, Investigation, InvestigationSummary, ModelResult, QualityReport, RegimeResult, RouteDecision,
+  Capabilities, EventAlignment, EventSetSummary, Recommendation, SnapshotComparison, SnapshotSummary,
   Contradiction, MemorySearchResult, InvestigateRequest, ExecutionRecord, ExecutionSummary, Experiment, OperationalMetrics, InvestigationRun, InvestigationRunSummary,
 } from "./types";
 
@@ -40,6 +41,18 @@ const post = <T>(path: string, body: unknown) =>
 
 export const api = {
   health: () => call<Health>("/health"),
+  capabilities: (id: string) => call<Capabilities>(`/datasets/${id}/capabilities`),
+  attachSpecification: (id: string, spec: unknown) => post<unknown>(`/datasets/${id}/specification`, spec),
+  eventSets: (id: string) => call<EventSetSummary[]>(`/datasets/${id}/events`),
+  ingestEvents: (id: string, source: string, events: unknown[]) => post<EventSetSummary>(`/datasets/${id}/events`, { source, events }),
+  alignEvents: (id: string, eventSet: string) => post<EventAlignment>(`/datasets/${id}/events/${eventSet}/align`, {}),
+  snapshots: (id: string) => call<SnapshotSummary[]>(`/datasets/${id}/snapshots`),
+  createSnapshot: (id: string, report_id: string, label?: string) => post<SnapshotSummary>(`/datasets/${id}/snapshots`, { report_id, label: label || undefined }),
+  compareSnapshots: (baseline_id: string, other_id: string) => post<SnapshotComparison>("/snapshots/compare", { baseline_id, other_id }),
+  recommend: (id: string, body: unknown) => post<Recommendation>(`/datasets/${id}/recommendations`, body),
+  decideRecommendation: (rid: string, decision: "approve" | "reject", decided_by: string) =>
+    post<unknown>(`/recommendations/${rid}/decision`, { decision, decided_by }),
+  getRecommendation: (rid: string) => call<Recommendation>(`/recommendations/${rid}`),
   datasets: () => call<DatasetSummary[]>("/datasets"),
   loadSimulator: (seed: number | null, sample_count: number | null) =>
     post<DatasetSummary>("/datasets/simulator", { seed, sample_count }),

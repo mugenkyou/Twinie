@@ -171,6 +171,15 @@ class TwinieServer(FastMCP):
             ("get_causal_claim", "One causal claim with its status history, supporting evidence, assumptions, contradictions and warnings.", self._get_causal_claim),
             ("list_memory_contradictions", "Opposing effect directions recorded for the same treatment and outcome, each classified as genuine disagreement, regime difference, assumption difference or missing information.", self._list_memory_contradictions),
             ("review_causal_claim", "Record a person's explicit decision that a claim is superseded or invalidated, with a reason. Appended to history; evidence is never deleted. Only call when the user asks.", self._review_causal_claim),
+            ("set_dataset_specification", "Declare what a dataset's variables are: ids, units, types, physical bounds, roles (observed, outcome, candidate_treatment, controllable), the time axis (row clock), missing-value policy, background knowledge with its source, and user-confirmed assumptions. Saved as a new version keyed to the data's fingerprint. A declaration, not evidence: roles are never inferred from names. Rejected when it does not match the data.", self._set_dataset_specification),
+            ("get_dataset_capabilities", "What Twinie can and cannot run for this dataset given its saved specification (discovery, identification, estimation, event alignment, recommendations), with reasons. SUPPORTED means runnable, not identifiable.", self._get_dataset_capabilities),
+            ("ingest_events", "Save operational events (maintenance, alarms, setpoint changes, shutdowns, ...) for a dataset, with their source. Normalised to UTC; unusable events, duplicates and out-of-order counts are reported, never dropped silently. Events are context: they never become causal edges.", self._ingest_events),
+            ("align_events", "Place a saved event set on a dataset's declared row clock: row, possible row range given clock and event precision, events outside the data, rows with several events. Alignment is not evidence that an event caused a change.", self._align_events),
+            ("create_graph_snapshot", "Freeze a discovery report as an immutable graph snapshot with dataset fingerprint, specification version, configuration, algorithm versions, regime window, endpoint marks, background assumptions and per-edge provenance.", self._create_graph_snapshot),
+            ("list_graph_snapshots", "Graph snapshots for a dataset and its windows, newest first.", self._list_graph_snapshots),
+            ("compare_graph_snapshots", "Compare two graph snapshots: unchanged, added, removed, mark-changed and not-comparable edges, each flagged uncertain when an endpoint is unresolved and annotated with configuration differences that could explain it. A difference is not proof that a mechanism changed.", self._compare_graph_snapshots),
+            ("recommend_intervention", "Screen up to 5 candidate settings for a controllable variable against bounds, direction and step limits, then rank them by evidence: IDENTIFIED (needs an identification_id whose effect is identified and a declared controllable variable; the goal must hold at the conservative end of the interval), SIMULATOR_ONLY (a labelled simulation experiment), else NOT_SUPPORTED. Executes nothing; a person must review and decide.", self._recommend_intervention),
+            ("get_recommendation", "One saved recommendation with its candidates, evidence, limits and any recorded human decisions. Approval is deliberately not an MCP tool: a person decides in the web app or REST API.", self._get_recommendation),
         ]
         for name, description, fn in tools:
             self.tool(name=name, description=description, structured_output=True)(fn)
@@ -390,6 +399,51 @@ class TwinieServer(FastMCP):
     def _compare_investigations(self, investigation_a: StrictStr, investigation_b: StrictStr) -> dict[str, Any]:
         with _tool_errors():
             return self.service.compare_investigations(investigation_a, investigation_b)
+
+    # ------------------------------------------------------------------ dataset context
+    def _set_dataset_specification(self, dataset_id: StrictStr, specification: dict[str, Any]) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.context.attach_specification(dataset_id, specification)
+
+    def _get_dataset_capabilities(self, dataset_id: StrictStr) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.context.assess(dataset_id)
+
+    def _ingest_events(self, dataset_id: StrictStr, events: list[dict[str, Any]], source: StrictStr,
+                       timezone: StrictStr | None = None) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.context.ingest_events(dataset_id, events, source, timezone)
+
+    def _align_events(self, dataset_id: StrictStr, event_set_id: StrictStr) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.context.align_events(dataset_id, event_set_id)
+
+    def _create_graph_snapshot(self, dataset_id: StrictStr, report_id: StrictStr, label: StrictStr | None = None,
+                               investigation_id: StrictStr | None = None) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.context.create_snapshot(dataset_id, report_id, label, investigation_id)
+
+    def _list_graph_snapshots(self, dataset_id: StrictStr) -> dict[str, Any]:
+        with _tool_errors():
+            return {"snapshots": self.service.context.list_snapshots(dataset_id)}
+
+    def _compare_graph_snapshots(self, baseline_id: StrictStr, other_id: StrictStr) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.context.compare(baseline_id, other_id)
+
+    def _recommend_intervention(self, dataset_id: StrictStr, treatment: StrictStr, outcome: StrictStr,
+                                candidates: list[StrictFloat], goal: dict[str, Any],
+                                constraints: dict[str, Any] | None = None, identification_id: StrictStr | None = None,
+                                baseline_value: StrictFloat | None = None, single_regime_confirmed: StrictBool = False,
+                                temporal_continuity_confirmed: StrictBool = False) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.context.recommend(dataset_id, treatment, outcome, candidates, goal, constraints,
+                                                  identification_id, baseline_value, single_regime_confirmed,
+                                                  temporal_continuity_confirmed)
+
+    def _get_recommendation(self, recommendation_id: StrictStr) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.context.get_recommendation(recommendation_id)
 
     # ------------------------------------------------------------------ causal memory
     def _search_causal_memory(self, treatment: StrictStr | None = None, outcome: StrictStr | None = None,

@@ -301,6 +301,15 @@ def test_load_telemetry_csv_returns_registered_metadata(tmp_path) -> None:
         "get_causal_claim",
         "list_memory_contradictions",
         "review_causal_claim",
+        "set_dataset_specification",
+        "get_dataset_capabilities",
+        "ingest_events",
+        "align_events",
+        "create_graph_snapshot",
+        "list_graph_snapshots",
+        "compare_graph_snapshots",
+        "recommend_intervention",
+        "get_recommendation",
     ]
     metadata = _structured_result(
         _call_tool(server, {"source": "csv", "path": str(csv_path)})
@@ -1691,6 +1700,17 @@ def test_stdio_client_end_to_end_mcp_workflow(tmp_path) -> None:
                         "get_causal_claim": {"claim_id", "dataset_id"},
                         "list_memory_contradictions": set(),
                         "review_causal_claim": {"claim_id", "status", "reason"},
+                        "set_dataset_specification": {"dataset_id", "specification"},
+                        "get_dataset_capabilities": {"dataset_id"},
+                        "ingest_events": {"dataset_id", "events", "source", "timezone"},
+                        "align_events": {"dataset_id", "event_set_id"},
+                        "create_graph_snapshot": {"dataset_id", "report_id", "label", "investigation_id"},
+                        "list_graph_snapshots": {"dataset_id"},
+                        "compare_graph_snapshots": {"baseline_id", "other_id"},
+                        "recommend_intervention": {"dataset_id", "treatment", "outcome", "candidates", "goal", "constraints",
+                                                   "identification_id", "baseline_value", "single_regime_confirmed",
+                                                   "temporal_continuity_confirmed"},
+                        "get_recommendation": {"recommendation_id"},
                         "build_partial_scm": {
                             "dataset_id",
                             "report_id",

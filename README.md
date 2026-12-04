@@ -87,9 +87,13 @@ Optional environment variables: `TWINIE_DATA_DIR` (where saved investigations, e
 
 A CSV needs the observable sensor columns the simulator produces; see `apps/web/public/sample-telemetry.csv`. Files with missing columns or hidden simulator columns are rejected.
 
+## Data context
+
+Around the engine, Twinie keeps what was declared and observed about a dataset, separate from any causal result: a **dataset specification** (units, bounds, declared roles, time, background knowledge; never inferred from names), **operational events** aligned to the telemetry clock (context only, never graph edges), **append-only graph snapshots** with qualified comparison, and **evidence-tiered intervention recommendations** that need an identified effect, are screened against declared bounds, and only record a named person's decision. Nothing is executed. Design, data contracts, the integration matrix and known gaps: [`docs/architecture/DATASET_CONTEXT.md`](docs/architecture/DATASET_CONTEXT.md).
+
 ## MCP integration
 
-Twinie ships an MCP server (stdio) that uses the same application service code as the web app. Each server process has its own in-memory datasets and active runs: a dataset loaded in the browser is not automatically available to an MCP client, and vice versa. Point both processes at the same `TWINIE_DATA_DIR` to share saved routing decisions, investigations and causal memory; each process still needs its own dataset loaded for analysis. The server exposes 29 tools, resource templates for graphs and saved investigations, and three prompts.
+Twinie ships an MCP server (stdio) that uses the same application service code as the web app. Each server process has its own in-memory datasets and active runs: a dataset loaded in the browser is not automatically available to an MCP client, and vice versa. Point both processes at the same `TWINIE_DATA_DIR` to share saved routing decisions, investigations and causal memory; each process still needs its own dataset loaded for analysis. The server exposes 38 tools, resource templates for graphs and saved investigations, and three prompts.
 
 `twinie` is not published on PyPI, so install it and the launcher together from a checkout:
 

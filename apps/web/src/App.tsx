@@ -6,6 +6,7 @@ import { History } from "./pages/History";
 import { Intervention } from "./pages/Intervention";
 import { Investigate } from "./pages/Investigate";
 import { Experiments } from "./pages/Experiments";
+import { Context } from "./pages/Context";
 import { Memory } from "./pages/Memory";
 import { Overview } from "./pages/Overview";
 import { Results } from "./pages/Results";
@@ -25,12 +26,14 @@ const ICON: Record<Exclude<Page, "welcome">, string> = {
   results: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   history: "M3 12a9 9 0 109-9 9 9 0 00-7 3.4M3 4v4h4M12 7v5l3 2",
   memory: "M5 5h14v14H5zM9 9h6M9 13h6",
+  context: "M4 5h16M4 12h16M4 19h10M18 17v4M16 19h4",
   experiments: "M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3M8 15h8",
 };
 const NAV: { page: Exclude<Page, "welcome">; label: string; group?: string }[] = [
   { page: "overview", label: "Overview", group: "Workspace" },
   { page: "investigate", label: "Investigate" },
   { page: "telemetry", label: "Telemetry", group: "Analysis" },
+  { page: "context", label: "Data context" },
   { page: "discovery", label: "Discovery" },
   { page: "graph", label: "Causal graph" },
   { page: "intervention", label: "Intervention" },
@@ -74,6 +77,7 @@ function Shell() {
         {page === "investigate" && <Investigate />}
         {page === "experiments" && <Experiments />}
         {page === "telemetry" && <Telemetry />}
+        {page === "context" && <Context />}
         {page === "discovery" && <Discovery />}
         {page === "graph" && <Graph />}
         {page === "intervention" && <Intervention />}
