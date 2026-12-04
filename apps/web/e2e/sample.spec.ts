@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 test("sample data loads in one click and yields the directed graph", async ({ page }) => {
   await page.setViewportSize({ width: 1500, height: 950 });
   await page.goto("/");
+  await page.getByRole("button", { name: "Enter analysis portal" }).first().click();
   await page.getByRole("navigation").getByRole("button", { name: "Telemetry", exact: true }).click();
   await page.getByRole("button", { name: "Load sample data" }).click();
   await expect(page.getByTestId("preview-table")).toBeVisible();
@@ -18,6 +19,7 @@ test("sample data loads in one click and yields the directed graph", async ({ pa
 test("the graph updates when discovery is re-run with different settings", async ({ page }) => {
   await page.setViewportSize({ width: 1500, height: 950 });
   await page.goto("/");
+  await page.getByRole("button", { name: "Enter analysis portal" }).first().click();
   const nav = (n: string) => page.getByRole("navigation").getByRole("button", { name: n, exact: true }).click();
   await nav("Telemetry");
   await page.getByRole("button", { name: "Load sample data" }).click();

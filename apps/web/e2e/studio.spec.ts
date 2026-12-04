@@ -4,6 +4,7 @@ const nav = (page: Page, name: string) => page.getByRole("navigation").getByRole
 
 test("execution studio shows a real live run, then the replay lab reproduces it", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Enter analysis portal" }).first().click();
   await nav(page, "Telemetry");
   await page.getByRole("button", { name: "Load simulator telemetry" }).click();
   await expect(page.getByTestId("preview-table")).toBeVisible();
@@ -46,6 +47,7 @@ test("execution studio shows a real live run, then the replay lab reproduces it"
 
   // refresh: the saved record is still reachable from history
   await page.reload();
+  await page.getByRole("button", { name: "Enter analysis portal" }).first().click();
   await nav(page, "Replay lab");
   await expect(page.getByTestId("metrics")).toBeVisible();
   await page.getByLabel("Re-execute").check();

@@ -5,6 +5,7 @@ const SIZES = [["wide", 1600, 900], ["desktop", 1366, 768]] as const;
 
 test("every page stays inside the viewport at desktop widths, with and without data", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Enter analysis portal" }).first().click();
   for (const loaded of [false, true]) {
     if (loaded) {
       await page.setViewportSize({ width: 1440, height: 900 });

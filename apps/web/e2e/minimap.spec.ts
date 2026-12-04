@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 test("graph minimap stays a small inset, not a full-size overlay", async ({ page }) => {
   await page.setViewportSize({ width: 1500, height: 950 });
   await page.goto("/");
+  await page.getByRole("button", { name: "Enter analysis portal" }).first().click();
   await page.getByRole("navigation").getByRole("button", { name: "Telemetry", exact: true }).click();
   await page.getByRole("button", { name: "Load simulator telemetry" }).click();
   await expect(page.getByTestId("preview-table")).toBeVisible();

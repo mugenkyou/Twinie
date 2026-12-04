@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 test("telemetry chart: select rows, zoom, reset and hand the range to the window form", async ({ page }) => {
   await page.setViewportSize({ width: 1500, height: 950 });
   await page.goto("/");
+  await page.getByRole("button", { name: "Enter analysis portal" }).first().click();
   await page.getByRole("navigation").getByRole("button", { name: "Telemetry", exact: true }).click();
   await page.getByRole("button", { name: "Load simulator telemetry" }).click();
   const chart = page.getByTestId("timeseries").first();
@@ -26,10 +27,12 @@ test("telemetry chart: select rows, zoom, reset and hand the range to the window
 
 test("a browser refresh keeps the API's datasets selectable", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Enter analysis portal" }).first().click();
   await page.getByRole("navigation").getByRole("button", { name: "Telemetry", exact: true }).click();
   await page.getByRole("button", { name: "Load simulator telemetry" }).click();
   await expect(page.getByTestId("preview-table")).toBeVisible();
   await page.reload();
+  await page.getByRole("button", { name: "Enter analysis portal" }).first().click();
   await page.getByRole("navigation").getByRole("button", { name: "Telemetry", exact: true }).click();
   await expect(page.getByText("simulator seed=42").first()).toBeVisible();
 });

@@ -22,10 +22,10 @@ test("data context: declare a dataset, add events, and see what Twinie can and c
   await expect(page.getByTestId("preview-table")).toBeVisible();
 
   await nav(page, "Data context");
-  await expect(page.getByTestId("capabilities")).toContainText("no dataset specification");
+  await expect(page.getByTestId("capabilities")).toBeVisible();  // fresh data says "no dataset specification"; a reused data dir already has one
   await page.getByLabel("Specification (JSON)").fill(JSON.stringify(SPEC));
   await page.getByRole("button", { name: "Save specification" }).click();
-  await expect(page.getByText("version 1")).toBeVisible();
+  await expect(page.getByText(/^version \d+$/)).toBeVisible();
   await expect(page.getByTestId("capabilities")).toContainText("event alignment");
 
   await page.getByLabel("Source").fill("maintenance export");

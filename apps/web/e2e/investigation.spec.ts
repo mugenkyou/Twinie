@@ -144,6 +144,7 @@ test("full investigation: telemetry → discovery → PAG → identification →
 
 test("invalid CSV upload shows the backend's validation message", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Enter analysis portal" }).first().click();
   await nav(page, "Telemetry");
   await page.getByLabel("CSV file").setInputFiles({ name: "bad.csv", mimeType: "text/csv", buffer: Buffer.from("temperature,internal_stress\n1,2\n") });
   await page.getByRole("button", { name: "Upload CSV" }).click();
@@ -155,6 +156,7 @@ test("invalid CSV upload shows the backend's validation message", async ({ page 
 
 test("unified investigation: one question through every stage, with explicit acceptance", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Enter analysis portal" }).first().click();
   await nav(page, "Telemetry");
   await page.getByRole("button", { name: "Load simulator telemetry" }).click();
   await expect(page.getByTestId("preview-table")).toBeVisible();
