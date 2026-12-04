@@ -51,8 +51,12 @@ def compare_snapshots(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
                      "edges on those variables are not comparable.")
     if a["dataset_fingerprint"] == b["dataset_fingerprint"]:
         notes.append("same data: any difference comes from configuration or algorithm randomness, not from the data.")
-    if a.get("stability") is None or b.get("stability") is None:
+    sa, sb = a.get("stability"), b.get("stability")
+    if sa is None or sb is None:
         notes.append("no stability diagnostic on at least one snapshot: sampling variation is unmeasured.")
+    else:
+        notes.append("stability diagnostics present: recurrence under row subsampling is empirical, not a causal probability.")
+    freq = [{tuple(e["pair"]): e["adjacency_frequency"] for e in (s or {}).get("edges", [])} for s in (sa, sb)]
     tiers_differ = "enforce_setpoint_tiers" in cfg_diff
     ea, eb = _edges(a), _edges(b)
     shared = va & vb
@@ -74,6 +78,9 @@ def compare_snapshots(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
                 why.append("configuration differs")
             if tiers_differ and set(pair) & set(SETPOINT_COLUMNS):
                 why.append("setpoint-tier background knowledge differs; it orients setpoint edges by assumption")
+        for side, f, n in (("baseline", freq[0], sa), ("other", freq[1], sb)):
+            if kind != "unchanged" and n is not None and pair in f and f[pair] < 1.0:
+                why.append(f"{side}: this adjacency recurs in only {f[pair]:.0%} of {n['n_runs']} resampled runs")
         item = {"variables": list(pair), "change": kind,
                 "baseline": _notation(pair, ma) if ma else None, "other": _notation(pair, mb) if mb else None,
                 # an edge with a circle endpoint is unresolved on that side, so reading it as settled would overreach

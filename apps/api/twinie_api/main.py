@@ -146,6 +146,11 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
         with _service_errors():
             return service.context.get_snapshot(snapshot_id)
 
+    @app.post("/api/snapshots/{snapshot_id}/stability")
+    def snapshot_stability(snapshot_id: str, req: S.StabilityRequest):
+        with _service_errors():
+            return service.context.compute_stability(snapshot_id, req.seeds)
+
     @app.post("/api/snapshots/compare")
     def compare_snapshots(req: S.SnapshotCompareRequest):
         with _service_errors():

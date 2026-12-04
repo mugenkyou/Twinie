@@ -33,6 +33,7 @@ class ContextService:
         self.specs = InvestigationStore(root / "specs", "spec", "spec_id")
         self.events = InvestigationStore(root / "events", "evt", "event_set_id")
         self.snapshots = InvestigationStore(root / "snapshots", "snap", "snapshot_id")
+        self.stabilities = InvestigationStore(root / "snapshots" / "stability", "stab", "stability_id")
         self.recommendations = InvestigationStore(root / "recommendations", "rec", "recommendation_id")
         self.approvals = InvestigationStore(root / "recommendations" / "approvals", "apr", "approval_id")
 
@@ -181,16 +182,48 @@ class ContextService:
             "stability": None})  # a resampling diagnostic is slow; absence is recorded, not hidden
 
     def get_snapshot(self, snapshot_id: str) -> dict[str, Any]:
+        """The snapshot plus its latest stability diagnostic, joined on read. The stored snapshot never changes."""
         rec = self.snapshots.get(snapshot_id)
         if rec is None:
             raise self._err(f"Unknown snapshot_id {snapshot_id!r}.", "not_found")
+        mine = [r for r in self.stabilities.list() if r["snapshot_id"] == snapshot_id]
+        rec["stability"] = mine[0] if mine else None  # list() is newest first
         return rec
+
+    def compute_stability(self, snapshot_id: str, seeds: list[int] | None = None) -> dict[str, Any]:
+        """Re-run discovery on the snapshot's data with other subsampling seeds and save how often each edge recurs.
+
+        Slow (one discovery run per seed) and needs the snapshot's dataset loaded in this session. Recurrence under
+        row subsampling is a diagnostic, not a causal probability; see evaluation/discovery_stability.py.
+        """
+        from dataclasses import replace
+
+        from twinie.engine.discovery.config import DiscoveryConfig
+        from twinie.evaluation.discovery_stability import window_stability
+
+        snap = self.get_snapshot(snapshot_id)
+        seeds = tuple(seeds or (100, 101, 102, 103, 104))
+        if not 2 <= len(seeds) <= 10 or len(set(seeds)) != len(seeds) or any(isinstance(x, bool) or not isinstance(x, int) or x < 0 for x in seeds):
+            raise self._err("seeds must be 2 to 10 distinct non-negative integers.")
+        if snap["dataset_id"] not in self.s._datasets:
+            raise self._err("The snapshot's dataset is not loaded in this session; reload the same data to compute stability.", "not_found")
+        if self.s.get_dataset(snap["dataset_id"])["dataset_fingerprint"] != snap["dataset_fingerprint"]:
+            raise self._err("The loaded dataset no longer matches the snapshot's fingerprint.")
+        try:
+            result = window_stability(self.s._data(snap["dataset_id"]), DiscoveryConfig(**snap["discovery_config"]), seeds,
+                                      snap["regime"]["label"])
+        except ValueError as exc:
+            raise self._err(f"Stability could not be computed: {exc}") from exc
+        return self.stabilities.add({"stability_id": f"stab_{uuid.uuid4().hex[:12]}", "created_at": _now(),
+                                     "snapshot_id": snapshot_id, "dataset_fingerprint": snap["dataset_fingerprint"], **result})
 
     def list_snapshots(self, dataset_id: str | None = None) -> list[dict[str, Any]]:
         """Newest first. For a dataset: every snapshot of that data and of its windows."""
         fp = self.fingerprint(dataset_id) if dataset_id else None
+        stab = self.stabilities.list()
         return [{"snapshot_id": r["snapshot_id"], "created_at": r["created_at"], "label": r["label"],
                  "report_id": r["report_id"], "investigation_id": r["investigation_id"], "status": r["status"],
+                 "has_stability": any(x["snapshot_id"] == r["snapshot_id"] for x in stab),
                  "regime": r["regime"], "edge_count": len(r["edges"]), "spec_version": r["spec_version"],
                  "algorithm": r["algorithm"]["name"], "ci_test": r["algorithm"]["ci_test"]}
                 for r in self.snapshots.list() if fp is None or r["lineage_fingerprint"] == fp]

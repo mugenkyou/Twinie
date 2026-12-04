@@ -138,3 +138,51 @@ def test_rest_round_trip(tmp_path):
     assert c.get(f"/api/snapshots/{b['snapshot_id']}").json()["label"] == "two"
     assert len(c.get(f"/api/datasets/{ds}/snapshots").json()) == 2
     assert c.get("/api/snapshots/snap_missing").status_code == 404
+
+
+def test_stability_is_a_separate_record_joined_on_read(world, tmp_path):
+    s, ds, w1, w2, reps = world
+    snap = s.context.create_snapshot(w1, reps["w1"], "to stabilise")
+    assert s.context.get_snapshot(snap["snapshot_id"])["stability"] is None
+    st = s.context.compute_stability(snap["snapshot_id"], [1, 2, 3])
+    assert st["n_runs"] == 3 and st["seeds"] == [1, 2, 3] and "not causal probabilities" in st["note"]
+    got = s.context.get_snapshot(snap["snapshot_id"])
+    assert got["stability"]["stability_id"] == st["stability_id"] and got["integrity"] == "ok"  # snapshot file untouched
+    assert s.context.snapshots.get(snap["snapshot_id"])["stability"] is None
+    assert [x for x in s.context.list_snapshots(w1) if x["snapshot_id"] == snap["snapshot_id"]][0]["has_stability"]
+    other = s.context.create_snapshot(w2, reps["w2"])
+    r = s.context.compare(snap["snapshot_id"], other["snapshot_id"])
+    assert any("sampling variation is unmeasured" in n for n in r["notes"])  # only one side has stability
+    s.context.compute_stability(other["snapshot_id"], [1, 2])
+    r = s.context.compare(snap["snapshot_id"], other["snapshot_id"])
+    assert any("empirical, not a causal probability" in n for n in r["notes"])
+
+
+def test_unstable_changed_edges_are_flagged_with_their_recurrence():
+    a = snap([("a", "TAIL", "b", "ARROW")], variables=["a", "b"], stability={"n_runs": 5, "edges": [{"pair": ["a", "b"], "adjacency_frequency": 0.4}]})
+    b = snap([], variables=["a", "b"], sid="b", stability={"n_runs": 5, "edges": []})
+    why = by_pair(compare_snapshots(a, b))[("a", "b")]["possible_explanations"]
+    assert why == ["baseline: this adjacency recurs in only 40% of 5 resampled runs"]
+
+
+def test_stability_input_and_session_checks(world, tmp_path):
+    s, ds, w1, w2, reps = world
+    snap = s.context.create_snapshot(w1, reps["w1"])
+    for bad in ([1], [1, 1], [1, -2], list(range(11))):
+        with pytest.raises(ServiceError, match="seeds must be"):
+            s.context.compute_stability(snap["snapshot_id"], bad)
+    fresh = TwinieService(s.context.snapshots.directory.parent)  # same records, but the dataset is not loaded here
+    with pytest.raises(ServiceError, match="not loaded in this session"):
+        fresh.context.compute_stability(snap["snapshot_id"], [1, 2])
+
+
+def test_stability_rest(tmp_path):
+    c = TestClient(create_app(data_dir=tmp_path))
+    ds = c.post("/api/datasets/simulator", json={"sample_count": 800, "seed": 5}).json()["dataset_id"]
+    rep = c.post("/api/discovery", json={"dataset_id": ds, **FAST}).json()["report_id"]
+    sid = c.post(f"/api/datasets/{ds}/snapshots", json={"report_id": rep}).json()["snapshot_id"]
+    r = c.post(f"/api/snapshots/{sid}/stability", json={"seeds": [7, 8]})
+    assert r.status_code == 200 and r.json()["n_runs"] == 2
+    assert c.get(f"/api/snapshots/{sid}").json()["stability"]["seeds"] == [7, 8]
+    assert c.post(f"/api/snapshots/{sid}/stability", json={"seeds": [1]}).status_code == 422
+    assert c.post("/api/snapshots/snap_none/stability", json={}).status_code == 404

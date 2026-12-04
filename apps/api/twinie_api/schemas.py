@@ -50,6 +50,10 @@ class SnapshotRequest(_Strict):
     investigation_id: Optional[HandleStr] = None
 
 
+class StabilityRequest(_Strict):
+    seeds: Optional[list[StrictInt]] = Field(default=None, min_length=2, max_length=10)
+
+
 class SnapshotCompareRequest(_Strict):
     baseline_id: HandleStr
     other_id: HandleStr

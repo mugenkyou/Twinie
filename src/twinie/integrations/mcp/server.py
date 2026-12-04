@@ -176,6 +176,7 @@ class TwinieServer(FastMCP):
             ("ingest_events", "Save operational events (maintenance, alarms, setpoint changes, shutdowns, ...) for a dataset, with their source. Normalised to UTC; unusable events, duplicates and out-of-order counts are reported, never dropped silently. Events are context: they never become causal edges.", self._ingest_events),
             ("align_events", "Place a saved event set on a dataset's declared row clock: row, possible row range given clock and event precision, events outside the data, rows with several events. Alignment is not evidence that an event caused a change.", self._align_events),
             ("create_graph_snapshot", "Freeze a discovery report as an immutable graph snapshot with dataset fingerprint, specification version, configuration, algorithm versions, regime window, endpoint marks, background assumptions and per-edge provenance.", self._create_graph_snapshot),
+            ("compute_snapshot_stability", "Re-run discovery on a snapshot's data with other subsampling seeds and save how often each edge recurs (slow: one discovery run per seed; needs the dataset loaded). Recurrence is a diagnostic, not a causal probability; comparisons then show which changed edges are unstable.", self._compute_snapshot_stability),
             ("list_graph_snapshots", "Graph snapshots for a dataset and its windows, newest first.", self._list_graph_snapshots),
             ("compare_graph_snapshots", "Compare two graph snapshots: unchanged, added, removed, mark-changed and not-comparable edges, each flagged uncertain when an endpoint is unresolved and annotated with configuration differences that could explain it. A difference is not proof that a mechanism changed.", self._compare_graph_snapshots),
             ("recommend_intervention", "Screen up to 5 candidate settings for a controllable variable against bounds, direction and step limits, then rank them by evidence: IDENTIFIED (needs an identification_id whose effect is identified and a declared controllable variable; the goal must hold at the conservative end of the interval), SIMULATOR_ONLY (a labelled simulation experiment), else NOT_SUPPORTED. Executes nothing; a person must review and decide.", self._recommend_intervention),
@@ -422,6 +423,10 @@ class TwinieServer(FastMCP):
                                investigation_id: StrictStr | None = None) -> dict[str, Any]:
         with _tool_errors():
             return self.service.context.create_snapshot(dataset_id, report_id, label, investigation_id)
+
+    def _compute_snapshot_stability(self, snapshot_id: StrictStr, seeds: list[StrictInt] | None = None) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.context.compute_stability(snapshot_id, seeds)
 
     def _list_graph_snapshots(self, dataset_id: StrictStr) -> dict[str, Any]:
         with _tool_errors():
