@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { Experiments } from "./Experiments";
 import { ExecutionStudio } from "../components/ExecutionStudio";
 import { RoutingInspector } from "../components/RoutingInspector";
+import { RoutingGraph } from "../components/RoutingGraph";
 import { SessionProvider } from "../state";
 import type { ExecutionRecord, RouteDecision } from "../api/types";
 import { discovery } from "../test/fixtures";
@@ -38,6 +39,19 @@ describe("Execution studio", () => {
     expect(screen.getByTestId("exec-dag").querySelectorAll("[data-testid^=exec-node-]")).toHaveLength(NAMES.length);
     expect(screen.getByRole("button", { name: "Fit graph to view" })).toBeTruthy();
   });
+  it("marks where the run stopped and shows each stage's own summary", () => {
+    render(<ExecutionStudio rec={record()} />);
+    expect(screen.getByTestId("exec-dag").textContent).toContain("■ stopped here");
+    expect(screen.getByTestId("exec-node-identification").textContent).toContain("identification done");
+    expect(screen.getByTestId("exec-node-identification").querySelector("title")?.textContent).toContain("Abstained");
+    expect(screen.getByTestId("execution-studio").textContent).toContain("not the causal graph");
+  });
+  it("labels the routing approval gate when the run waits for input", () => {
+    const r = record({ overall_status: "AWAITING_INPUT" });
+    r.stages = r.stages.map((s) => ({ ...s, status: s.stage_name === "routing" ? "AWAITING_INPUT" : ["dataset", "quality", "regime"].includes(s.stage_name) ? "COMPLETED" : "SKIPPED" }));
+    render(<ExecutionStudio rec={r} />);
+    expect(screen.getByTestId("exec-dag").textContent).toContain("approval gate: waiting for you");
+  });
   it("labels an interrupted run as interrupted rather than running", () => {
     render(<ExecutionStudio rec={record({ overall_status: "FAILED", interrupted: true })} />);
     expect(screen.getByTestId("exec-overall").textContent).toContain("Interrupted");
@@ -51,7 +65,7 @@ describe("Routing inspector", () => {
       sufficiently_supported: false, support_reasons: ["regime unverified"], rationale: ["because"], rejected: [{ config: "kci", reason: "too slow" }],
       candidates: [{ key: "a", label: "A", eligible: false, reasons: ["no"], rank: null, evidence_applies: false },
         { key: "b", label: "B", eligible: true, reasons: [], rank: 1, evidence_applies: true }],
-      fixed_router_selected: { ...sel, ci_test: "kci" }, inputs: { rows: 5 }, assumptions: [], warnings: [], memory: { error: null, claims: [], contradictions: [] },
+      fixed_router_selected: { ...sel, ci_test: "kci" }, inputs: { rows: 5 }, assumptions: [], assumptions_to_confirm: [], missing_inputs: [], limitations: [], warnings: [], memory: { error: null, claims: [], contradictions: [] },
       acceptances: [], outcomes: [], accepted: false, score_note: "note" } as unknown as RouteDecision;
     render(<RoutingInspector d={d} />);
     const rows = screen.getByTestId("routing-candidates").querySelectorAll("tbody tr");
@@ -59,6 +73,57 @@ describe("Routing inspector", () => {
     expect(screen.getByTestId("routing-support").textContent).toContain("Not sufficiently supported: regime unverified");
     expect(screen.getByText(/The routers disagree on/).textContent).toContain("ci_test");
     expect(screen.getByTestId("routing-after").textContent).toContain("Not accepted yet");
+  });
+});
+
+const cand = (key: string, eligible: boolean, rank: number | null, reasons: string[], applies = false) =>
+  ({ key, label: `cfg ${key}`, eligible, reasons, rank, evidence_applies: applies, assumptions: ["a1"], config: discovery(false).config,
+    evidence: applies ? { recovered: 70, of: 120, nonnull_false_identifications: 0, gated_false_claims: 0, source: "doc §4.4" } : null, rank_key: null });
+const decision = (over: object = {}) => ({ decision_id: "rd_1", router: "adaptive_rules_v1", adaptive: true, status: "recommended", selected: discovery(false).config,
+  selected_candidate: "b", sufficiently_supported: true, support_reasons: [], rationale: ["because"], rejected: [], assumptions: ["x"], assumptions_to_confirm: ["confirm setpoints"],
+  missing_inputs: [], limitations: ["lim"], warnings: [], estimation_pathway: "g", evidence: "e", score_note: "not a probability", fixed_router_selected: null,
+  inputs: { n_rows: 5000, data_quality_status: "PASS", columns: ["a"], previous_outcomes: [] }, memory: { error: null, claims: [], contradictions: [] },
+  candidates: [cand("a", false, null, ["Requires the setpoint-exogeneity assumption, which was not confirmed."]), cand("b", true, 1, [], true), cand("c", true, 2, ["Eligible, ranked 2: later"])],
+  acceptances: [], outcomes: [], accepted: false, ...over }) as unknown as RouteDecision;
+
+describe("Routing graph", () => {
+  it("draws selected, lower-ranked and rejected candidates from the decision, with the approval gate waiting", () => {
+    render(<RoutingGraph d={decision()} />);
+    expect(screen.getByTestId("rg-node-c:b").getAttribute("data-kind")).toBe("selected");
+    expect(screen.getByTestId("rg-node-c:c").getAttribute("data-kind")).toBe("lower");
+    expect(screen.getByTestId("rg-node-c:a").getAttribute("data-kind")).toBe("rejected");
+    expect(screen.getByTestId("rg-node-approval").textContent).toContain("waiting for you");
+    expect(screen.getByTestId("rg-node-discovery").textContent).toContain("not run");
+    expect(document.querySelector('[data-edge="c:a>ranking"]')).toBeNull();  // a rejected branch ends; it never reaches ranking
+    expect(document.querySelector('[data-edge="approval>discovery"]')).toBeNull();  // no discovery edge before approval
+    expect(screen.getByText(/not a neural network/)).toBeTruthy();
+    fireEvent.click(screen.getByTestId("rg-node-c:a"));
+    expect(screen.getByTestId("routing-node-detail").textContent).toContain("Requires the setpoint-exogeneity assumption");
+    fireEvent.click(screen.getByTestId("rg-node-c:b"));
+    expect(screen.getByTestId("routing-node-detail").textContent).toContain("70 of 120");
+    fireEvent.click(screen.getByTestId("rg-node-approval"));
+    expect(screen.getByTestId("routing-node-detail").textContent).toContain("confirm setpoints");
+  });
+  it("shows inapplicable evidence honestly and an accepted decision with its discovery outcome", () => {
+    const d = decision({ accepted: true, acceptances: [{}], sufficiently_supported: false, support_reasons: ["no comparable evaluation evidence"],
+      candidates: [cand("b", true, 1, [], false)], outcomes: [{ report_id: "r", followed: true, discovery_status: "SUCCESS", edges: 4, created_at: "" }] });
+    render(<RoutingGraph d={d} />);
+    expect(screen.getByTestId("rg-node-approval").textContent).toContain("accepted");
+    expect(screen.getByTestId("rg-node-discovery").textContent).toContain("SUCCESS · 4 edges");
+    fireEvent.click(screen.getByTestId("rg-node-c:b"));
+    expect(screen.getByTestId("routing-node-detail").textContent).toContain("No documented evaluation evidence");
+    fireEvent.click(screen.getByTestId("rg-node-decision"));
+    expect(screen.getByTestId("routing-node-detail").textContent).toContain("Not sufficiently supported");
+  });
+  it.each([["needs_input", "needs input", ["Assess data quality for this dataset before routing."]],
+    ["abstained", "stopped here", ["Data quality FAILED."]]])("stops at the gates when the router says %s and does not invent later stages", (status, text, rationale) => {
+    const d = decision({ status, selected: null, selected_candidate: null, candidates: [], rationale, missing_inputs: status === "needs_input" ? ["Assess data quality"] : [] });
+    render(<RoutingGraph d={d} />);
+    expect(screen.getByTestId("rg-node-gates").textContent).toContain(text);
+    expect(screen.getByTestId("rg-node-decision").getAttribute("data-state")).toBe("none");
+    expect(screen.getByTestId("rg-node-approval").textContent).toContain("not reached");
+    fireEvent.click(screen.getByTestId("rg-node-gates"));
+    expect(screen.getByTestId("routing-node-detail").textContent).toContain(rationale[0]);
   });
 });
 

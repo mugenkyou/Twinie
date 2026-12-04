@@ -1,5 +1,6 @@
 import type { DiscoveryConfig, RouteDecision } from "../api/types";
 import { Disclosure, List } from "./ui";
+import { RoutingGraph } from "./RoutingGraph";
 
 const cfgText = (c: DiscoveryConfig | null) => (c ? `${c.algorithm} / ${c.ci_test}${c.enforce_setpoint_tiers ? " + setpoint tiers" : ""}, ${c.max_samples} rows, α=${c.alpha}` : "none");
 
@@ -12,6 +13,7 @@ export function RoutingInspector({ d }: { d: RouteDecision }) {
   const last = d.outcomes[d.outcomes.length - 1];
   return (
     <div className="stack" data-testid="routing-inspector">
+      <RoutingGraph d={d} />
       <p>
         <b>Recommended:</b> <span className="mono">{cfgText(d.selected)}</span>{" "}
         <span className="muted">· router {d.router}{d.adaptive ? " (adaptive)" : ""} · decision <span className="mono">{d.decision_id}</span></span>

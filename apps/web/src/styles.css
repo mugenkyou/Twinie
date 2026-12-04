@@ -216,3 +216,21 @@ details.disclosure > .body { padding: 2px 14px 14px; }
 .sx-d ul, .sx-d ol { padding-left: 18px; margin: 4px 0; }
 .sx-all { margin: 0; border-width: 1px 0 0; border-radius: 0; }
 .sx-all ol { max-height: 200px; overflow: auto; }
+
+/* ---------- routing graph (light theme; state is never colour alone: glyphs, dashes and text carry it too) ---------- */
+.rg h3 { margin-bottom: 4px; } .rg h4 { margin: 0 0 6px; font-size: 14px; }
+.rg-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--white); }
+.rg-scroll svg { display: block; } .rg g[role=button] { cursor: pointer; }
+.rg g[role=button]:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+.rg-node { fill: var(--white); stroke: var(--line); stroke-width: 1.2; }
+.rg-node.selected { fill: var(--sun-pale); stroke: var(--sun-deep); stroke-width: 2.4; }
+.rg-node.rejected { fill: var(--neutral-bg); stroke: var(--muted); stroke-dasharray: 5 3; }
+.rg-node.lower { stroke: var(--ink-2); }
+.rg-node.stage.stopped { stroke: var(--serious); stroke-width: 2; } .rg-node.stage.waiting { stroke: var(--info); stroke-width: 2; stroke-dasharray: 5 3; }
+.rg-node.stage.none { fill: var(--neutral-bg); stroke: var(--border); }
+.rg-node.sel { stroke-width: 3; }
+.rg-t { font-size: 12.5px; font-weight: 600; fill: var(--ink); } .rg-s { font-size: 11.5px; fill: var(--ink-2); }
+.rg-edge { fill: none; stroke: var(--line); stroke-width: 1; opacity: .7; } .rg-edge.on { stroke: var(--ink); stroke-width: 2; opacity: 1; }
+.rg-boundary { stroke: var(--info); stroke-width: 1.2; stroke-dasharray: 6 4; } .rg-boundary-label { font-size: 11px; fill: var(--info); font-weight: 600; }
+.rg-detail { border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px 14px; margin: 10px 0; background: var(--ivory); }
+.rg-detail ul { margin: 4px 0 8px; padding-left: 18px; }

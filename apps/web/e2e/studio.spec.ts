@@ -21,6 +21,13 @@ test("execution studio shows a real live run, then the replay lab reproduces it"
   await page.getByRole("button", { name: "Run investigation" }).click();
   await expect(page.getByTestId("run-headline")).toContainText("accept routing decision");
   await expect(page.getByTestId("routing-inspector")).toContainText("Why this configuration");
+  // the routing graph renders the real decision: one selected candidate, rejected branches, and the approval gate still waiting
+  const rg = page.getByTestId("routing-graph");
+  await expect(rg.locator("[data-kind=selected]")).toHaveCount(1);
+  expect(await rg.locator("[data-kind=rejected]").count()).toBeGreaterThan(0);
+  await expect(rg.getByTestId("rg-node-approval")).toContainText("waiting for you");
+  await rg.locator("[data-kind=rejected]").first().click();
+  await expect(rg.getByTestId("routing-node-detail")).toContainText("Why");
   await page.getByLabel("Acknowledge setpoint exogeneity for this run").check();
   await page.getByRole("button", { name: "Accept recommendation and run" }).click();
 

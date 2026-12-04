@@ -238,6 +238,7 @@ function RunView({ run, ack, setAck, tiers, busy, onAccept }: {
 
       {rep && rep.status === "SUCCESS" && (
         <Panel title="Causal graph (PAG)">
+          <p className="muted">Causal PAG: relationships inferred from the telemetry, with unresolved endpoints kept as circles. It is separate from the execution workflow and from the routing graph.</p>
           <PagGraph variables={rep.variables} edges={rep.edges} algorithm={rep.algorithm} selectedNode={node} selectedEdge={edge}
                     onSelectNode={setNode} onSelectEdge={setEdge} />
           <p className="muted">Solid arrows are definite. Circles are orientations the data could not resolve; they are not

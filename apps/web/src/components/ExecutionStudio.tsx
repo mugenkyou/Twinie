@@ -15,6 +15,8 @@ const LOOK: Record<string, { glyph: string; color: string; text: string }> = {
   FAILED: { glyph: "✕", color: "#f4617f", text: "Failed" }, SKIPPED: { glyph: "–", color: "#8a97b0", text: "Skipped" },
 };
 const look = (s: string) => LOOK[s] ?? LOOK.PENDING;
+const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+const STOPS = new Set(['FAILED', 'ABSTAINED', 'AWAITING_INPUT']);
 const ms = (v: number | null) => (v == null ? "—" : v < 1000 ? `${v.toFixed(v < 10 ? 1 : 0)} ms` : `${(v / 1000).toFixed(2)} s`);
 
 /** Live record of a run: Server-Sent Events when the browser has them, polling otherwise. Every update is the server's. */
@@ -47,7 +49,7 @@ export function useExecution(runId: string | null) {
   return { rec, error };
 }
 
-const NW = 150, NH = 44, GX = 200, GY = 62;  // levels run top to bottom; parallel stages sit side by side
+const NW = 190, NH = 62, GX = 230, GY = 86;  // levels run top to bottom; parallel stages sit side by side
 
 function layout(rec: ExecutionRecord) {
   const depth: Record<string, number> = {};
@@ -94,6 +96,7 @@ function Canvas({ rec, selected, onSelect }: { rec: ExecutionRecord; selected: s
     return () => el.removeEventListener("wheel", on);
   }, [size]);
   const related = new Set(rec.graph.edges.filter(([f, t]) => f === selected || t === selected).map(([f, t]) => `${f}>${t}`));
+  const stop = rec.stages.find((x) => STOPS.has(x.status))?.stage_name;  // the first stage that ended the run
   const ms_ = Math.min(130 / w, 120 / h), mm = { w: w * ms_, h: h * ms_ };  // fits a 130x120 inset whatever the graph's shape
   return (
     <div className="sx-canvas" ref={box} data-testid="exec-dag"
@@ -112,16 +115,22 @@ function Canvas({ rec, selected, onSelect }: { rec: ExecutionRecord; selected: s
               markerEnd={on ? "url(#sx-arrow-on)" : "url(#sx-arrow)"} />;
           })}
           {rec.graph.nodes.map((n) => {
-            const st = by[n], l = look(st.status), p = pos[n], sel = n === selected;
+            const st = by[n], l = look(st.status), p = pos[n], sel = n === selected, here = n === stop;
+            const tip = [`${LABEL[n] ?? n}: ${l.text}`, st.summary, st.skip_reason && `Skipped: ${st.skip_reason}`, st.error && `Error: ${st.error}`,
+              st.warnings.length ? `${st.warnings.length} warning(s)` : null, st.dependencies.length ? `After: ${st.dependencies.map((d) => LABEL[d] ?? d).join(", ")}` : null]
+              .filter(Boolean).join(" · ");
             return (
               <g key={n} transform={`translate(${p.x},${p.y})`} tabIndex={0} role="button" data-testid={`exec-node-${n}`} data-status={st.status}
                 aria-label={`${LABEL[n] ?? n}: ${l.text}${st.duration_ms != null ? `, ${ms(st.duration_ms)}` : ""}`} aria-pressed={sel}
                 onClick={() => { if (!drag.current?.moved) onSelect(n); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(n); } }}
                 style={{ cursor: "pointer" }}>
-                <rect width={NW} height={NH} rx={6} fill={sel ? "#1d2a47" : "#141d33"} stroke={l.color} strokeWidth={sel ? 2.2 : 1.2} strokeDasharray={st.status === "SKIPPED" ? "4 3" : undefined} />
+                <title>{tip}</title>
+                {here && <text x={0} y={-6} fontSize={11} fontWeight={700} fill={l.color}>■ {n === "routing" && st.status === "AWAITING_INPUT" ? "approval gate: waiting for you" : "stopped here"}</text>}
+                <rect width={NW} height={NH} rx={6} fill={sel ? "#1d2a47" : "#141d33"} stroke={l.color} strokeWidth={sel || here ? 2.6 : 1.2} strokeDasharray={st.status === "SKIPPED" ? "4 3" : undefined} />
                 <rect width={4} height={NH} rx={2} fill={l.color} />
                 <text x={14} y={18} fontSize={12.5} fontWeight={600} fill="#e6ecf8">{LABEL[n] ?? n}</text>
-                <text x={14} y={34} fontSize={11.5} fill={l.color}>{l.glyph} {st.duration_ms != null ? ms(st.duration_ms) : l.text}</text>
+                <text x={14} y={34} fontSize={11.5} fill={l.color}>{l.glyph} {l.text}{st.duration_ms != null ? ` · ${ms(st.duration_ms)}` : ""}{st.warnings.length ? ` · ⚠ ${st.warnings.length}` : ""}</text>
+                <text x={14} y={52} fontSize={11} fill="#9fb0cf">{cut(st.skip_reason ? `skipped: ${st.skip_reason}` : st.summary ?? "", 30)}</text>
               </g>
             );
           })}
@@ -187,6 +196,8 @@ export function ExecutionStudio({ rec, title = "Execution" }: { rec: ExecutionRe
         {rec.warnings.length > 0 && <span style={{ color: "#f5a524" }}>⚠ {rec.warnings.length} warning{rec.warnings.length > 1 ? "s" : ""}</span>}
         {rec.headline && <span className="sx-headline">{rec.headline}</span>}
       </header>
+      <p className="sx-note" style={{ margin: 0, padding: "6px 14px" }}><b>Execution DAG</b>: the workflow's stages and what each depends on. It is not the routing
+        decision (see the routing graph) and not the causal graph (see the PAG). Hover a stage for a summary; select it for details.</p>
       <div className="sx-body">
         <Canvas rec={rec} selected={selected} onSelect={setSel} />
         <Inspector stage={stage} rec={rec} events={rec.events.filter((e) => e.stage_id === stage.stage_id)} />
