@@ -151,6 +151,24 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
         with _service_errors():
             return service.context.compare(req.baseline_id, req.other_id)
 
+    # ------------------------------------------------------------------ dataset context (recommendations)
+    @app.post("/api/datasets/{dataset_id}/recommendations")
+    def recommend(dataset_id: str, req: S.RecommendationRequest):
+        with _service_errors():
+            return service.context.recommend(dataset_id, req.treatment, req.outcome, req.candidates, req.goal,
+                                             req.constraints, req.identification_id, req.baseline_value,
+                                             req.single_regime_confirmed, req.temporal_continuity_confirmed)
+
+    @app.get("/api/recommendations/{recommendation_id}")
+    def get_recommendation(recommendation_id: str):
+        with _service_errors():
+            return service.context.get_recommendation(recommendation_id)
+
+    @app.post("/api/recommendations/{recommendation_id}/decision")
+    def decide_recommendation(recommendation_id: str, req: S.RecommendationDecision):
+        with _service_errors():
+            return service.context.decide_recommendation(recommendation_id, req.decision, req.decided_by, req.note)
+
     @app.get("/api/datasets/{dataset_id}/preview", response_model=S.DatasetPreview)
     def preview(dataset_id: str, offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=200),
                 points: int = Query(400, ge=10, le=2000)):

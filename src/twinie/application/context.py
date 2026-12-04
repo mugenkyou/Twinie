@@ -15,6 +15,7 @@ from pydantic import ValidationError
 
 from twinie.application.investigations import InvestigationStore
 from twinie.context.events import KINDS, align_to_rows, normalize_events
+from twinie.context.recommend import POLICY, SIM_METRIC, Constraints, Goal, finite, meets, screen, select
 from twinie.context.snapshots import compare_snapshots
 from twinie.context.spec import SPEC_VERSION, DatasetSpec, assess_capabilities, check_against_frame
 
@@ -32,6 +33,8 @@ class ContextService:
         self.specs = InvestigationStore(root / "specs", "spec", "spec_id")
         self.events = InvestigationStore(root / "events", "evt", "event_set_id")
         self.snapshots = InvestigationStore(root / "snapshots", "snap", "snapshot_id")
+        self.recommendations = InvestigationStore(root / "recommendations", "rec", "recommendation_id")
+        self.approvals = InvestigationStore(root / "recommendations" / "approvals", "apr", "approval_id")
 
     def _err(self, message: str, kind: str = "invalid"):
         from twinie.application.service import ServiceError
@@ -194,3 +197,104 @@ class ContextService:
 
     def compare(self, baseline_id: str, other_id: str) -> dict[str, Any]:
         return compare_snapshots(self.get_snapshot(baseline_id), self.get_snapshot(other_id))
+
+    # ------------------------------------------------------------------ intervention recommendations
+    def recommend(self, dataset_id: str, treatment: str, outcome: str, candidates: list[float], goal: dict[str, Any],
+                  constraints: dict[str, Any] | None = None, identification_id: str | None = None,
+                  baseline_value: float | None = None, single_regime_confirmed: bool = False,
+                  temporal_continuity_confirmed: bool = False) -> dict[str, Any]:
+        """Screen candidate settings and rank them, by evidence tier. Saves the result; executes nothing."""
+        try:
+            finite(candidates)
+            g, c = Goal.model_validate(goal), Constraints.model_validate(constraints or {})
+        except (ValueError, ValidationError) as exc:
+            raise self._err(f"Invalid recommendation request: {exc}") from exc
+        data = self.s._data(dataset_id)
+        if treatment not in data.columns or outcome not in data.columns or treatment == outcome:
+            raise self._err("treatment and outcome must be two different columns of the dataset.")
+        baseline = float(baseline_value) if baseline_value is not None else float(data[treatment].mean())
+        rec = self.get_specification(dataset_id)
+        var = next((v for v in (rec["spec"]["variables"] if rec else []) if v["id"] == treatment), None)
+        lo, hi = (var["minimum"], var["maximum"]) if var else (None, None)
+        reasons: list[str] = []
+        tier, rows, ident = "UNSUPPORTED", [], None
+        simulated = dataset_id in self.s._simulators
+        if identification_id is not None:
+            ident = self.s._stored(self.s._identifications, identification_id, "identification_id")
+            i = ident["identification"]
+            if (ident["dataset_id"], i["treatment"], i["outcome"]) != (dataset_id, treatment, outcome):
+                raise self._err("Artifact lineage does not match: that identification is for another dataset or question.")
+            if i["status"] != "IDENTIFIED":
+                reasons.append(f"the effect of {treatment} on {outcome} is not identified (status {i['status']}); "
+                               "Twinie will not recommend a change whose effect it cannot establish.")
+            elif not (var and "controllable" in var["roles"]):
+                reasons.append(f"{treatment} is not declared controllable (with physical bounds) in the dataset "
+                               "specification; roles are never inferred from names.")
+            else:
+                tier = "IDENTIFIED"
+        elif simulated:
+            tier = "SIMULATOR_ONLY"
+            if outcome not in SIM_METRIC:
+                tier = "UNSUPPORTED"
+                reasons.append(f"the simulator reports no metric for {outcome!r}.")
+        else:
+            reasons.append("no identified effect supplied. Pass an identification_id for an IDENTIFIED effect, or use "
+                           "a simulator dataset for a simulation experiment. Model-based guesses are not recommended.")
+        for x in candidates if tier != "UNSUPPORTED" else []:
+            row = {"candidate": float(x), "step": float(x) - baseline, "cost": abs(float(x) - baseline) * c.cost_per_unit,
+                   "rejected_because": screen(float(x), baseline, c, lo, hi)}
+            if not row["rejected_because"]:
+                if tier == "IDENTIFIED":
+                    est = self.s.estimate(dataset_id, ident["report_id"], ident["model_id"], identification_id, float(x),
+                                          baseline, single_regime_confirmed, temporal_continuity_confirmed)
+                    e = est["estimate"]
+                    row["evidence"] = {"estimate_id": est["estimate_id"], "status": e["status"], "effect": e["estimated_effect"],
+                                       "ci_lower": e["ci_lower"], "ci_upper": e["ci_upper"], "known_caveats": est["known_caveats"]}
+                    row["meets_goal"] = (meets(g, e["estimated_effect"], e["ci_lower"], e["ci_upper"])
+                                         if e["status"] == "ESTIMATED" and e["estimated_effect"] is not None else "not_estimated")
+                else:
+                    sim = self.s.simulate_intervention(dataset_id, treatment, float(x))
+                    delta = sim["metric_deltas"][SIM_METRIC[outcome]]["absolute_change"]
+                    row["evidence"] = {"simulation_id": sim["simulation_id"], "outcome_change": delta, "simulation_only": True}
+                    row["meets_goal"] = "simulated" if meets(g, delta, None, None) != "no" else "no"
+            rows.append(row)
+        if tier == "UNSUPPORTED":
+            status, chosen = "NOT_SUPPORTED", None
+        else:
+            chosen = select(rows, baseline, ("conservative",) if tier == "IDENTIFIED" else ("simulated",))
+            status = "NO_FEASIBLE_CANDIDATE" if chosen is None else "RECOMMENDED" if tier == "IDENTIFIED" else "SIMULATION_FINDING"
+        if status == "NO_FEASIBLE_CANDIDATE" and any(r.get("meets_goal") == "point_only" for r in rows):
+            reasons.append("some candidates meet the goal at the point estimate only; their interval reaches the "
+                           "no-change region, so Twinie does not recommend them.")
+        record = {
+            "recommendation_id": f"rec_{uuid.uuid4().hex[:12]}", "created_at": _now(), "dataset_id": dataset_id,
+            "dataset_fingerprint": self.s.get_dataset(dataset_id)["dataset_fingerprint"], "tier": tier, "status": status,
+            "treatment": treatment, "outcome": outcome, "baseline_value": baseline, "goal": g.model_dump(),
+            "constraints": c.model_dump(), "physical_bounds": [lo, hi], "identification_id": identification_id,
+            "candidates": rows, "selected": chosen, "reasons": reasons,
+            "visible_limits": {"reversible_as_stated_by_requester": c.reversible, "cost_is": "relative step size, not money or safety risk",
+                               "assumptions": (ident["identification"].get("assumptions", []) if ident else []),
+                               "tier_meaning": {"IDENTIFIED": "effect passed the identification gate", "SIMULATOR_ONLY": "synthetic simulator, not a plant",
+                                                "UNSUPPORTED": "no supported basis to recommend"}[tier]},
+            "approval": {"required": True, "executes_anything": False, "policy": POLICY}}
+        return self.recommendations.add(record)
+
+    def get_recommendation(self, recommendation_id: str) -> dict[str, Any]:
+        rec = self.recommendations.get(recommendation_id)
+        if rec is None:
+            raise self._err(f"Unknown recommendation_id {recommendation_id!r}.", "not_found")
+        return {**rec, "approvals": [a for a in self.approvals.list() if a["recommendation_id"] == recommendation_id]}
+
+    def decide_recommendation(self, recommendation_id: str, decision: str, decided_by: str, note: str | None = None) -> dict[str, Any]:
+        """Record a named person's approval or rejection. It records a decision; it does not act on the plant."""
+        rec = self.get_recommendation(recommendation_id)
+        if decision not in ("approve", "reject"):
+            raise self._err("decision must be 'approve' or 'reject'.")
+        if not decided_by or not decided_by.strip() or len(decided_by) > 80:
+            raise self._err("decided_by must name the person deciding (1-80 characters).")
+        if decision == "approve" and rec["status"] != "RECOMMENDED":
+            raise self._err(f"Only an IDENTIFIED recommendation can be approved; this one is {rec['status']}.")
+        return self.approvals.add({
+            "approval_id": f"apr_{uuid.uuid4().hex[:12]}", "created_at": _now(), "recommendation_id": recommendation_id,
+            "decision": decision, "decided_by": decided_by.strip(), "note": note,
+            "identity_verified": False, "executed": False})

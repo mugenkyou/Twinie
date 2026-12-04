@@ -55,6 +55,24 @@ class SnapshotCompareRequest(_Strict):
     other_id: HandleStr
 
 
+class RecommendationRequest(_Strict):
+    treatment: HandleStr
+    outcome: HandleStr
+    candidates: list[StrictFloat] = Field(min_length=1, max_length=5)
+    goal: dict[str, Any]  # {"direction": "increase"|"decrease", "min_change": > 0}
+    constraints: Optional[dict[str, Any]] = None  # allowed_direction, max_step, cost_per_unit, reversible
+    identification_id: Optional[HandleStr] = None  # required for a real-data recommendation
+    baseline_value: Optional[StrictFloat] = None
+    single_regime_confirmed: StrictBool = False
+    temporal_continuity_confirmed: StrictBool = False
+
+
+class RecommendationDecision(_Strict):
+    decision: Literal["approve", "reject"]
+    decided_by: str = Field(min_length=1, max_length=80)
+    note: Optional[str] = Field(default=None, max_length=500)
+
+
 class SimulationRequest(_Strict):
     control_variable: str = Field(min_length=1, max_length=64)
     intervention_value: StrictFloat
