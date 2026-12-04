@@ -226,7 +226,7 @@ class TwinieService:
             raise ServiceError(f"Unable to simulate intervention: {exc}") from exc
         return result.to_dict()
 
-    def load_csv_path(self, path: str) -> dict[str, Any]:
+    def load_csv_path(self, path: str, time_column: str | None = None, timezone_name: str = "UTC") -> dict[str, Any]:
         """Local CSV by path. MCP only (local stdio); the HTTP API never exposes filesystem paths."""
         parsed = urlsplit(path)
         is_windows_drive = len(parsed.scheme) == 1 and len(path) > 1 and path[1] == ":"
@@ -245,10 +245,10 @@ class TwinieService:
             data = pd.read_csv(csv_path)
         except (OSError, UnicodeDecodeError, pd.errors.EmptyDataError, pd.errors.ParserError) as exc:
             raise ServiceError(f"Unable to read CSV file {path!r}: {exc}") from exc
-        self.check_observable_frame(data)
-        return self._register(data, source="csv_upload", label=csv_path.name[:64])
+        return self._register_csv(data, csv_path.name[:64], time_column, timezone_name)
 
-    def load_csv_bytes(self, filename: str, raw: bytes, max_bytes: int) -> dict[str, Any]:
+    def load_csv_bytes(self, filename: str, raw: bytes, max_bytes: int, time_column: str | None = None,
+                       timezone_name: str = "UTC") -> dict[str, Any]:
         if not filename.lower().endswith(".csv"):
             raise ServiceError("Upload must be a .csv file.")
         if len(raw) > max_bytes:
@@ -257,8 +257,19 @@ class TwinieService:
             data = pd.read_csv(io.BytesIO(raw))
         except (UnicodeDecodeError, pd.errors.EmptyDataError, pd.errors.ParserError) as exc:
             raise ServiceError(f"Unable to parse CSV: {exc}") from exc
+        return self._register_csv(data, Path(filename).name[:64], time_column, timezone_name)
+
+    def _register_csv(self, data: pd.DataFrame, label: str, time_column: str | None, timezone_name: str) -> dict[str, Any]:
+        """Validate a CSV frame and register it. A time column is split off first: the engine only sees numeric sensors."""
+        times = None
+        if time_column is not None:
+            data, times = self.context.split_time_column(data, time_column, timezone_name)
         self.check_observable_frame(data)
-        return self._register(data, source="csv_upload", label=Path(filename).name[:64])
+        meta = self._register(data, source="csv_upload", label=label)
+        if times is not None:
+            self.context.register_time_axis(meta["dataset_id"], times, time_column, timezone_name)
+            meta = self.get_dataset(meta["dataset_id"])
+        return meta
 
     def create_window(self, dataset_id: str, start: int, end: int, label: str | None = None) -> dict[str, Any]:
         parent = self.get_dataset(dataset_id)

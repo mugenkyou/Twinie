@@ -31,6 +31,7 @@ class DatasetSummary(BaseModel):
     dataset_fingerprint: str
     synthetic: bool
     created_at: str
+    time_axis: Optional[dict[str, Any]] = None  # present when the CSV was loaded with a time column
 
 
 class SimulatorRequest(_Strict):

@@ -214,15 +214,18 @@ class TwinieServer(FastMCP):
 
     # ------------------------------------------------------------------ telemetry
     def _load_telemetry(self, source: Literal["csv", "simulator"], path: StrictStr | None = None,
-                        sample_count: StrictInt | None = None, seed: StrictInt | None = None) -> dict[str, Any]:
+                        sample_count: StrictInt | None = None, seed: StrictInt | None = None,
+                        time_column: StrictStr | None = None, timezone: StrictStr = "UTC") -> dict[str, Any]:
         if source == "csv":
             if path is None or not path:
                 raise ToolError("path is required when source is 'csv'.")
             if sample_count is not None or seed is not None:
                 raise ToolError("sample_count and seed are only valid when source is 'simulator'.")
             with _tool_errors():
-                meta = self.service.load_csv_path(path)
+                meta = self.service.load_csv_path(path, time_column, timezone)
         elif source == "simulator":
+            if time_column is not None:
+                raise ToolError("time_column is only valid when source is 'csv'.")
             if path is not None:
                 raise ToolError("path is only valid when source is 'csv'.")
             with _tool_errors():

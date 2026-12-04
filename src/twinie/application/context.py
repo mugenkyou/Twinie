@@ -11,10 +11,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 import uuid
 
+import hashlib
+
+import pandas as pd
 from pydantic import ValidationError
 
 from twinie.application.investigations import InvestigationStore
-from twinie.context.events import KINDS, align_to_rows, normalize_events
+from twinie.context.events import KINDS, align_to_rows, align_to_times, events_from_csv, normalize_events
 from twinie.context.recommend import POLICY, SIM_METRIC, Constraints, Goal, finite, meets, screen, select
 from twinie.context.snapshots import compare_snapshots
 from twinie.context.spec import SPEC_VERSION, DatasetSpec, assess_capabilities, check_against_frame
@@ -31,6 +34,7 @@ class ContextService:
     def __init__(self, service: "TwinieService", root: Path) -> None:
         self.s = service
         self.specs = InvestigationStore(root / "specs", "spec", "spec_id")
+        self.row_times: dict[str, pd.DatetimeIndex] = {}  # session only: reload the CSV with its time column after a restart
         self.events = InvestigationStore(root / "events", "evt", "event_set_id")
         self.snapshots = InvestigationStore(root / "snapshots", "snap", "snapshot_id")
         self.stabilities = InvestigationStore(root / "snapshots" / "stability", "stab", "stability_id")
@@ -49,6 +53,48 @@ class ContextService:
             meta = self.s.get_dataset(meta["parent_dataset_id"])
         return meta["dataset_fingerprint"]
 
+    # ------------------------------------------------------------------ time axis (from a CSV time column)
+    def split_time_column(self, data: pd.DataFrame, column: str, tz: str) -> tuple[pd.DataFrame, pd.DatetimeIndex]:
+        """Take the time column out of a frame and return it as strictly increasing UTC timestamps."""
+        from zoneinfo import ZoneInfo
+
+        if column not in data.columns:
+            raise self._err(f"time_column {column!r} is not a column of the CSV.")
+        try:
+            t = pd.to_datetime(data[column], errors="raise")
+            t = t.dt.tz_localize(ZoneInfo(tz), ambiguous="raise", nonexistent="raise") if t.dt.tz is None else t
+            times = pd.DatetimeIndex(t.dt.tz_convert("UTC"))
+        except Exception as exc:  # noqa: BLE001 - parse errors vary; all mean "not a usable time column"
+            raise self._err(f"time_column {column!r} cannot be read as timestamps in {tz!r} (naive values in an ambiguous "
+                            f"or non-existent local time are refused, not guessed): {exc}") from exc
+        if times.hasnans or not times.is_monotonic_increasing or times.has_duplicates:
+            raise self._err(f"time_column {column!r} must be present on every row and strictly increasing.")
+        return data.drop(columns=[column]), times
+
+    def register_time_axis(self, dataset_id: str, times: pd.DatetimeIndex, column: str, tz: str) -> dict[str, Any]:
+        gaps = pd.Series(times).diff().dropna().dt.total_seconds()
+        median = float(gaps.median()) if len(gaps) else None
+        axis = {"source_column": column, "timezone": tz, "start": times[0].isoformat(), "end": times[-1].isoformat(),
+                "median_cadence_seconds": median, "regular": bool(len(gaps) and (gaps - median).abs().max() <= 0.01 * median),
+                "digest": hashlib.sha256(times.asi8.tobytes()).hexdigest()}
+        self.row_times[dataset_id] = times
+        with self.s._lock:
+            self.s._datasets[dataset_id]["time_axis"] = axis
+        return axis
+
+    def times_for(self, dataset_id: str) -> pd.DatetimeIndex | None:
+        """Row timestamps for a dataset; a window takes its slice of its parent's."""
+        if dataset_id in self.row_times:
+            return self.row_times[dataset_id]
+        meta = self.s.get_dataset(dataset_id)
+        parent, w = meta["parent_dataset_id"], meta["window"]
+        t = self.times_for(parent) if parent else None
+        return t[w["start"]:w["end"]] if t is not None and w else None
+
+    def time_axis(self, dataset_id: str) -> dict[str, Any] | None:
+        meta = self.s.get_dataset(dataset_id)
+        return (self.s.get_dataset(meta["parent_dataset_id"]) if meta["parent_dataset_id"] else meta).get("time_axis")
+
     # ------------------------------------------------------------------ specification
     def attach_specification(self, dataset_id: str, spec: dict[str, Any]) -> dict[str, Any]:
         """Validate a specification against the dataset and save it as the next version. Errors reject it."""
@@ -58,7 +104,7 @@ class ContextService:
             raise self._err("Invalid dataset specification: " + "; ".join(
                 f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors()[:8])) from exc
         data = self.s._data(dataset_id)
-        check = check_against_frame(parsed, data)
+        check = check_against_frame(parsed, data, self.time_axis(dataset_id))
         if check["errors"]:
             raise self._err("Specification does not match the data: " + " ".join(check["errors"]))
         fp = self.fingerprint(dataset_id)
@@ -91,7 +137,8 @@ class ContextService:
             raise self._err("source (where these events came from) is required, up to 200 characters.")
         rec = self.get_specification(dataset_id)
         spec = rec["spec"] if rec else None
-        tz = timezone_name or (spec["time"]["timezone"] if spec and spec.get("time") else "UTC")
+        axis = self.time_axis(dataset_id)
+        tz = timezone_name or (spec["time"]["timezone"] if spec and spec.get("time") else (axis or {}).get("timezone", "UTC"))
         declared = {v["id"] for v in spec["variables"]} if spec else None
         try:
             result = normalize_events(events, tz=tz, declared_variables=declared)
@@ -103,7 +150,7 @@ class ContextService:
         return self.events.add({
             "event_set_id": f"evt_{uuid.uuid4().hex[:12]}", "created_at": _now(), "source": source, "timezone": tz,
             "dataset_fingerprint": self.fingerprint(dataset_id), "spec_id": rec["spec_id"] if rec else None,
-            "kinds_allowed": list(KINDS), **result})
+            "time_axis_digest": (axis or {}).get("digest"), "kinds_allowed": list(KINDS), **result})
 
     def list_event_sets(self, dataset_id: str) -> list[dict[str, Any]]:
         fp = self.fingerprint(dataset_id)
@@ -118,22 +165,38 @@ class ContextService:
             raise self._err(f"Unknown event_set_id {event_set_id!r}.", "not_found")
         return rec
 
+    def ingest_events_csv(self, dataset_id: str, raw: bytes, source: str, timezone_name: str | None = None) -> dict[str, Any]:
+        try:
+            events = events_from_csv(raw)
+        except ValueError as exc:
+            raise self._err(f"Invalid events CSV: {exc}") from exc
+        return self.ingest_events(dataset_id, events, source, timezone_name)
+
     def align_events(self, dataset_id: str, event_set_id: str) -> dict[str, Any]:
-        """Place an event set on the dataset's row clock. Needs a declared time axis; never infers one."""
+        """Place an event set on the dataset's time axis: its CSV time column if it has one, else a declared row clock."""
         ev = self.get_event_set(event_set_id)
         if ev["dataset_fingerprint"] != self.fingerprint(dataset_id):
             raise self._err("These events were ingested for different data (dataset fingerprint differs).")
+        axis = self.time_axis(dataset_id)
+        if ev.get("time_axis_digest") != (axis or {}).get("digest"):
+            raise self._err("These events were ingested against a different time axis than this dataset has now.")
         rec = self.get_specification(dataset_id)
+        base = {"dataset_id": dataset_id, "event_set_id": event_set_id, "spec_id": rec["spec_id"] if rec else None,
+                "dataset_fingerprint": ev["dataset_fingerprint"], "rejected_count": len(ev["rejected"]), "duplicate_count": len(ev["duplicates"])}
+        times = self.times_for(dataset_id)
         t = rec["spec"].get("time") if rec else None
+        if times is not None:
+            unc = (t or {}).get("clock_uncertainty_seconds", 0.0)
+            return {**base, "time_axis": {"source": "csv_time_column", "column": axis["source_column"], "regular": axis["regular"]},
+                    **align_to_times(ev["events"], times, clock_uncertainty=unc)}
         if not t or not t.get("start") or not t.get("cadence_seconds"):
-            raise self._err("Alignment needs a specification with a row clock (time.start and time.cadence_seconds).")
+            raise self._err("Alignment needs a time axis: load the CSV with its time column, or attach a specification with a row clock "
+                            "(time.start and time.cadence_seconds).")
         meta = self.s.get_dataset(dataset_id)
         out = align_to_rows(ev["events"], start=t["start"], tz=t["timezone"], cadence_seconds=t["cadence_seconds"],
                             clock_uncertainty=t["clock_uncertainty_seconds"], n_rows=meta["row_count"],
                             row_offset=(meta["window"] or {}).get("start", 0))
-        return {"dataset_id": dataset_id, "event_set_id": event_set_id, "spec_id": rec["spec_id"],
-                "dataset_fingerprint": ev["dataset_fingerprint"], "row_clock": {k: t[k] for k in ("start", "timezone", "cadence_seconds", "clock_uncertainty_seconds")},
-                "rejected_count": len(ev["rejected"]), "duplicate_count": len(ev["duplicates"]), **out}
+        return {**base, "row_clock": {k: t[k] for k in ("start", "timezone", "cadence_seconds", "clock_uncertainty_seconds")}, **out}
 
     # ------------------------------------------------------------------ graph snapshots
     def create_snapshot(self, dataset_id: str, report_id: str, label: str | None = None,

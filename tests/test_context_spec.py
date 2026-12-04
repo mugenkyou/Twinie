@@ -74,7 +74,7 @@ def test_spec_must_match_the_data(svc):
     with pytest.raises(ServiceError, match="not in the data"):
         s.context.attach_specification(ds, d)
     d = spec(time={"time_column": "ts"})
-    with pytest.raises(ServiceError, match="time_column is not supported"):
+    with pytest.raises(ServiceError, match="was not given when the data was loaded"):
         s.context.attach_specification(ds, d)
 
 

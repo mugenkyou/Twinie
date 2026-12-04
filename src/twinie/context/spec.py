@@ -116,7 +116,7 @@ class DatasetSpec(_Strict):
         return [v.id for v in self.variables if role in v.roles]
 
 
-def check_against_frame(spec: DatasetSpec, data: pd.DataFrame) -> dict[str, Any]:
+def check_against_frame(spec: DatasetSpec, data: pd.DataFrame, time_axis: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     """Compare a specification with real data. Returns {errors, warnings}; errors make the spec unusable."""
     errors: list[str] = []
     warnings: list[str] = []
@@ -148,9 +148,9 @@ def check_against_frame(spec: DatasetSpec, data: pd.DataFrame) -> dict[str, Any]
                                ("maximum", col > v.maximum if v.maximum is not None else None)):
                 if bad is not None and int(bad.sum()):
                     errors.append(f"{vid}: {int(bad.sum())} value(s) violate the declared physical {bound}.")
-    if spec.time is not None and spec.time.time_column is not None:
-        errors.append("time_column is not supported for engine datasets (frames are numeric); declare a row clock "
-                      "(start and cadence_seconds) instead.")
+    if spec.time is not None and spec.time.time_column is not None and (time_axis or {}).get("source_column") != spec.time.time_column:
+        errors.append(f"time_column {spec.time.time_column!r} was not given when the data was loaded (load it with that time "
+                      "column), or declare a row clock (start and cadence_seconds) instead.")
     return {"errors": errors, "warnings": warnings}
 
 

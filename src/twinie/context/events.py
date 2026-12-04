@@ -6,6 +6,7 @@ be used are returned in `rejected` with a reason, repeats in `duplicates`.
 """
 from __future__ import annotations
 
+import io
 from typing import Any, Iterable, Optional
 from zoneinfo import ZoneInfo
 
@@ -99,5 +100,57 @@ def align_to_rows(events: list[dict[str, Any]], *, start: str, tz: str, cadence_
             by_row.setdefault(local, []).append(e["source_index"])
         else:
             outside.append(item)
+    return {"placed": placed, "outside_dataset": outside, "rows_with_multiple_events": sorted(r for r, v in by_row.items() if len(v) > 1),
+            "ambiguous_count": sum(p["ambiguous_row"] for p in placed), "interpretation": INTERPRETATION}
+
+
+def events_from_csv(raw: bytes) -> list[dict[str, Any]]:
+    """Read an event log CSV (columns: timestamp, kind; optional variable, note, event_id, precision_seconds).
+
+    Values stay as text so that `normalize_events` is the one place that accepts or rejects them.
+    """
+    try:
+        df = pd.read_csv(io.BytesIO(raw), dtype=str, keep_default_na=False)
+    except (UnicodeDecodeError, pd.errors.EmptyDataError, pd.errors.ParserError) as exc:
+        raise ValueError(f"cannot parse the events CSV: {exc}") from exc
+    missing = {"timestamp", "kind"} - set(df.columns)
+    if missing:
+        raise ValueError(f"the events CSV needs columns timestamp and kind; missing {sorted(missing)}.")
+    if len(df) > MAX_EVENTS:
+        raise ValueError(f"at most {MAX_EVENTS} events per upload.")
+    out = []
+    for row in df.to_dict("records"):
+        e: dict[str, Any] = {k: (v if v != "" else None) for k, v in row.items()}
+        if e.get("precision_seconds") is not None:
+            try:
+                e["precision_seconds"] = float(e["precision_seconds"])
+            except ValueError:
+                pass  # left as text: normalize_events rejects it with a reason
+        elif "precision_seconds" in e:
+            del e["precision_seconds"]
+        out.append(e)
+    return out
+
+
+def align_to_times(events: list[dict[str, Any]], times: pd.DatetimeIndex, *, clock_uncertainty: float = 0.0) -> dict[str, Any]:
+    """Place events on the actual row timestamps (UTC, strictly increasing), so irregular sampling is respected.
+
+    An event belongs to the last row at or before it, and is outside the data if it falls before the first row or
+    more than one median sampling interval after the last.
+    """
+    gap = pd.Timedelta(seconds=float(pd.Series(times).diff().dropna().dt.total_seconds().median())) if len(times) > 1 else pd.Timedelta(0)
+    placed, outside, by_row = [], [], {}
+    for e in events:
+        t = pd.Timestamp(e["timestamp_utc"])
+        slack = pd.Timedelta(seconds=e["precision_seconds"] + clock_uncertainty)
+        row = int(times.searchsorted(t, side="right")) - 1
+        lo, hi = int(times.searchsorted(t - slack, side="right")) - 1, int(times.searchsorted(t + slack, side="right")) - 1
+        item = {"source_index": e["source_index"], "kind": e["kind"], "variable": e["variable"], "row": row,
+                "row_range": [lo, hi], "ambiguous_row": lo != hi}
+        if row < 0 or t > times[-1] + gap:
+            outside.append(item)
+        else:
+            placed.append(item)
+            by_row.setdefault(row, []).append(e["source_index"])
     return {"placed": placed, "outside_dataset": outside, "rows_with_multiple_events": sorted(r for r, v in by_row.items() if len(v) > 1),
             "ambiguous_count": sum(p["ambiguous_row"] for p in placed), "interpretation": INTERPRETATION}

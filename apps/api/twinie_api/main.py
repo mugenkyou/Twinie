@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 from typing import Iterator, Optional
 
-from fastapi import FastAPI, File, Header, HTTPException, Query, Request, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import StreamingResponse
 
 from twinie import __version__ as TWINIE_VERSION
@@ -75,9 +75,10 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
             return service.load_simulator(req.sample_count, req.seed)
 
     @app.post("/api/datasets/upload", response_model=S.DatasetSummary)
-    def upload_csv(file: UploadFile = File(...)):
+    def upload_csv(file: UploadFile = File(...), time_column: Optional[str] = Form(None), timezone: str = Form("UTC")):
         with _service_errors():
-            return service.load_csv_bytes(file.filename or "", file.file.read(max_upload_bytes + 1), max_upload_bytes)
+            return service.load_csv_bytes(file.filename or "", file.file.read(max_upload_bytes + 1), max_upload_bytes,
+                                          time_column or None, timezone)
 
     @app.post("/api/datasets/{dataset_id}/windows", response_model=S.DatasetSummary)
     def create_window(dataset_id: str, req: S.WindowRequest):
@@ -114,6 +115,11 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
     def ingest_events(dataset_id: str, req: S.EventsRequest):
         with _service_errors():
             return service.context.ingest_events(dataset_id, req.events, req.source, req.timezone)
+
+    @app.post("/api/datasets/{dataset_id}/events/upload")
+    def upload_events(dataset_id: str, file: UploadFile = File(...), source: str = Form(...), timezone: Optional[str] = Form(None)):
+        with _service_errors():
+            return service.context.ingest_events_csv(dataset_id, file.file.read(max_upload_bytes + 1)[:max_upload_bytes], source, timezone or None)
 
     @app.get("/api/datasets/{dataset_id}/events")
     def list_event_sets(dataset_id: str):
