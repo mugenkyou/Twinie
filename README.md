@@ -93,7 +93,7 @@ Around the engine, Twinie keeps what was declared and observed about a dataset, 
 
 ## MCP integration
 
-Twinie ships an MCP server (stdio) that uses the same application service code as the web app. Each server process has its own in-memory datasets and active runs: a dataset loaded in the browser is not automatically available to an MCP client, and vice versa. Point both processes at the same `TWINIE_DATA_DIR` to share saved routing decisions, investigations and causal memory; each process still needs its own dataset loaded for analysis. The server exposes 38 tools, resource templates for graphs and saved investigations, and three prompts.
+Twinie ships an MCP server (stdio) that uses the same application service code as the web app. Each server process has its own in-memory datasets and active runs: a dataset loaded in the browser is not automatically available to an MCP client, and vice versa. Point both processes at the same `TWINIE_DATA_DIR` to share saved routing decisions, investigations and causal memory; each process still needs its own dataset loaded for analysis. The server exposes 39 tools, resource templates for graphs and saved investigations, and three prompts.
 
 `twinie` is not published on PyPI, so install it and the launcher together from a checkout:
 
