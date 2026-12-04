@@ -293,6 +293,8 @@ def test_load_telemetry_csv_returns_registered_metadata(tmp_path) -> None:
         "build_partial_scm",
         "identify_intervention",
         "estimate_causal_effect",
+        "fit_counterfactual",
+        "get_counterfactual",
         "save_investigation",
         "get_investigation",
         "list_investigations",
@@ -1135,6 +1137,7 @@ def test_estimate_causal_effect_returns_default_and_explicit_baseline_estimates(
         "memory_context",
     }
     assert set(default_baseline["estimate"]) == {
+        "evidence_class",
         "treatment",
         "outcome",
         "target_value",
@@ -1698,6 +1701,8 @@ def test_stdio_client_end_to_end_mcp_workflow(tmp_path) -> None:
                             "notes",
                         },
                         "get_investigation": {"investigation_id"},
+                        "fit_counterfactual": {"estimate_id", "reference_row", "assumptions_confirmed"},
+                        "get_counterfactual": {"counterfactual_id"},
                         "list_investigations": set(),
                         "compare_investigations": {"investigation_a", "investigation_b"},
                         "search_causal_memory": {"treatment", "outcome", "variables", "status", "dataset_id", "limit"},
@@ -1746,6 +1751,8 @@ def test_stdio_client_end_to_end_mcp_workflow(tmp_path) -> None:
 
                     expected_required = {
                         "load_telemetry": {"source"},
+                        "fit_counterfactual": {"estimate_id", "reference_row"},
+                        "get_counterfactual": {"counterfactual_id"},
                         "start_investigation": {"dataset_id", "treatment", "outcome"},
                         "get_execution": {"run_id"},
                         "assess_data_quality": {"dataset_id"},

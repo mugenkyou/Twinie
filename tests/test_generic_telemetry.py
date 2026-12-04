@@ -73,10 +73,19 @@ def test_known_effect_is_identified_and_estimated_and_the_trap_is_not_a_cause(wo
     assert ident["identification"]["status"] == "IDENTIFIED"
     est = s.estimate(ds, rep["report_id"], model, ident["identification_id"], 6.0, 4.0, single_regime_confirmed=True, temporal_continuity_confirmed=True)["estimate"]
     assert est["status"] == "ESTIMATED"
+    assert est["evidence_class"] == "OBSERVATIONALLY_IDENTIFIED"
     assert est["ci_lower"] <= 6.0 <= est["ci_upper"] and abs(est["estimated_effect"] - 6.0) < 1.0  # 2 units * 2.0 * 1.5
     # the trap: echo tracks pressure but is its child, so a model must not make it a cause of pressure
     edges = {(e["source"], e["target"], e["source_endpoint"], e["target_endpoint"]) for e in rep["report"]["edges"]}
     assert not any(a == "echo" and b == "pressure" and ma == "TAIL" and mb == "ARROW" for a, b, ma, mb in edges)
+
+    reference = s._data(ds).iloc[100]
+    contrast = s.estimate(ds, rep["report_id"], model, ident["identification_id"], 5.0, float(reference.valve),
+                          single_regime_confirmed=True, temporal_continuity_confirmed=True)
+    result = s.fit_counterfactual(contrast["estimate_id"], 100, assumptions_confirmed=True)
+    assert result["evidence_class"] == "MODEL_BASED_COUNTERFACTUAL", result
+    expected = reference.pressure + 3.0 * (5.0 - reference.valve)
+    assert result["predicted_outcome"] == pytest.approx(expected, abs=0.25)
 
 
 def test_exogenous_set_changes_the_model_identity_but_factory_identity_is_unchanged(world, tmp_path):

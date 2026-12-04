@@ -221,7 +221,42 @@ export interface EstimateRequest {
   temporal_continuity_confirmed: boolean;
 }
 
+export type EvidenceClass = "OBSERVATIONALLY_IDENTIFIED" | "MODEL_BASED_COUNTERFACTUAL" | "SIMULATOR_ONLY" | "UNSUPPORTED_EFFECT";
+
+export interface Counterfactual {
+  counterfactual_id: string;
+  evidence_class: "MODEL_BASED_COUNTERFACTUAL" | "UNSUPPORTED_EFFECT";
+  abstention_reason: string | null;
+  reference_row: number;
+  treatment: string;
+  outcome: string;
+  baseline_value: number | null;
+  target_value: number | null;
+  adjustment_set: string[];
+  reference_outcome?: number;
+  predicted_outcome?: number;
+  outcome_interval?: [number, number];
+  functional_form?: string;
+  assumptions: string[];
+  assumptions_confirmed: boolean;
+  noise_handling: string;
+  limitations?: string[];
+  uncertainty_interpretation?: string;
+  model_version: string;
+  dataset_id: string;
+  dataset_fingerprint: string;
+  estimate_id: string;
+  report_id: string;
+  model_id: string;
+  identification_id: string;
+  identification_assumptions: string[];
+  fitting_data?: { source: DatasetSummary["source"]; row_count: number; parent_dataset_id: string | null; window: { start: number; end: number } | null };
+  diagnostics: Record<string, unknown>;
+  synthetic: boolean;
+}
+
 export interface Estimate {
+  evidence_class?: EvidenceClass | null;
   treatment: string;
   outcome: string;
   target_value: number;
@@ -478,6 +513,7 @@ export interface RecommendationRow {
   evidence?: { effect?: number; ci_lower?: number; ci_upper?: number; outcome_change?: number; simulation_only?: boolean };
 }
 export interface Recommendation {
+  evidence_class?: EvidenceClass;
   recommendation_id: string; tier: "IDENTIFIED" | "SIMULATOR_ONLY" | "UNSUPPORTED";
   status: "RECOMMENDED" | "SIMULATION_FINDING" | "NO_FEASIBLE_CANDIDATE" | "NOT_SUPPORTED";
   treatment: string; outcome: string; baseline_value: number; candidates: RecommendationRow[]; selected: RecommendationRow | null;

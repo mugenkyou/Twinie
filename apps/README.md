@@ -14,10 +14,30 @@ http://127.0.0.1:8000/docs. Configuration: `../.env.example` and `web/.env.examp
 
 ## Persistence
 
-Saved investigations, investigation runs, execution records, routing decisions, replay experiments and causal memory
+Saved investigations, investigation runs, counterfactuals, execution records, routing decisions, replay experiments and causal memory
 are files under `$TWINIE_DATA_DIR` (default `data/` in a checkout). Point the API and the MCP server at the same
 directory to share them. Loaded datasets and their discovery reports, models, identifications and estimates are held
 in memory and are lost when the process restarts.
+
+## Observed-row counterfactuals
+
+`POST /api/counterfactuals` accepts `estimate_id`, the zero-based `reference_row` within its registered dataset or window,
+and `assumptions_confirmed`. A requester confirms that fitting rows are independent within one regime, that adjustment
+variables are valid pre-treatment inputs, and that the unit's disturbance is additive and invariant under the treatment
+change. The registered estimate must be formally identified, supported, continuous-outcome, and accompanied by an interval.
+The baseline must equal the treatment observed in the reference row, and the target must be distinct and locally supported.
+
+Use `GET /api/counterfactuals/{counterfactual_id}` to reload the write-once result after a restart. The saved record preserves
+the reference row, contrast, dataset fingerprint, parent window when applicable, upstream graph/model/estimate identifiers,
+adjustment set, assumptions, disturbance handling, and fit diagnostics. Older v1 records may omit the expanded fitting-data
+metadata, limitations and interval interpretation fields.
+
+The evidence class is `MODEL_BASED_COUNTERFACTUAL` for a fitted scenario. Its 95% interval is a percentile pairs bootstrap
+conditional on the chosen form and preparation. It excludes selection uncertainty, structural misspecification, and hidden
+confounding. The result describes one observed row under a fitted model. Formal identification of a population estimand is
+a separate operation. An unsupported request with valid types returns `UNSUPPORTED_EFFECT`, a specific reason, and no
+predicted outcome or interval. Malformed input and unknown records use the usual HTTP errors. Known simulator lineage is
+labelled synthetic.
 
 ## Browser tests
 

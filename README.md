@@ -83,6 +83,8 @@ npm run dev                                       # http://127.0.0.1:5173
 
 In the app: read the standalone landing page, select **Enter analysis portal**, then **Load sample and investigate** for a guided introduction. For a manual workflow, open **Telemetry** to load simulator data or upload a CSV, then open **Investigate**.
 
+For an observed-row scenario, register a supported continuous contrast with the row's observed treatment as its baseline. Open **Results** and expand **Observed-row counterfactual**. Enter the row's zero-based position in the registered dataset or window and confirm the structural assumptions. Twinie compares linear, hinge, and quadratic treatment responses on held-out rows. A saved result shows the exact contrast, data lineage, diagnostics, and model-conditional uncertainty or the reason for abstaining. See the [counterfactual API contract](apps/README.md#observed-row-counterfactuals).
+
 Optional environment variables: `TWINIE_DATA_DIR` (where saved investigations, experiments and memory live; default `data/` in a checkout, `~/.twinie/data` for an installed package) and `TWINIE_MAX_UPLOAD_MB` (CSV upload limit, default 25).
 
 A CSV needs the observable sensor columns the simulator produces; see `apps/web/public/sample-telemetry.csv`. Files with missing columns or hidden simulator columns are rejected.
@@ -93,7 +95,7 @@ Around the engine, Twinie keeps what was declared and observed about a dataset, 
 
 ## MCP integration
 
-Twinie ships an MCP server (stdio) that uses the same application service code as the web app. Each server process has its own in-memory datasets and active runs: a dataset loaded in the browser is not automatically available to an MCP client, and vice versa. Point both processes at the same `TWINIE_DATA_DIR` to share saved routing decisions, investigations and causal memory; each process still needs its own dataset loaded for analysis. The server exposes 39 tools, resource templates for graphs and saved investigations, and three prompts.
+Twinie ships an MCP server (stdio) that uses the same application service code as the web app. Each server process has its own in-memory datasets and active runs: a dataset loaded in the browser is not automatically available to an MCP client, and vice versa. Point both processes at the same `TWINIE_DATA_DIR` to share saved routing decisions, investigations, counterfactuals and causal memory; each process still needs its own dataset loaded for analysis. The server exposes 41 tools, resource templates for graphs and saved investigations, and three prompts.
 
 `twinie` is not published on PyPI, so install it and the launcher together from a checkout:
 

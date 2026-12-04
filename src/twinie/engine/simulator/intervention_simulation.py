@@ -7,6 +7,8 @@ import math
 import uuid
 from typing import TYPE_CHECKING, Any
 
+from twinie import __version__
+from twinie.engine.evidence import EvidenceClass
 from twinie.engine.simulator.simulator import FactorySimulator, SimulatorConfig
 
 if TYPE_CHECKING:
@@ -33,7 +35,8 @@ class SimulatorInterventionResult:
 
     def to_dict(self) -> dict[str, Any]:
         """Return a fresh JSON-compatible representation."""
-        return asdict(self)
+        return {**asdict(self), "evidence_class": EvidenceClass.SIMULATOR_ONLY,
+                "simulator": "FactorySimulator", "simulator_version": __version__}
 
 
 def _measure(

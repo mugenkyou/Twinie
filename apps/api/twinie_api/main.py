@@ -351,6 +351,16 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
         with _service_errors():
             return service.estimate(**req.model_dump())
 
+    @app.post("/api/counterfactuals", response_model=S.CounterfactualResult, response_model_exclude_unset=True)
+    def fit_counterfactual(req: S.CounterfactualRequest):
+        with _service_errors():
+            return service.fit_counterfactual(**req.model_dump())
+
+    @app.get("/api/counterfactuals/{counterfactual_id}", response_model=S.CounterfactualResult, response_model_exclude_unset=True)
+    def get_counterfactual(counterfactual_id: str):
+        with _service_errors():
+            return service.get_counterfactual(counterfactual_id)
+
     # ------------------------------------------------------------------ investigations
     @app.post("/api/investigations", response_model=S.Investigation)
     def save_investigation(req: S.InvestigationRequest):

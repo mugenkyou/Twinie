@@ -21,6 +21,7 @@ from twinie.context.events import KINDS, align_to_rows, align_to_times, events_f
 from twinie.context.recommend import POLICY, SIM_METRIC, Constraints, Goal, finite, meets, screen, select
 from twinie.context.snapshots import compare_snapshots
 from twinie.context.spec import SPEC_VERSION, DatasetSpec, assess_capabilities, check_against_frame
+from twinie.engine.evidence import EvidenceClass
 
 if TYPE_CHECKING:
     from twinie.application.service import TwinieService
@@ -354,13 +355,15 @@ class ContextService:
                                           baseline, single_regime_confirmed, temporal_continuity_confirmed)
                     e = est["estimate"]
                     row["evidence"] = {"estimate_id": est["estimate_id"], "status": e["status"], "effect": e["estimated_effect"],
-                                       "ci_lower": e["ci_lower"], "ci_upper": e["ci_upper"], "known_caveats": est["known_caveats"]}
+                                       "ci_lower": e["ci_lower"], "ci_upper": e["ci_upper"], "known_caveats": est["known_caveats"],
+                                       "evidence_class": e["evidence_class"]}
                     row["meets_goal"] = (meets(g, e["estimated_effect"], e["ci_lower"], e["ci_upper"])
                                          if e["status"] == "ESTIMATED" and e["estimated_effect"] is not None else "not_estimated")
                 else:
                     sim = self.s.simulate_intervention(dataset_id, treatment, float(x))
                     delta = sim["metric_deltas"][SIM_METRIC[outcome]]["absolute_change"]
-                    row["evidence"] = {"simulation_id": sim["simulation_id"], "outcome_change": delta, "simulation_only": True}
+                    row["evidence"] = {"simulation_id": sim["simulation_id"], "outcome_change": delta, "simulation_only": True,
+                                       "evidence_class": sim["evidence_class"]}
                     row["meets_goal"] = "simulated" if meets(g, delta, None, None) != "no" else "no"
             rows.append(row)
         if tier == "UNSUPPORTED":
@@ -377,6 +380,7 @@ class ContextService:
             "treatment": treatment, "outcome": outcome, "baseline_value": baseline, "goal": g.model_dump(),
             "constraints": c.model_dump(), "physical_bounds": [lo, hi], "identification_id": identification_id,
             "candidates": rows, "selected": chosen, "reasons": reasons,
+            "evidence_class": chosen["evidence"]["evidence_class"] if chosen else EvidenceClass.UNSUPPORTED_EFFECT,
             "visible_limits": {"reversible_as_stated_by_requester": c.reversible, "cost_is": "relative step size, not money or safety risk",
                                "assumptions": (ident["identification"].get("assumptions", []) if ident else []),
                                "tier_meaning": {"IDENTIFIED": "effect passed the identification gate", "SIMULATOR_ONLY": "synthetic simulator, not a plant",

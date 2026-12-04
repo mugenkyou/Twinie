@@ -1,5 +1,6 @@
 import { useState } from "react";
-import type { DatasetSummary, DiscoveryResult, EstimateResult, Identification } from "../api/types";
+import { api } from "../api/client";
+import type { Counterfactual, DatasetSummary, DiscoveryResult, EstimateResult, Identification } from "../api/types";
 import { Callout, Disclosure, ExogeneityBanner, KV, List, Metric, Panel, StatusBadge, fmt } from "./ui";
 
 /** Point + interval against a zero reference. Positions backend values only; computes no statistic. */
@@ -72,13 +73,72 @@ export function IdentificationView({ ident }: { ident: Identification }) {
   );
 }
 
-export function EstimateView({ result }: { result: EstimateResult }) {
+function CounterfactualForm({ estimateId }: { estimateId: string }) {
+  const [row, setRow] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [result, setResult] = useState<Counterfactual | null>(null);
+  const [error, setError] = useState("");
+  return <Disclosure title="Observed-row counterfactual">
+    <form className="stack" onSubmit={async (event) => {
+      event.preventDefault();
+      setPending(true);
+      setResult(null);
+      setError("");
+      try {
+        setResult(await api.fitCounterfactual(estimateId, Number(row), confirmed));
+      } catch (error) {
+        setError(error instanceof Error ? error.message : String(error));
+      } finally {
+        setPending(false);
+      }
+    }}>
+      <label>Reference row (zero-based)<input type="number" min="0" step="1" required value={row} onChange={(event) => setRow(event.target.value)} /></label>
+      <p className="muted">The treatment observed in this row must equal the registered contrast’s baseline.</p>
+      <label><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /> I confirm independent rows within one regime, valid pre-treatment adjustment inputs, and an invariant additive disturbance for the reference unit.</label>
+      <button type="submit" disabled={pending || !confirmed}>{pending ? "Fitting…" : "Fit counterfactual"}</button>
+      {error && <div role="alert">{error}</div>}
+      {result && <div aria-live="polite" className="stack">
+        <strong>{result.evidence_class.replaceAll("_", " ")}{result.synthetic ? " · synthetic data" : ""}</strong>
+        <p className="muted">This scenario predicts an outcome for one row under the stated structural assumptions. The population effect appears in the separate estimate above.</p>
+        <small>Saved scenario {result.counterfactual_id}</small>
+        <KV rows={[["Reference row (zero-based)", result.reference_row],
+          ["Treatment contrast", `${result.treatment} from ${fmt(result.baseline_value)} to ${fmt(result.target_value)}`],
+          ["Adjustment variables", result.adjustment_set.join(", ") || "Empty adjustment set"]]} />
+        {result.abstention_reason ?? <>
+          <div>Observed {result.outcome} {fmt(result.reference_outcome)} · Modelled {result.outcome} {fmt(result.predicted_outcome)}</div>
+          {result.outcome_interval && <div>95% model-conditional interval [{result.outcome_interval.map((value) => fmt(value)).join(", ")}]</div>}
+          <div>{result.functional_form?.replaceAll("_", " ")}</div>
+        </>}
+        <Disclosure title="Structural assumptions and limitations">
+          <p>{result.assumptions_confirmed ? "Assumptions confirmed by the requester." : "Assumptions awaiting confirmation."}</p>
+          <List items={result.assumptions} />
+          <p>{result.noise_handling}</p>
+          {result.uncertainty_interpretation && <p>{result.uncertainty_interpretation}</p>}
+          {result.limitations && <List items={result.limitations} />}
+        </Disclosure>
+        <Disclosure title="Fitting data and diagnostics">
+          <KV rows={[["Dataset", result.dataset_id], ["Dataset fingerprint", <code>{result.dataset_fingerprint}</code>],
+            ["Fitting source", result.fitting_data ? `${result.fitting_data.source.replaceAll("_", " ")} · ${result.fitting_data.row_count} dataset rows` : "Unavailable in this record"],
+            ...(result.fitting_data?.window ? [["Parent window", `${result.fitting_data.parent_dataset_id}, rows ${result.fitting_data.window.start}–${result.fitting_data.window.end - 1}`] as [string, string]] : []),
+            ["Model version", result.model_version], ["Partial SCM", result.model_id], ["Discovery report", result.report_id],
+            ["Identification", result.identification_id], ["Registered contrast", result.estimate_id]]} />
+          <List items={result.identification_assumptions} />
+          <KV rows={Object.entries(result.diagnostics).map(([key, value]) => [key.replaceAll("_", " "), <code>{JSON.stringify(value)}</code>])} />
+        </Disclosure>
+      </div>}
+    </form>
+  </Disclosure>;
+}
+
+export function EstimateView({ result, allowCounterfactual = false }: { result: EstimateResult; allowCounterfactual?: boolean }) {
   const e = result.estimate;
   const estimated = e.status === "ESTIMATED" && e.estimated_effect !== null;
   const warned = result.known_caveats.length > 0;
   return (
     <div className="stack" data-testid="estimate-view">
       <div className="row"><StatusBadge status={e.status} />{estimated && warned && <span className="badge warning">! estimated with warnings</span>}<span className="mono">{e.estimator_name}</span></div>
+      {e.evidence_class && <div className="muted">{e.evidence_class.replaceAll("_", " ")}</div>}
       {estimated ? (
         <>
           <div>
@@ -101,6 +161,8 @@ export function EstimateView({ result }: { result: EstimateResult }) {
           <span className="muted"> No effect estimate is reported. This is an abstention, not a failure and not a zero effect.</span>
         </Callout>
       )}
+      {allowCounterfactual && estimated && e.outcome_type === "continuous" && e.baseline_value !== null && e.ci_lower !== null && e.ci_upper !== null &&
+        <CounterfactualForm key={result.estimate_id} estimateId={result.estimate_id} />}
       {result.known_caveats.map((c, i) => <Callout key={i} tone="warning" title="Known limitation for this estimand">{c}</Callout>)}
       <div><h3>Diagnostics</h3>
         <div className="grid cols-3" style={{ gap: 10 }}>

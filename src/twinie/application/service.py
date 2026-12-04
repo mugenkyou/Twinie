@@ -34,6 +34,7 @@ from twinie.application.investigations import InvestigationStore
 from twinie.application.session import SessionRegistry
 from twinie.engine.causal_model.builder import canonical_edges, compute_dataset_fingerprint
 from twinie.engine.discovery.config import DiscoveryConfig
+from twinie.engine.evidence import EvidenceClass
 from twinie.intelligence.adaptive import RoutingInputs, decide, regime_fit
 from twinie.intelligence.routing import known_estimate_caveats
 from twinie.memory import CausalMemory, MemoryContext, RegimeMetadata, extract_evidence
@@ -101,6 +102,7 @@ class TwinieService:
         self.investigation_runs = InvestigationStore(root / "investigation_runs", "run", "run_id")
         self.executions = ExecutionRegistry(root / "executions")
         self.experiments = InvestigationStore(root / "experiments", "exp", "experiment_id")
+        self.counterfactuals = InvestigationStore(root / "counterfactuals", "cf", "counterfactual_id")
         self.context = ContextService(self, root)
         self._tls = threading.local()
         self._lock = threading.Lock()
@@ -237,7 +239,7 @@ class TwinieService:
                 n_observations=scenario["n_observations"] if sample_count is None else sample_count)
         except (TypeError, ValueError) as exc:
             raise ServiceError(f"Unable to simulate intervention: {exc}") from exc
-        return result.to_dict()
+        return {**result.to_dict(), "simulator_configuration": asdict(config)}
 
     def load_csv_path(self, path: str, time_column: str | None = None, timezone_name: str = "UTC",
                       generic: bool = False) -> dict[str, Any]:
@@ -630,6 +632,13 @@ class TwinieService:
         except ValueError as exc:
             raise ServiceError(f"Unable to estimate causal effect: {exc}") from exc
         cfg = (self._reports.get(report_id) or {}).get("config") or {}
+        source = self._datasets.get(dataset_id)
+        if source is None or est["status"] != "ESTIMATED" or est["ci_lower"] is None or est["ci_upper"] is None:
+            est["evidence_class"] = EvidenceClass.UNSUPPORTED_EFFECT
+        elif source["synthetic"]:
+            est["evidence_class"] = EvidenceClass.SIMULATOR_ONLY
+        else:
+            est["evidence_class"] = EvidenceClass.OBSERVATIONALLY_IDENTIFIED
         caveats = known_estimate_caveats(
             treatment=est["treatment"], enforce_setpoint_tiers=bool(cfg.get("enforce_setpoint_tiers")),
             ci_test=str(cfg.get("ci_test", ""))) if est["status"] == "ESTIMATED" else []
@@ -639,6 +648,39 @@ class TwinieService:
         with self._lock:
             self._estimates[out["estimate_id"]] = out
         return {**out, "memory_context": self._memory_context(self._identifications.get(identification_id), out)}
+
+    def fit_counterfactual(self, estimate_id: str, reference_row: int,
+                           assumptions_confirmed: bool = False) -> dict[str, Any]:
+        """Evaluate an observed-row scenario and save its fit lineage."""
+        from twinie.engine.causal_model.counterfactual import fit_counterfactual
+
+        registered = self._stored(self._estimates, estimate_id, "estimate_id")
+        if type(reference_row) is not int or type(assumptions_confirmed) is not bool:
+            raise ServiceError("reference_row must be an integer and assumptions_confirmed a boolean.")
+        dataset = self.get_dataset(registered["dataset_id"])
+        identification = self._stored(self._identifications, registered["identification_id"], "identification_id")["identification"]
+        result = fit_counterfactual(
+            self._data(dataset["dataset_id"]), registered["estimate"], reference_row,
+            assumptions_confirmed=assumptions_confirmed,
+            implied_null=identification["implied_null_effect"], identification_status=identification["status"],
+        )
+        return self.counterfactuals.add({
+            **result, "counterfactual_id": f"cf_{uuid.uuid4().hex[:12]}", "created_at": _now(),
+            "dataset_id": dataset["dataset_id"], "dataset_fingerprint": dataset["dataset_fingerprint"],
+            "synthetic": dataset["synthetic"], "estimate_id": estimate_id,
+            "assumptions_confirmed": assumptions_confirmed,
+            **{key: registered[key] for key in ("model_id", "report_id", "identification_id")},
+            "identification_assumptions": identification["assumptions"],
+            "fitting_data": {key: dataset[key] for key in ("source", "row_count", "parent_dataset_id", "window")},
+        })
+
+    def get_counterfactual(self, counterfactual_id: str) -> dict[str, Any]:
+        record = self.counterfactuals.get(counterfactual_id)
+        if record is None:
+            raise ServiceError(f"Unknown counterfactual_id {counterfactual_id!r}.", "not_found")
+        if record["integrity"] != "ok":
+            raise ServiceError("The stored counterfactual failed integrity verification.")
+        return record
 
     # ------------------------------------------------------------------ investigations
     def save_investigation(self, title: str, dataset_id: str, report_id: str, model_id: str,

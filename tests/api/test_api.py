@@ -208,6 +208,7 @@ def test_successful_investigation_end_to_end(client, pre, data_dir) -> None:
     est = e["estimate"]
     truth = structural_do_contrast(CFG, "pre_shift", "coolant_setpoint", 26.1, 22.5)["temperature"]
     assert est["status"] == "ESTIMATED" and est["ci_lower"] <= truth <= est["ci_upper"]
+    assert est["evidence_class"] == "SIMULATOR_ONLY"
     assert est["adjustment_set"] == ident["adjustment_set"] and e["known_caveats"] == []
 
     inv = client.post("/api/investigations", json={
@@ -225,6 +226,7 @@ def test_successful_investigation_end_to_end(client, pre, data_dir) -> None:
     assert inv["investigation_id"] in [s["investigation_id"] for s in reopened.get("/api/investigations").json()]
     again = reopened.get(f"/api/investigations/{inv['investigation_id']}").json()
     assert again["estimate"]["estimate"]["estimated_effect"] == est["estimated_effect"]
+    assert again["estimate"]["estimate"]["evidence_class"] == "SIMULATOR_ONLY"
 
 
 def test_unsupported_effect_abstains_end_to_end(client, pre) -> None:
@@ -232,6 +234,7 @@ def test_unsupported_effect_abstains_end_to_end(client, pre) -> None:
     assert i["identification"]["status"] != "IDENTIFIED" and i["identification"]["reasoning"]
     e = _estimate(client, pre, d, m, i, 80.0, 70.0).json()["estimate"]
     assert e["status"] == "UNSUPPORTED" and e["estimated_effect"] is None and e["ci_lower"] is None
+    assert e["evidence_class"] == "UNSUPPORTED_EFFECT"
     assert e["reasoning"]
 
 

@@ -25,6 +25,8 @@ def test_service_simulation_is_reproducible_and_labelled(tmp_path) -> None:
     b = service.simulate_intervention(ds, "coolant_setpoint", 38.0)
     assert _strip(a) == _strip(b)  # same seed, same scenario: identical measured outcomes
     assert a["simulation_only"] is True and a["comparison_method"] == "common_random_numbers_by_simulator_stage"
+    assert a["evidence_class"] == "SIMULATOR_ONLY" and a["simulator"] == "FactorySimulator" and a["simulator_version"]
+    assert a["simulator_configuration"]["structural_equations"]
     assert a["seed"] == 7 and a["n_observations"] == 600 and a["scenario_id"] == ds
     assert a["metric_deltas"]["mean_temperature"]["absolute_change"] < 0  # more coolant flow cools the machine
     assert any("not an observationally estimated causal effect" in s for s in a["limitations"])

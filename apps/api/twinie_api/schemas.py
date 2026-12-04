@@ -6,9 +6,10 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StrictBool, StrictFloat, StrictInt, StringConstraints, model_validator
 
 from twinie.memory.models import ClaimView, MemoryContext
+from twinie.engine.evidence import EvidenceClass
 
 HandleStr = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_]{1,64}$")]
 
@@ -309,6 +310,7 @@ class EstimateRequest(_Strict):
 
 
 class Estimate(BaseModel):
+    evidence_class: Optional[EvidenceClass] = None  # Older saved investigations predate this label.
     treatment: str
     outcome: str
     target_value: float
@@ -344,6 +346,67 @@ class EstimateResult(BaseModel):
     known_caveats: list[str]  # evaluation-derived limits the estimator cannot see (routing.known_estimate_caveats)
     created_at: str
     memory_context: Optional[MemoryContext] = None  # advisory history; absent in saved investigations
+
+
+class CounterfactualRequest(_Strict):
+    estimate_id: HandleStr
+    reference_row: StrictInt
+    assumptions_confirmed: StrictBool = False
+
+
+class CounterfactualFittingData(BaseModel):
+    source: Literal["simulator", "csv_upload", "window"]
+    row_count: int
+    parent_dataset_id: Optional[str]
+    window: Optional[dict[str, int]]
+
+
+class CounterfactualResult(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    counterfactual_id: str
+    created_at: str
+    evidence_class: Literal[EvidenceClass.MODEL_BASED_COUNTERFACTUAL, EvidenceClass.UNSUPPORTED_EFFECT]
+    abstention_reason: Optional[str]
+    model_version: str
+    reference_row: int
+    treatment: str
+    outcome: str
+    baseline_value: Optional[FiniteFloat]
+    target_value: Optional[FiniteFloat]
+    adjustment_set: list[str]
+    assumptions: list[str]
+    assumptions_confirmed: bool
+    identification_assumptions: list[str]
+    noise_handling: str
+    diagnostics: dict[str, Any]
+    dataset_id: str
+    dataset_fingerprint: str
+    synthetic: bool
+    estimate_id: str
+    report_id: str
+    model_id: str
+    identification_id: str
+    fitting_data: Optional[CounterfactualFittingData] = None  # Added in v2. Older records retain their artifact IDs.
+    estimand: Literal["observed_row_counterfactual_outcome"] = "observed_row_counterfactual_outcome"
+    limitations: Optional[list[str]] = None
+    uncertainty_interpretation: Optional[str] = None
+    reference_outcome: Optional[FiniteFloat] = None
+    reference_residual: Optional[FiniteFloat] = None
+    predicted_outcome: Optional[FiniteFloat] = None
+    outcome_interval: Optional[tuple[FiniteFloat, FiniteFloat]] = None
+    functional_form: Optional[Literal["additive_linear", "additive_hinges", "additive_quadratic"]] = None
+    treatment_knots: Optional[list[FiniteFloat]] = None
+    interval_method: Optional[str] = None
+
+    @model_validator(mode="after")
+    def _check_evidence(self) -> "CounterfactualResult":
+        if self.evidence_class == EvidenceClass.MODEL_BASED_COUNTERFACTUAL:
+            if (self.abstention_reason or self.reference_outcome is None or self.predicted_outcome is None
+                    or self.outcome_interval is None or self.outcome_interval[0] > self.outcome_interval[1]):
+                raise ValueError("A fitted scenario requires its observed outcome, prediction and ordered finite interval.")
+        elif not self.abstention_reason or self.predicted_outcome is not None or self.outcome_interval is not None:
+            raise ValueError("An abstention requires a reason and cannot report an outcome or interval.")
+        return self
 
 
 # ------------------------------------------------------------------ investigations

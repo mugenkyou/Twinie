@@ -1,5 +1,5 @@
 import type {
-  DatasetPreview, DatasetSummary, DiscoveryRequest, DiscoveryResult, EstimateRequest, EstimateResult, Health,
+  Counterfactual, DatasetPreview, DatasetSummary, DiscoveryRequest, DiscoveryResult, EstimateRequest, EstimateResult, Health,
   IdentificationResult, Investigation, InvestigationSummary, ModelResult, QualityReport, RegimeResult, RouteDecision,
   Capabilities, EventAlignment, EventSetSummary, Recommendation, SnapshotComparison, SnapshotSummary,
   Contradiction, MemorySearchResult, InvestigateRequest, ExecutionRecord, ExecutionSummary, Experiment, OperationalMetrics, InvestigationRun, InvestigationRunSummary,
@@ -78,6 +78,8 @@ export const api = {
   identify: (req: { dataset_id: string; report_id: string; model_id: string; treatment: string; outcome: string }) =>
     post<IdentificationResult>("/identifications", req),
   estimate: (req: EstimateRequest) => post<EstimateResult>("/estimates", req),
+  fitCounterfactual: (estimate_id: string, reference_row: number, assumptions_confirmed: boolean) =>
+    post<Counterfactual>("/counterfactuals", { estimate_id, reference_row, assumptions_confirmed }),
   saveInvestigation: (req: {
     title: string; dataset_id: string; report_id: string; model_id: string; identification_id: string;
     estimate_id: string | null; notes: string | null;

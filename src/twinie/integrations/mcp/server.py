@@ -163,6 +163,8 @@ class TwinieServer(FastMCP):
             ("build_partial_scm", "Build a conservative PartialSCM from a registered dataset and discovery report.", self._build_partial_scm),
             ("identify_intervention", "Evaluate PAG-GAC identification for a treatment and outcome using registered artifacts.", self._identify_intervention),
             ("estimate_causal_effect", "Estimate a supported total causal contrast from registered artifacts, or return an abstention with its reason.", self._estimate_causal_effect),
+            ("fit_counterfactual", "Evaluate one observed row using a supported registered continuous contrast whose baseline equals the row's treatment. Obtain explicit confirmation of independent same-regime fitting rows, valid pre-treatment adjustment, and an additive disturbance that is invariant for the reference unit. Report MODEL_BASED_COUNTERFACTUAL as a row-level scenario, its model-conditional interval and limitations, or the specific abstention reason.", self._fit_counterfactual),
+            ("get_counterfactual", "Retrieve a saved observed-row counterfactual with assumptions, provenance, diagnostics and its evidence class.", self._get_counterfactual),
             ("save_investigation", "Save a write-once investigation record linking dataset, report, model, identification and optional estimate.", self._save_investigation),
             ("get_investigation", "Retrieve a saved investigation record (read-only).", self._get_investigation),
             ("list_investigations", "List saved investigations, newest first.", self._list_investigations),
@@ -385,6 +387,15 @@ class TwinieServer(FastMCP):
                                          baseline_value, single_regime_confirmed, temporal_continuity_confirmed)
 
     # ------------------------------------------------------------------ investigations
+    def _fit_counterfactual(self, estimate_id: StrictStr, reference_row: StrictInt,
+                            assumptions_confirmed: StrictBool = False) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.fit_counterfactual(estimate_id, reference_row, assumptions_confirmed)
+
+    def _get_counterfactual(self, counterfactual_id: StrictStr) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.get_counterfactual(counterfactual_id)
+
     def _save_investigation(self, title: StrictStr, dataset_id: StrictStr, report_id: StrictStr, model_id: StrictStr,
                             identification_id: StrictStr, estimate_id: StrictStr | None = None,
                             notes: StrictStr | None = None) -> dict[str, Any]:

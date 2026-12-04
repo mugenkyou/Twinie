@@ -162,6 +162,7 @@ function RecommendationPanel({ id, identificationId, treatment, outcome }: { id:
       {rec && (
         <div data-testid="recommendation">
           <p><StatusBadge status={rec.status} /> <span className="badge neutral">{rec.tier.replace(/_/g, " ")}</span> {rec.visible_limits.tier_meaning}</p>
+          {rec.evidence_class && <p className="muted">Evidence {rec.evidence_class.replaceAll("_", " ")}</p>}
           <List items={rec.reasons} />
           <div className="scroll-x"><table>
             <thead><tr><th>Candidate</th><th>Step from {fmt(rec.baseline_value, 2)}</th><th>Evidence</th><th>Result</th></tr></thead>

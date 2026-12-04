@@ -28,7 +28,7 @@ export function Results({ onOpenInvestigation }: { onOpenInvestigation: (id: str
       <div style={{ marginBottom: 16 }}><ExogeneityBanner active={s.discovery.setpoint_exogeneity_assumed} /></div>
       <div className="main-side">
         <Panel title={s.estimate ? "Effect estimate" : "Outcome"}>
-          {s.estimate ? <EstimateView result={s.estimate} /> : (
+          {s.estimate ? <EstimateView result={s.estimate} allowCounterfactual /> : (
             <div className="stack">
               {i.status !== "IDENTIFIED"
                 ? <div className="callout abstain" data-testid="identification-abstention"><strong>Twinie did not estimate this effect</strong>It abstained at <b>identification</b>: the graph does not support a valid adjustment set, so no estimate was attempted. This is an abstention, not an error and not a zero effect.</div>

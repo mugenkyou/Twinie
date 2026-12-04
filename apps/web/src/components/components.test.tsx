@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { PagGraph, edgeClass, edgeSummary } from "./PagGraph";
 import { EstimateView, IdentificationView } from "./Report";
 import { ExogeneityBanner } from "./ui";
 import { EDGES, IDENT, VARS, edge, estimate } from "../test/fixtures";
+import { api } from "../api/client";
 
 afterEach(cleanup);
 const noop = () => undefined;
@@ -78,6 +79,36 @@ describe("EstimateView", () => {
   it("surfaces known coverage limitations", () => {
     render(<EstimateView result={estimate({}, ["Known limitation: intervals under-cover"])} />);
     expect(screen.getByText("Known limitation: intervals under-cover")).toBeTruthy();
+  });
+
+  it("requires confirmation and renders the counterfactual with its evidence class", async () => {
+    const result = estimate({ outcome_type: "continuous", evidence_class: "SIMULATOR_ONLY" });
+    const fit = vi.spyOn(api, "fitCounterfactual").mockResolvedValueOnce({
+      counterfactual_id: "cf_test", evidence_class: "MODEL_BASED_COUNTERFACTUAL", abstention_reason: null,
+      reference_row: 7, treatment: "coolant_setpoint", baseline_value: 22.5, target_value: 26.1, outcome: "temperature",
+      adjustment_set: ["load"], reference_outcome: 70, predicted_outcome: 68, outcome_interval: [67, 69], functional_form: "additive_hinges",
+      assumptions: ["Additive disturbance"], assumptions_confirmed: true, noise_handling: "Hold the disturbance fixed",
+      uncertainty_interpretation: "Conditional on the selected form", limitations: ["Selection uncertainty excluded"],
+      model_version: "additive-outcome-v2", synthetic: true, diagnostics: { training_rows: 400 },
+      dataset_id: "ds_test", dataset_fingerprint: "123", report_id: "r_test", model_id: "m_test", identification_id: "i_test",
+      estimate_id: result.estimate_id, identification_assumptions: [],
+    });
+    try {
+      render(<EstimateView result={result} allowCounterfactual />);
+      fireEvent.click(screen.getByText("Observed-row counterfactual"));
+      fireEvent.change(screen.getByLabelText("Reference row (zero-based)"), { target: { value: "7" } });
+      const submit = screen.getByRole<HTMLButtonElement>("button", { name: "Fit counterfactual" });
+      expect(submit.disabled).toBe(true);
+      fireEvent.click(screen.getByRole("checkbox"));
+      fireEvent.click(submit);
+      expect(await screen.findByText("MODEL BASED COUNTERFACTUAL · synthetic data")).toBeTruthy();
+      expect(screen.getByText("95% model-conditional interval [67.0000, 69.0000]")).toBeTruthy();
+      expect(screen.getByText("coolant_setpoint from 22.5000 to 26.1000")).toBeTruthy();
+      expect(screen.getByText("Selection uncertainty excluded")).toBeTruthy();
+      expect(fit).toHaveBeenCalledWith(result.estimate_id, 7, true);
+    } finally {
+      fit.mockRestore();
+    }
   });
 });
 
