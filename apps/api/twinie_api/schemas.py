@@ -44,6 +44,17 @@ class EventsRequest(_Strict):
     events: list[dict[str, Any]] = Field(min_length=1, max_length=10_000)
 
 
+class SnapshotRequest(_Strict):
+    report_id: HandleStr
+    label: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    investigation_id: Optional[HandleStr] = None
+
+
+class SnapshotCompareRequest(_Strict):
+    baseline_id: HandleStr
+    other_id: HandleStr
+
+
 class SimulationRequest(_Strict):
     control_variable: str = Field(min_length=1, max_length=64)
     intervention_value: StrictFloat

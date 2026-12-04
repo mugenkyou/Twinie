@@ -15,6 +15,7 @@ from pydantic import ValidationError
 
 from twinie.application.investigations import InvestigationStore
 from twinie.context.events import KINDS, align_to_rows, normalize_events
+from twinie.context.snapshots import compare_snapshots
 from twinie.context.spec import SPEC_VERSION, DatasetSpec, assess_capabilities, check_against_frame
 
 if TYPE_CHECKING:
@@ -30,6 +31,7 @@ class ContextService:
         self.s = service
         self.specs = InvestigationStore(root / "specs", "spec", "spec_id")
         self.events = InvestigationStore(root / "events", "evt", "event_set_id")
+        self.snapshots = InvestigationStore(root / "snapshots", "snap", "snapshot_id")
 
     def _err(self, message: str, kind: str = "invalid"):
         from twinie.application.service import ServiceError
@@ -128,3 +130,67 @@ class ContextService:
         return {"dataset_id": dataset_id, "event_set_id": event_set_id, "spec_id": rec["spec_id"],
                 "dataset_fingerprint": ev["dataset_fingerprint"], "row_clock": {k: t[k] for k in ("start", "timezone", "cadence_seconds", "clock_uncertainty_seconds")},
                 "rejected_count": len(ev["rejected"]), "duplicate_count": len(ev["duplicates"]), **out}
+
+    # ------------------------------------------------------------------ graph snapshots
+    def create_snapshot(self, dataset_id: str, report_id: str, label: str | None = None,
+                        investigation_id: str | None = None) -> dict[str, Any]:
+        """Freeze a discovery graph with everything needed to judge it later. Append-only: never edited."""
+        from importlib.metadata import version
+
+        from twinie import __version__
+        from twinie.engine.discovery.config import SETPOINT_COLUMNS
+
+        if label is not None and not 1 <= len(label) <= 120:
+            raise self._err("label must be 1-120 characters.")
+        meta, rep = self.s.get_dataset(dataset_id), self.s.get_report(report_id)
+        if rep["dataset_id"] != dataset_id:
+            raise self._err("Artifact lineage does not match: the report was discovered on another dataset.")
+        if investigation_id is not None:
+            inv = self.s.get_investigation(investigation_id)
+            if inv["report_id"] != report_id:
+                raise self._err("Artifact lineage does not match: the investigation used another report.")
+        r = rep["report"]
+        parent = meta["parent_dataset_id"]
+        regime = self.s._regime.get(dataset_id) or (self.s._regime.get(parent) if parent else None)
+        spec = self.get_specification(dataset_id)
+        tiers = bool(r["enforce_setpoint_tiers"])
+        edges = [{**e, "provenance": {
+            "discovered_by": f"{r['algorithm']} / {r['ci_test']}", "report_id": report_id,
+            "orientation_basis": ("setpoint-tier background knowledge may have oriented this edge"
+                                  if tiers and {e["source"], e["target"]} & set(SETPOINT_COLUMNS)
+                                  else "discovered; endpoint marks are not independent proof of causal direction")}}
+                 for e in r["edges"]]
+        return self.snapshots.add({
+            "snapshot_id": f"snap_{uuid.uuid4().hex[:12]}", "created_at": _now(), "label": label,
+            "dataset_id": dataset_id, "report_id": report_id, "investigation_id": investigation_id,
+            "dataset_fingerprint": meta["dataset_fingerprint"], "lineage_fingerprint": self.fingerprint(dataset_id),
+            "spec_id": spec["spec_id"] if spec else None, "spec_version": spec["spec_version"] if spec else None,
+            "discovery_config": rep["config"],
+            "algorithm": {"name": r["algorithm"], "ci_test": r["ci_test"], "twinie": __version__,
+                          "causal_learn": version("causal-learn")},
+            "regime": {"label": r["regime_label"], "window": meta["window"],
+                       "assessment_status": (regime or {}).get("status")},
+            "status": r["status"], "variables": r["variables"], "edges": edges,
+            "background": {"setpoint_exogeneity_assumed": tiers, "declared": spec["spec"]["background"] if spec else [],
+                           "assumptions": r["assumptions"], "limitations": r["limitations"]},
+            "sampling": {k: r[k] for k in ("n_rows_input", "n_rows_used", "subsampled", "sampling_strategy",
+                                           "effective_sample_size", "min_detectable_effect", "boundary_evidence")},
+            "stability": None})  # a resampling diagnostic is slow; absence is recorded, not hidden
+
+    def get_snapshot(self, snapshot_id: str) -> dict[str, Any]:
+        rec = self.snapshots.get(snapshot_id)
+        if rec is None:
+            raise self._err(f"Unknown snapshot_id {snapshot_id!r}.", "not_found")
+        return rec
+
+    def list_snapshots(self, dataset_id: str | None = None) -> list[dict[str, Any]]:
+        """Newest first. For a dataset: every snapshot of that data and of its windows."""
+        fp = self.fingerprint(dataset_id) if dataset_id else None
+        return [{"snapshot_id": r["snapshot_id"], "created_at": r["created_at"], "label": r["label"],
+                 "report_id": r["report_id"], "investigation_id": r["investigation_id"], "status": r["status"],
+                 "regime": r["regime"], "edge_count": len(r["edges"]), "spec_version": r["spec_version"],
+                 "algorithm": r["algorithm"]["name"], "ci_test": r["algorithm"]["ci_test"]}
+                for r in self.snapshots.list() if fp is None or r["lineage_fingerprint"] == fp]
+
+    def compare(self, baseline_id: str, other_id: str) -> dict[str, Any]:
+        return compare_snapshots(self.get_snapshot(baseline_id), self.get_snapshot(other_id))

@@ -130,6 +130,27 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
         with _service_errors():
             return service.context.align_events(dataset_id, event_set_id)
 
+    # ------------------------------------------------------------------ dataset context (graph snapshots)
+    @app.post("/api/datasets/{dataset_id}/snapshots")
+    def create_snapshot(dataset_id: str, req: S.SnapshotRequest):
+        with _service_errors():
+            return service.context.create_snapshot(dataset_id, req.report_id, req.label, req.investigation_id)
+
+    @app.get("/api/datasets/{dataset_id}/snapshots")
+    def list_snapshots(dataset_id: str):
+        with _service_errors():
+            return service.context.list_snapshots(dataset_id)
+
+    @app.get("/api/snapshots/{snapshot_id}")
+    def get_snapshot(snapshot_id: str):
+        with _service_errors():
+            return service.context.get_snapshot(snapshot_id)
+
+    @app.post("/api/snapshots/compare")
+    def compare_snapshots(req: S.SnapshotCompareRequest):
+        with _service_errors():
+            return service.context.compare(req.baseline_id, req.other_id)
+
     @app.get("/api/datasets/{dataset_id}/preview", response_model=S.DatasetPreview)
     def preview(dataset_id: str, offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=200),
                 points: int = Query(400, ge=10, le=2000)):
