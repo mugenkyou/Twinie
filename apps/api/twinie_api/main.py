@@ -25,6 +25,7 @@ from fastapi.responses import StreamingResponse
 
 from twinie import __version__ as TWINIE_VERSION
 from twinie.application.service import ServiceError, TwinieService
+from twinie.context.spec import DatasetSpec
 from twinie.memory.models import ClaimView, Contradiction, Evidence
 
 from . import schemas as S
@@ -88,6 +89,25 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
         with _service_errors():
             return service.simulate_intervention(dataset_id, req.control_variable, req.intervention_value,
                                                  req.sample_count, req.seed)
+
+    # ------------------------------------------------------------------ dataset context (specification)
+    @app.post("/api/datasets/{dataset_id}/specification")
+    def attach_specification(dataset_id: str, spec: DatasetSpec):
+        with _service_errors():
+            return service.context.attach_specification(dataset_id, spec.model_dump())
+
+    @app.get("/api/datasets/{dataset_id}/specification")
+    def get_specification(dataset_id: str):
+        with _service_errors():
+            record = service.context.get_specification(dataset_id)
+            if record is None:
+                raise HTTPException(404, f"Dataset {dataset_id!r} has no specification.")
+            return record
+
+    @app.get("/api/datasets/{dataset_id}/capabilities")
+    def capabilities(dataset_id: str):
+        with _service_errors():
+            return service.context.assess(dataset_id)
 
     @app.get("/api/datasets/{dataset_id}/preview", response_model=S.DatasetPreview)
     def preview(dataset_id: str, offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=200),

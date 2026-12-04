@@ -28,6 +28,7 @@ import uuid
 
 import pandas as pd
 
+from twinie.application.context import ContextService
 from twinie.application.investigations import InvestigationStore
 from twinie.application.session import SessionRegistry
 from twinie.engine.causal_model.builder import canonical_edges, compute_dataset_fingerprint
@@ -99,6 +100,7 @@ class TwinieService:
         self.investigation_runs = InvestigationStore(root / "investigation_runs", "run", "run_id")
         self.executions = ExecutionRegistry(root / "executions")
         self.experiments = InvestigationStore(root / "experiments", "exp", "experiment_id")
+        self.context = ContextService(self, root)
         self._tls = threading.local()
         self._lock = threading.Lock()
         self._datasets: dict[str, dict[str, Any]] = {}
