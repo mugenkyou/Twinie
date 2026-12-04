@@ -109,6 +109,27 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
         with _service_errors():
             return service.context.assess(dataset_id)
 
+    # ------------------------------------------------------------------ dataset context (operational events)
+    @app.post("/api/datasets/{dataset_id}/events")
+    def ingest_events(dataset_id: str, req: S.EventsRequest):
+        with _service_errors():
+            return service.context.ingest_events(dataset_id, req.events, req.source, req.timezone)
+
+    @app.get("/api/datasets/{dataset_id}/events")
+    def list_event_sets(dataset_id: str):
+        with _service_errors():
+            return service.context.list_event_sets(dataset_id)
+
+    @app.get("/api/events/{event_set_id}")
+    def get_event_set(event_set_id: str):
+        with _service_errors():
+            return service.context.get_event_set(event_set_id)
+
+    @app.post("/api/datasets/{dataset_id}/events/{event_set_id}/align")
+    def align_events(dataset_id: str, event_set_id: str):
+        with _service_errors():
+            return service.context.align_events(dataset_id, event_set_id)
+
     @app.get("/api/datasets/{dataset_id}/preview", response_model=S.DatasetPreview)
     def preview(dataset_id: str, offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=200),
                 points: int = Query(400, ge=10, le=2000)):

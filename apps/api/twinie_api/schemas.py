@@ -38,6 +38,12 @@ class SimulatorRequest(_Strict):
     seed: Optional[StrictInt] = Field(default=None, ge=0)
 
 
+class EventsRequest(_Strict):
+    source: str = Field(min_length=1, max_length=200)  # provenance, e.g. "maintenance system export"
+    timezone: Optional[str] = Field(default=None, max_length=64)  # for naive timestamps; default: the specification's
+    events: list[dict[str, Any]] = Field(min_length=1, max_length=10_000)
+
+
 class SimulationRequest(_Strict):
     control_variable: str = Field(min_length=1, max_length=64)
     intervention_value: StrictFloat
