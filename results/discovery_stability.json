@@ -1,0 +1,225 @@
+{
+  "boundary": 5000,
+  "pre": {
+    "n_runs": 5,
+    "seeds": [
+      100,
+      101,
+      102,
+      103,
+      104
+    ],
+    "skeleton_mean_pairwise_jaccard": 0.73,
+    "edges": [
+      {
+        "pair": [
+          "coolant_flow",
+          "temperature"
+        ],
+        "adjacency_frequency": 0.2,
+        "state_counts": {
+          "CIRCLE-CIRCLE": 1
+        },
+        "orientation_agreement": null,
+        "definitely_directed_runs": 0,
+        "warnings": [
+          "adjacency present in only 1/5 runs",
+          "never definitely directed in any run"
+        ]
+      },
+      {
+        "pair": [
+          "coolant_setpoint",
+          "coolant_flow"
+        ],
+        "adjacency_frequency": 1.0,
+        "state_counts": {
+          "CIRCLE-CIRCLE": 5
+        },
+        "orientation_agreement": null,
+        "definitely_directed_runs": 0,
+        "warnings": [
+          "never definitely directed in any run"
+        ]
+      },
+      {
+        "pair": [
+          "machine_load",
+          "pressure"
+        ],
+        "adjacency_frequency": 1.0,
+        "state_counts": {
+          "CIRCLE-CIRCLE": 5
+        },
+        "orientation_agreement": null,
+        "definitely_directed_runs": 0,
+        "warnings": [
+          "never definitely directed in any run"
+        ]
+      },
+      {
+        "pair": [
+          "machine_load",
+          "vibration"
+        ],
+        "adjacency_frequency": 1.0,
+        "state_counts": {
+          "CIRCLE-CIRCLE": 5
+        },
+        "orientation_agreement": null,
+        "definitely_directed_runs": 0,
+        "warnings": [
+          "never definitely directed in any run"
+        ]
+      },
+      {
+        "pair": [
+          "machine_load_setpoint",
+          "machine_load"
+        ],
+        "adjacency_frequency": 0.2,
+        "state_counts": {
+          "CIRCLE-CIRCLE": 1
+        },
+        "orientation_agreement": null,
+        "definitely_directed_runs": 0,
+        "warnings": [
+          "adjacency present in only 1/5 runs",
+          "never definitely directed in any run"
+        ]
+      },
+      {
+        "pair": [
+          "vibration",
+          "pressure"
+        ],
+        "adjacency_frequency": 0.2,
+        "state_counts": {
+          "CIRCLE-CIRCLE": 1
+        },
+        "orientation_agreement": null,
+        "definitely_directed_runs": 0,
+        "warnings": [
+          "adjacency present in only 1/5 runs",
+          "never definitely directed in any run"
+        ]
+      }
+    ],
+    "note": "Recurrence frequencies under uniform row subsampling, not causal probabilities. A stable edge is not thereby correct or causal; an unstable edge is weakly supported by this dataset."
+  },
+  "post": {
+    "n_runs": 5,
+    "seeds": [
+      100,
+      101,
+      102,
+      103,
+      104
+    ],
+    "skeleton_mean_pairwise_jaccard": 0.755,
+    "edges": [
+      {
+        "pair": [
+          "coolant_flow",
+          "temperature"
+        ],
+        "adjacency_frequency": 0.2,
+        "state_counts": {
+          "CIRCLE-CIRCLE": 1
+        },
+        "orientation_agreement": null,
+        "definitely_directed_runs": 0,
+        "warnings": [
+          "adjacency present in only 1/5 runs",
+          "never definitely directed in any run"
+        ]
+      },
+      {
+        "pair": [
+          "coolant_setpoint",
+          "coolant_flow"
+        ],
+        "adjacency_frequency": 1.0,
+        "state_counts": {
+          "CIRCLE-CIRCLE": 5
+        },
+        "orientation_agreement": null,
+        "definitely_directed_runs": 0,
+        "warnings": [
+          "never definitely directed in any run"
+        ]
+      },
+      {
+        "pair": [
+          "coolant_setpoint",
+          "temperature"
+        ],
+        "adjacency_frequency": 0.2,
+        "state_counts": {
+          "CIRCLE-CIRCLE": 1
+        },
+        "orientation_agreement": null,
+        "definitely_directed_runs": 0,
+        "warnings": [
+          "adjacency present in only 1/5 runs",
+          "never definitely directed in any run"
+        ]
+      },
+      {
+        "pair": [
+          "machine_load",
+          "pressure"
+        ],
+        "adjacency_frequency": 1.0,
+        "state_counts": {
+          "CIRCLE-CIRCLE": 5
+        },
+        "orientation_agreement": null,
+        "definitely_directed_runs": 0,
+        "warnings": [
+          "never definitely directed in any run"
+        ]
+      },
+      {
+        "pair": [
+          "machine_load",
+          "vibration"
+        ],
+        "adjacency_frequency": 1.0,
+        "state_counts": {
+          "CIRCLE-CIRCLE": 4,
+          "CIRCLE-ARROW": 1
+        },
+        "orientation_agreement": null,
+        "definitely_directed_runs": 0,
+        "warnings": [
+          "edge state varies across runs",
+          "never definitely directed in any run"
+        ]
+      },
+      {
+        "pair": [
+          "machine_load_setpoint",
+          "vibration"
+        ],
+        "adjacency_frequency": 0.2,
+        "state_counts": {
+          "CIRCLE-ARROW": 1
+        },
+        "orientation_agreement": null,
+        "definitely_directed_runs": 0,
+        "warnings": [
+          "adjacency present in only 1/5 runs",
+          "never definitely directed in any run"
+        ]
+      }
+    ],
+    "note": "Recurrence frequencies under uniform row subsampling, not causal probabilities. A stable edge is not thereby correct or causal; an unstable edge is weakly supported by this dataset."
+  },
+  "metadata": {
+    "dataset_seed": 42,
+    "rows": 10000,
+    "max_samples": 400,
+    "enforce_setpoint_tiers": false
+  }
+}
