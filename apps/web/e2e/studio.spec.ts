@@ -45,9 +45,9 @@ test("execution studio shows a real live run, then the replay lab reproduces it"
   await studio.scrollIntoViewIfNeeded();
   await studio.screenshot({ path: "test-results/screenshots/14_execution_studio.png" });
 
-  // refresh: the saved record is still reachable from history
+  // refresh: URL route is preserved and the saved record is still reachable from replay lab
   await page.reload();
-  await page.getByRole("button", { name: "Enter analysis portal" }).first().click();
+  await expect(page).toHaveURL(/\/investigate$/);
   await nav(page, "Replay lab");
   await expect(page.getByTestId("metrics")).toBeVisible();
   await page.getByLabel("Re-execute").check();

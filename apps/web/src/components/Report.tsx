@@ -93,11 +93,11 @@ function CounterfactualForm({ estimateId }: { estimateId: string }) {
         setPending(false);
       }
     }}>
-      <label>Reference row (zero-based)<input type="number" min="0" step="1" required value={row} onChange={(event) => setRow(event.target.value)} /></label>
-      <p className="muted">The treatment observed in this row must equal the registered contrast’s baseline.</p>
-      <label><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /> I confirm independent rows within one regime, valid pre-treatment adjustment inputs, and an invariant additive disturbance for the reference unit.</label>
-      <button type="submit" disabled={pending || !confirmed}>{pending ? "Fitting…" : "Fit counterfactual"}</button>
-      {error && <div role="alert">{error}</div>}
+      <label className="field">Reference row (zero-based)<input type="number" min="0" step="1" required value={row} onChange={(event) => setRow(event.target.value)} /></label>
+      <p className="muted" style={{ margin: 0 }}>The treatment observed in this row must equal the registered contrast’s baseline.</p>
+      <label className="check"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /> <span>I confirm independent rows within one regime, valid pre-treatment adjustment inputs, and an invariant additive disturbance for the reference unit.</span></label>
+      <div><button className="btn primary" type="submit" disabled={pending || !confirmed}>{pending ? "Fitting…" : "Fit counterfactual"}</button></div>
+      {error && <div className="error" role="alert">{error}</div>}
       {result && <div aria-live="polite" className="stack">
         <strong>{result.evidence_class.replaceAll("_", " ")}{result.synthetic ? " · synthetic data" : ""}</strong>
         <p className="muted">This scenario predicts an outcome for one row under the stated structural assumptions. The population effect appears in the separate estimate above.</p>

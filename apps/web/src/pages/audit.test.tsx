@@ -1,14 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { api } from "../api/client";
+import { Context } from "./Context";
 import { Discovery } from "./Discovery";
+import { Graph } from "./Graph";
 import { Telemetry } from "./Telemetry";
 import { SessionProvider, useSession } from "../state";
 import { DATASET } from "../test/fixtures";
 
 const fetchMock = vi.fn();
-beforeEach(() => { fetchMock.mockReset(); vi.stubGlobal("fetch", fetchMock); });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+beforeEach(() => { fetchMock.mockReset(); vi.stubGlobal("fetch", fetchMock); vi.spyOn(window, "scrollTo").mockImplementation(() => {}); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
 
 describe("audit regressions", () => {
@@ -40,5 +42,36 @@ describe("audit regressions", () => {
     await screen.findByTestId("route-decision");
     fireEvent.click(screen.getByRole("button", { name: "switch dataset" }));
     await waitFor(() => expect(screen.queryByTestId("route-decision")).toBeNull());
+  });
+
+  it("validates regime window integers in Telemetry instead of sending null", async () => {
+    fetchMock.mockImplementation(() => ok({ offset: 0, columns: DATASET.columns, rows: [], series: {}, series_stride: 1 }));
+    render(<SessionProvider initial={{ datasets: [DATASET], dataset: DATASET }}><Telemetry /></SessionProvider>);
+    fireEvent.change(screen.getByLabelText("Reference start"), { target: { value: "abc" } });
+    fireEvent.click(screen.getByRole("button", { name: "Compare windows" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Reference start must be a whole number");
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes("/regime"))).toBe(false);
+  });
+
+  it("surfaces a clear error when Data context JSON input is malformed", async () => {
+    fetchMock.mockImplementation((url: string) =>
+      url.includes("/capabilities")
+        ? ok({ dataset_id: DATASET.dataset_id, spec_id: null, spec_version: null, dataset_fingerprint: "f", capabilities: {}, advisory: [] })
+        : ok([]));
+    render(<SessionProvider initial={{ datasets: [DATASET], dataset: DATASET }}><Context /></SessionProvider>);
+    fireEvent.change(await screen.findByLabelText("Specification (JSON)"), { target: { value: "{bad json" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save specification" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Specification must be valid JSON");
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes("/specification"))).toBe(false);
+  });
+
+  it("links the Graph empty state directly to Discovery", () => {
+    function Probe() {
+      const { page } = useSession();
+      return <span data-testid="page-now">{page}</span>;
+    }
+    render(<SessionProvider initialPage="graph"><Probe /><Graph /></SessionProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Go to Discovery" }));
+    expect(screen.getByTestId("page-now").textContent).toBe("discovery");
   });
 });

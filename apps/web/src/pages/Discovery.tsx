@@ -131,6 +131,11 @@ export function Discovery() {
               <Button primary busy={run.busy} disabled={blocked}
                       title={blocked ? "Acknowledge the setpoint-exogeneity assumption first" : undefined}
                       onClick={() => run.run(async () => {
+                        if (!Number.isFinite(cfg.alpha) || cfg.alpha <= 0 || cfg.alpha >= 1) throw new Error("alpha must be between 0 and 1.");
+                        if (!Number.isInteger(cfg.max_samples) || cfg.max_samples < 1) throw new Error("Sample budget must be a whole number ≥ 1.");
+                        if (!Number.isInteger(cfg.seed) || cfg.seed < 0) throw new Error("Seed must be a whole number ≥ 0.");
+                        if (cfg.ci_test === "fisherz_power" && (!Number.isFinite(cfg.min_detectable_effect) || cfg.min_detectable_effect <= 0 || cfg.min_detectable_effect >= 1))
+                          throw new Error("Min detectable effect (δ) must be between 0 and 1.");
                         const d = await api.discover({ dataset_id: ds.dataset_id, ...cfg, routing_decision_id: acceptedId });
                         loadHistory();
                         const m = await api.buildModel(d.dataset_id, d.report_id);

@@ -30,7 +30,7 @@ export function resolveApiBase(configured?: string): string {
   return trimmed.endsWith("/api") ? trimmed : `${trimmed}/api`;
 }
 
-const API_BASE = resolveApiBase(import.meta.env.VITE_API_BASE_URL);
+export const API_BASE = resolveApiBase(import.meta.env.VITE_API_BASE_URL);
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;

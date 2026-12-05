@@ -93,13 +93,20 @@ export function PagGraph({ variables, edges, algorithm, selectedNode, selectedEd
   const exportSvg = () => {
     const root = getComputedStyle(document.documentElement);
     const raw = new XMLSerializer().serializeToString(svgRef.current!).replace(/var\((--[a-z0-9-]+)\)/g, (_, k) => root.getPropertyValue(k).trim() || "#000");
+    const url = URL.createObjectURL(new Blob([raw.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ')], { type: "image/svg+xml" }));
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([raw.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ')], { type: "image/svg+xml" }));
-    a.download = "causal-graph.svg"; a.click();
+    a.href = url; a.download = "causal-graph.svg"; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const incident = (e: Edge) => !selectedNode || e.source === selectedNode || e.target === selectedNode;
 
   useEffect(() => { setPos(layout(variables)); setView(FULL); }, [variables.join("|")]);
+  useEffect(() => {
+    if (!full) return;
+    const onKey = (ev: KeyboardEvent) => { if (ev.key === "Escape") setFull(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [full]);
 
   const zoom = (f: number, cx = view.x + view.w / 2, cy = view.y + view.h / 2) =>
     setView((v) => { const w = Math.min(W * 3, Math.max(W / 6, v.w * f)), h = w * (H / W); return { x: cx - ((cx - v.x) / v.w) * w, y: cy - ((cy - v.y) / v.h) * h, w, h }; });

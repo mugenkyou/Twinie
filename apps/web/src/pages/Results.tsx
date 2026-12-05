@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { EstimateView, IdentificationView, ProvenanceView } from "../components/Report";
 import { MemoryContextView } from "./Memory";
@@ -12,6 +12,7 @@ export function Results({ onOpenInvestigation }: { onOpenInvestigation: (id: str
   const [saved, setSaved] = useState<string | null>(null);
   const save = useAction();
   const id = s.identification;
+  useEffect(() => { setSaved(null); }, [id?.identification_id, s.estimate?.estimate_id]);
   if (!s.discovery || !s.model || !id) return <Empty title="No results yet" action={<Button primary onClick={() => go("intervention")}>Go to Intervention</Button>}>Run identification on the Intervention page first.</Empty>;
   const i = id.identification;
 

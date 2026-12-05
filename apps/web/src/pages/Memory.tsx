@@ -92,9 +92,10 @@ export function Memory({ onOpenInvestigation }: { onOpenInvestigation: (id: stri
   useEffect(() => { search(); }, []);
 
   return (
-    <>
-      <div className="page-head">
+    <div className="stack">
+      <div className="page-head" style={{ marginBottom: 4 }}>
         <div>
+          <div className="eyebrow">Records</div>
           <h1>Causal memory</h1>
           <p>Claims built from saved investigations. Advisory only: memory never changes a graph, configuration, identification or estimate.
             Findings from other operating regimes are flagged, never discarded.</p>
@@ -104,7 +105,7 @@ export function Memory({ onOpenInvestigation }: { onOpenInvestigation: (id: stri
         <div className="row">
           <label className="field">Treatment<input aria-label="Memory treatment" value={treatment} onChange={(e) => setTreatment(e.target.value)} /></label>
           <label className="field">Outcome<input aria-label="Memory outcome" value={outcome} onChange={(e) => setOutcome(e.target.value)} /></label>
-          <Button primary busy={load.busy} onClick={search}>Search memory</Button>
+          <div style={{ alignSelf: "flex-end" }}><Button primary busy={load.busy} onClick={search}>Search memory</Button></div>
         </div>
       </Panel>
       <ErrorText error={load.error} />
@@ -129,7 +130,9 @@ export function Memory({ onOpenInvestigation }: { onOpenInvestigation: (id: stri
       {claims?.filter((c) => c.claim_id === open).map((c) => (
         <Panel key={c.claim_id} title={`${c.treatment} → ${c.outcome}`}><ClaimDetail claim={c} onOpenInvestigation={onOpenInvestigation} /></Panel>
       ))}
-      <Panel title="All contradictions">{contradictions && <ContradictionList items={contradictions} />}</Panel>
-    </>
+      <Panel title="All contradictions">
+        {contradictions ? <ContradictionList items={contradictions} /> : !load.error && <p className="muted">Loading contradictions…</p>}
+      </Panel>
+    </div>
   );
 }

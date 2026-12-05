@@ -113,7 +113,7 @@ export function GraphExplorer({ discovery }: { discovery: DiscoveryResult }) {
 
 export function Graph() {
   const { s, go } = useSession();
-  if (!s.discovery) return <Callout tone="info" title="No graph yet">Run causal discovery first.</Callout>;
+  if (!s.discovery) return <Empty title="No graph yet" action={<Button primary onClick={() => go("discovery")}>Go to Discovery</Button>}>Run causal discovery first.</Empty>;
   return (
     <>
       <div className="page-head">

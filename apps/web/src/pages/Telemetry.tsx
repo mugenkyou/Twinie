@@ -9,12 +9,21 @@ function num(v: string): number | null {
   return v.trim() === "" ? null : Number(v);
 }
 
+function int(v: string, label: string): number {
+  const n = num(v);
+  if (n === null || !Number.isInteger(n) || n < 0) {
+    throw new Error(`${label} must be a whole number ≥ 0.`);
+  }
+  return n;
+}
+
 export function Telemetry() {
   const { s, addDataset, selectDataset, setQuality, setRegime, go } = useSession();
   const ds = s.dataset;
   const [seed, setSeed] = useState("42");
   const [samples, setSamples] = useState("");
   const [preview, setPreview] = useState<DatasetPreview | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const [win, setWin] = useState({ start: "0", end: "", label: "" });
   const [reg, setReg] = useState({ rs: "", re: "", cs: "", ce: "" });
   const [tq, setTq] = useState("");
@@ -25,10 +34,13 @@ export function Telemetry() {
 
   useEffect(() => {
     setPreview(null);
+    setPreviewError(null);
     if (!ds) return;
     setPicked([ds.columns.includes("temperature") ? "temperature" : ds.columns[0]]);
     let alive = true; // ignore a slow response for a dataset the user has already left
-    api.preview(ds.dataset_id, 25, 2000).then((p) => { if (alive) setPreview(p); }).catch(() => undefined);
+    api.preview(ds.dataset_id, 25, 2000)
+      .then((p) => { if (alive) setPreview(p); })
+      .catch((e) => { if (alive) setPreviewError(e instanceof Error ? e.message : "Failed to load preview."); });
     const half = Math.floor(ds.row_count / 2);
     setReg({ rs: "0", re: String(half), cs: String(half), ce: String(ds.row_count) }); // editable default: halves
     setWin({ start: "0", end: String(half), label: "" });
@@ -119,7 +131,8 @@ export function Telemetry() {
               </div>
             </Panel>
             <Panel title="Regime shift" actions={<Button busy={regime.busy} onClick={() => regime.run(async () => setRegime(await api.assessRegime(ds.dataset_id, {
-              reference_start: Number(reg.rs), reference_end: Number(reg.re), current_start: Number(reg.cs), current_end: Number(reg.ce),
+              reference_start: int(reg.rs, "Reference start"), reference_end: int(reg.re, "Reference end"),
+              current_start: int(reg.cs, "Current start"), current_end: int(reg.ce, "Current end"),
             })))}>Compare windows</Button>}>
               <div className="stack">
                 <div className="form-grid">
@@ -164,7 +177,7 @@ export function Telemetry() {
               <label className="field">Regime label<input aria-label="Window label" value={win.label} placeholder="e.g. pre_shift" onChange={(e) => setWin({ ...win, label: e.target.value })} style={{ width: 160 }} /></label>
               <div style={{ alignSelf: "flex-end" }} className="row">
                 <Button primary busy={windowAct.busy} onClick={() => windowAct.run(async () =>
-                  addDataset(await api.createWindow(ds.dataset_id, Number(win.start), Number(win.end), win.label.trim() || null)))}>
+                  addDataset(await api.createWindow(ds.dataset_id, int(win.start, "Start row"), int(win.end, "End row"), win.label.trim() || null)))}>
                   Create window dataset
                 </Button>
                 <Button onClick={() => go("discovery")}>Use current dataset for discovery →</Button>
@@ -175,7 +188,7 @@ export function Telemetry() {
           </Panel>
 
           <Panel title="Variable explorer" className="">
-            {!preview ? <Skeleton height={220} /> : (
+            {previewError ? <ErrorText error={previewError} /> : !preview ? <Skeleton height={220} /> : (
               <div className="main-side explorer">
                 <div>
                   <div className="var-list" role="group" aria-label="Variables">

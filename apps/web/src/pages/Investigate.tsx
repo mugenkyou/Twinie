@@ -35,7 +35,14 @@ export function Investigate({ onOpenInvestigation }: { onOpenInvestigation?: (id
   const live = useExecution(liveId);
   const liveStatus = live.rec?.overall_status;
 
-  useEffect(() => { load.run(async () => setDatasets(await api.datasets())); }, []);
+  useEffect(() => {
+    let alive = true;
+    load.run(async () => {
+      const list = await api.datasets();
+      if (alive) setDatasets(list);
+    });
+    return () => { alive = false; };
+  }, []);
   const ds = datasets.find((d) => d.dataset_id === datasetId) ?? null;
   const refreshHistory = (id: string) => api.investigationRuns(id).then(setHistory).catch(() => setHistory([]));
   useEffect(() => { if (datasetId) refreshHistory(datasetId); else setHistory([]); }, [datasetId]);
@@ -82,6 +89,7 @@ export function Investigate({ onOpenInvestigation }: { onOpenInvestigation?: (id
     <>
       <div className="page-head">
         <div>
+          <div className="eyebrow">Workspace</div>
           <h1>Investigate</h1>
           <p>One causal question, run through every stage: quality, regime, routing, discovery, identification, estimation,
             diagnostics and historical memory. Twinie stops and says why whenever a stage cannot support a conclusion.</p>
@@ -97,7 +105,14 @@ export function Investigate({ onOpenInvestigation }: { onOpenInvestigation?: (id
       <Panel title="Question">
         <div className="grid cols-3">
           <label className="field">Dataset
-            <select aria-label="Dataset" value={datasetId} onChange={(e) => { setDatasetId(e.target.value); setRun(null); setPastRun(null); }}>
+            <select aria-label="Dataset" value={datasetId} onChange={(e) => {
+              const nextId = e.target.value;
+              const nextDs = datasets.find((d) => d.dataset_id === nextId) ?? null;
+              setDatasetId(nextId);
+              if (!nextDs || !nextDs.columns.includes(treatment)) setTreatment("");
+              if (!nextDs || !nextDs.columns.includes(outcome)) setOutcome("");
+              setRun(null); setPastRun(null);
+            }}>
               <option value="">Select…</option>
               {datasets.map((d) => <option key={d.dataset_id} value={d.dataset_id}>{d.label ?? d.dataset_id} ({d.row_count} rows)</option>)}
             </select>
@@ -119,13 +134,13 @@ export function Investigate({ onOpenInvestigation }: { onOpenInvestigation?: (id
           <div className="row" style={{ marginTop: 10 }}><Button onClick={() => { setTreatment("coolant_setpoint"); setOutcome("temperature"); }}>Use example question</Button>
             <span className="muted">Fills the question only; review the confirmations below yourself.</span></div>}
         <div className="stack" style={{ marginTop: 12 }}>
-          <p className="muted">Confirm only what you know about this dataset. These are assumptions, not findings; Twinie records your choices with the result.</p>
-          <label className="row"><input type="checkbox" aria-label="Setpoints exogenous" checked={exogenous} onChange={(e) => setExogenous(e.target.checked)} />
-            Setpoints have no observed or latent causes in this plant (lets routing consider setpoint tiers)</label>
-          <label className="row"><input type="checkbox" aria-label="Single regime confirmed" checked={singleRegime} onChange={(e) => setSingleRegime(e.target.checked)} />
-            This data is one operating regime (required by the estimator)</label>
-          <label className="row"><input type="checkbox" aria-label="Temporal continuity confirmed" checked={continuity} onChange={(e) => setContinuity(e.target.checked)} />
-            Rows are consecutive in time (enables the block bootstrap)</label>
+          <p className="muted" style={{ margin: 0 }}>Confirm only what you know about this dataset. These are assumptions, not findings; Twinie records your choices with the result.</p>
+          <label className="check"><input type="checkbox" aria-label="Setpoints exogenous" checked={exogenous} onChange={(e) => setExogenous(e.target.checked)} />
+            <span>Setpoints have no observed or latent causes in this plant (lets routing consider setpoint tiers)</span></label>
+          <label className="check"><input type="checkbox" aria-label="Single regime confirmed" checked={singleRegime} onChange={(e) => setSingleRegime(e.target.checked)} />
+            <span>This data is one operating regime (required by the estimator)</span></label>
+          <label className="check"><input type="checkbox" aria-label="Temporal continuity confirmed" checked={continuity} onChange={(e) => setContinuity(e.target.checked)} />
+            <span>Rows are consecutive in time (enables the block bootstrap)</span></label>
           <div className="row">
             <Button primary busy={act.busy || running} disabled={!ready} onClick={start}>Run investigation</Button>
             {running && <span className="muted" role="status">Running. Progress below is reported by the server as each stage finishes.</span>}
@@ -161,9 +176,11 @@ export function Investigate({ onOpenInvestigation }: { onOpenInvestigation?: (id
         )}
         {pastRun?.dataset_id === datasetId && <>
           <Callout title="Earlier run · read-only">
-            <span>{pastRun.run_id} · <time dateTime={pastRun.created_at}>{new Date(pastRun.created_at).toLocaleString()}</time></span>
-            {pastRun.investigation_id && onOpenInvestigation && <Button onClick={() => onOpenInvestigation(pastRun.investigation_id!)}>Open saved report</Button>}
-            <Button onClick={() => setPastRun(null)}>Close earlier run</Button>
+            <div>{pastRun.run_id} · <time dateTime={pastRun.created_at}>{new Date(pastRun.created_at).toLocaleString()}</time></div>
+            <div className="row" style={{ marginTop: 8 }}>
+              {pastRun.investigation_id && onOpenInvestigation && <Button onClick={() => onOpenInvestigation(pastRun.investigation_id!)}>Open saved report</Button>}
+              <Button onClick={() => setPastRun(null)}>Close earlier run</Button>
+            </div>
           </Callout>
           <RunView key={pastRun.run_id} run={pastRun} onOpenInvestigation={onOpenInvestigation} />
         </>}

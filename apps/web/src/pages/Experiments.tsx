@@ -30,8 +30,9 @@ export function Experiments() {
   const label = (r: ExecutionSummary) => `${r.run_id} · ${r.treatment} → ${r.outcome} · ${r.overall_status.toLowerCase()} · ${r.started_at.slice(0, 16).replace("T", " ")}`;
 
   return (
-    <>
-      <div className="page-head"><div>
+    <div className="stack">
+      <div className="page-head" style={{ marginBottom: 4 }}><div>
+        <div className="eyebrow">Records</div>
         <h1>Replay laboratory</h1>
         <p>Replay, re-execute and compare saved investigations. Every number here is read from a saved record or recomputed by the real pipeline; nothing is simulated.</p>
       </div></div>
@@ -80,7 +81,7 @@ export function Experiments() {
               <td className="mono">{e.run_id}</td><td className="mono">{e.other_run_id ?? "—"}</td>
               <td><Button onClick={() => act.run(async () => { const x = await api.experiment(e.experiment_id); setRes({ ...x.result, mode: e.mode, experiment_id: e.experiment_id }); })}>Open</Button></td></tr>))}</tbody></table></div>)}
       </Panel>
-    </>
+    </div>
   );
 }
 

@@ -14,6 +14,7 @@ export function Overview({ onOpenInvestigation }: { onOpenInvestigation: (id: st
   const [offline, setOffline] = useState<string | null>(null);
   const [recent, setRecent] = useState<InvestigationSummary[]>([]);
   const [preview, setPreview] = useState<DatasetPreview | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const [trend, setTrend] = useState<string | null>(null);
 
   useEffect(() => {
@@ -26,8 +27,11 @@ export function Overview({ onOpenInvestigation }: { onOpenInvestigation: (id: st
   const ds = s.dataset;
   useEffect(() => {
     setPreview(null);
+    setPreviewError(null);
     let alive = true;
-    if (ds) api.preview(ds.dataset_id, 1, 600).then((p) => { if (alive) setPreview(p); }).catch(() => undefined);
+    if (ds) api.preview(ds.dataset_id, 1, 600)
+      .then((p) => { if (alive) setPreview(p); })
+      .catch((e) => { if (alive) setPreviewError(e instanceof Error ? e.message : "Failed to load telemetry preview."); });
     return () => { alive = false; };
   }, [ds?.dataset_id]);
 
@@ -109,7 +113,7 @@ export function Overview({ onOpenInvestigation }: { onOpenInvestigation: (id: st
           {preview && shown ? (
             <TimeSeries name={shown} values={preview.series[shown]} stride={preview.series_stride} height={250} events={shown !== "failure" ? failure : undefined}
               windows={r && regimeKey === ds?.dataset_id ? [{ label: "reference", ...r.reference_window, color: "#6b6f66" }, { label: "current", ...r.current_window, color: "#b5620a" }] : undefined} />
-          ) : <Empty title={ds ? "Loading telemetry…" : "No telemetry loaded"}>{ds ? null : "The trend of any variable appears here once data is loaded."}</Empty>}
+          ) : previewError ? <ErrorText error={previewError} /> : <Empty title={ds ? "Loading telemetry…" : "No telemetry loaded"}>{ds ? null : "The trend of any variable appears here once data is loaded."}</Empty>}
           {failure && <div className="row" style={{ marginTop: 10 }}>
             <span className="stat-label">Failure flag</span><div style={{ width: 160 }}><Sparkline values={failure} color="var(--critical)" /></div>
             <span className="muted">{events} of {failure.length} sampled rows flagged (every {preview!.series_stride === 1 ? "" : `${preview!.series_stride}th `}row)</span>

@@ -46,13 +46,42 @@ const NAV: { page: Exclude<Page, "welcome">; label: string; group?: string }[] =
 function Shell() {
   const { s, page, go, addDataset } = useSession();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [navOpen, setNavOpen] = useState(false);
   // The API keeps registered datasets across a browser refresh; list them again without selecting one.
-  useEffect(() => { api.datasets().then((l) => l.forEach((d) => addDataset(d, false))).catch(() => undefined); }, []);
-  const openInvestigation = (id: string | null) => { setOpenId(id); go("history"); };
+  useEffect(() => {
+    let alive = true;
+    api.datasets().then((l) => { if (alive) l.forEach((d) => addDataset(d, false)); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setNavOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navOpen]);
+  const navigate = (p: Exclude<Page, "welcome">) => {
+    if (p === "history") setOpenId(null);
+    setNavOpen(false);
+    go(p);
+  };
+  const openInvestigation = (id: string | null) => { setOpenId(id); setNavOpen(false); go("history"); };
   if (page === "welcome") return <Welcome />;
+  const currentLabel = NAV.find((n) => n.page === page)?.label ?? "Twinie";
   return (
     <div className="shell">
-      <nav className={`sidebar`} aria-label="Main">
+      <header className="mobile-bar">
+        <button type="button" className="btn small" aria-expanded={navOpen} aria-controls="portal-nav"
+                aria-label="Toggle navigation" onClick={() => setNavOpen((o) => !o)}>
+          ☰ Menu
+        </button>
+        <div className="mobile-brand">
+          <img className="brand-mark" src="/logo.png" alt="" width={26} height={26} />
+          <span>Twinie</span>
+          <span className="muted">· {currentLabel}</span>
+        </div>
+      </header>
+      {navOpen && <div className="mobile-backdrop" aria-hidden onClick={() => setNavOpen(false)} />}
+      <nav id="portal-nav" className={`sidebar${navOpen ? " open" : ""}`} aria-label="Main">
         <div className="brand">
           <img className="brand-mark" src="/logo.png" alt="" width={34} height={34} />
           <div>Twinie<small>causal intelligence</small></div>
@@ -61,7 +90,7 @@ function Shell() {
           <div key={n.page} style={{ display: "contents" }}>
             {n.group && <div className="nav-group" aria-hidden>{n.group}</div>}
             <button className="nav-btn" aria-current={page === n.page ? "page" : undefined}
-                    onClick={() => { if (n.page === "history") setOpenId(null); go(n.page); }}>
+                    onClick={() => navigate(n.page)}>
               {I(ICON[n.page])}{n.label}
             </button>
           </div>

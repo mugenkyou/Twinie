@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { api } from "../api/client";
+import { API_BASE, api } from "../api/client";
 import type { ExecEvent, ExecStage, ExecStatus, ExecutionRecord } from "../api/types";
 
 const LABEL: Record<string, string> = {
@@ -39,7 +39,7 @@ export function useExecution(runId: string | null) {
     pull().then((done) => {
       if (done || stop) return;
       if (typeof EventSource === "undefined") { timer = setTimeout(poll, 700); return; }
-      es = new EventSource(`/api/executions/${runId}/stream`);
+      es = new EventSource(`${API_BASE}/executions/${runId}/stream`);
       es.addEventListener("execution", () => { void pull(); });
       es.addEventListener("end", () => { es?.close(); void pull(); });
       es.onerror = () => { es?.close(); es = null; if (!stop) timer = setTimeout(poll, 1000); };  // reconnect by polling

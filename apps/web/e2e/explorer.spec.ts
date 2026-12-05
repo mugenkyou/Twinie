@@ -32,7 +32,6 @@ test("a browser refresh keeps the API's datasets selectable", async ({ page }) =
   await page.getByRole("button", { name: "Load simulator telemetry" }).click();
   await expect(page.getByTestId("preview-table")).toBeVisible();
   await page.reload();
-  await page.getByRole("button", { name: "Enter analysis portal" }).first().click();
-  await page.getByRole("navigation").getByRole("button", { name: "Telemetry", exact: true }).click();
+  await expect(page).toHaveURL(/\/telemetry$/);
   await expect(page.getByText("simulator seed=42").first()).toBeVisible();
 });
