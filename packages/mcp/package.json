@@ -1,0 +1,37 @@
+{
+  "name": "@twinie/mcp",
+  "version": "0.1.0",
+  "description": "Twinie MCP server (stdio): industrial causal investigation tools for MCP clients.",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "twinie-mcp": "bin/twinie-mcp.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "dist/wheels/*.whl",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepack": "node scripts/build.mjs",
+    "test": "node --test test/launcher.test.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "twinie",
+    "causal-inference",
+    "stdio"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mugenkyou/Twinie.git",
+    "directory": "packages/mcp"
+  }
+}

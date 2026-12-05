@@ -5,6 +5,16 @@ The Twinie MCP server, installable on its own. It is a thin launcher: the tools,
 in-memory datasets and active runs. Set the same `TWINIE_DATA_DIR` to share saved routing decisions,
 investigations and causal memory; load a dataset separately in each process before analyzing it.
 
+## Recommended: npm launcher (no repo clone required)
+
+```bash
+npx -y @twinie/mcp
+```
+
+See [`packages/mcp/README.md`](../mcp/README.md) for Codex and Claude Code configuration examples.
+
+## From a repository checkout (Python directly)
+
 ```bash
 pip install . ./packages/twinie-mcp    # run from the repo root; twinie (the engine) is not on PyPI, so install both
 twinie-mcp                              # stdio server, started by an MCP client

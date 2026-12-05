@@ -68,3 +68,40 @@ npm run dev
 ```
 
 Open the [dashboard](http://127.0.0.1:5173/) or the [REST API](http://127.0.0.1:8000/docs).
+
+## MCP server
+
+Launch Twinie's stdio MCP server without cloning the repository (requires Node.js 18+ and Python 3.11+):
+
+```sh
+npx -y @twinie/mcp
+```
+
+Pre-warm the isolated Python runtime before connecting a client:
+
+```sh
+npx -y @twinie/mcp --setup
+```
+
+**Claude Code** (`claude mcp add twinie -- npx -y @twinie/mcp` or `.mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "twinie": {
+      "command": "npx",
+      "args": ["-y", "@twinie/mcp"]
+    }
+  }
+}
+```
+
+**Codex** (`codex mcp add twinie -- npx -y @twinie/mcp` or `~/.codex/config.toml`):
+
+```toml
+[mcp_servers.twinie]
+command = "npx"
+args = ["-y", "@twinie/mcp"]
+```
+
+See [packages/mcp/README.md](packages/mcp/README.md) for environment variables (`TWINIE_DATA_DIR`, `TWINIE_PYTHON`, `TWINIE_RUNTIME_DIR`) and [docs/architecture/MCP_INTEGRATION.md](docs/architecture/MCP_INTEGRATION.md) for the tool list.
