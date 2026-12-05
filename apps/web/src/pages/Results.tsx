@@ -58,7 +58,7 @@ export function Results({ onOpenInvestigation }: { onOpenInvestigation: (id: str
       </div>
       <div className="stack" style={{ marginTop: 16 }}>
       {s.estimate && <Disclosure title="Identification behind this estimate"><IdentificationView ident={i} /></Disclosure>}
-      <MemoryContextView ctx={s.estimate?.memory_context ?? id.memory_context} />
+      <MemoryContextView ctx={s.estimate?.memory_context ?? id.memory_context} onOpenInvestigation={onOpenInvestigation} />
       <ProvenanceView dataset={s.datasets.find((d) => d.dataset_id === s.discovery!.dataset_id) ?? null} discovery={s.discovery}
                         modelId={s.model.model_id} identificationId={id.identification_id} estimateId={s.estimate?.estimate_id} />
       </div>

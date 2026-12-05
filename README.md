@@ -69,6 +69,13 @@ npm run dev
 
 Open the [dashboard](http://127.0.0.1:5173/) or the [REST API](http://127.0.0.1:8000/docs).
 
+## Deployment
+
+- **Frontend (Vercel)**: `apps/web` includes [vercel.json](apps/web/vercel.json) with SPA rewrites and reads `VITE_API_BASE_URL`.
+- **Backend (Render)**: root [render.yaml](render.yaml) configures `apps/api` with `/api/health`, single-worker `uvicorn`, persistent disk storage (`TWINIE_DATA_DIR`), and `TWINIE_CORS_ORIGINS`.
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for step-by-step Vercel and Render instructions and environment variables.
+
 ## MCP server
 
 Launch Twinie's stdio MCP server without cloning the repository (requires Node.js 18+ and Python 3.11+):

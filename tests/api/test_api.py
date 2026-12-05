@@ -307,3 +307,29 @@ def test_api_does_not_load_evaluation_or_oracle_code() -> None:
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
                          env={**__import__('os').environ, "PYTHONPATH": env_path})
     assert out.returncode == 0, out.stderr
+
+
+def test_cors_allows_configured_and_default_origins(tmp_path, monkeypatch) -> None:
+    default_client = TestClient(create_app(data_dir=tmp_path))
+    ok_local = default_client.options(
+        "/api/health",
+        headers={"Origin": "http://127.0.0.1:5173", "Access-Control-Request-Method": "GET"},
+    )
+    assert ok_local.status_code == 200
+    assert ok_local.headers.get("access-control-allow-origin") == "http://127.0.0.1:5173"
+
+    blocked_default = default_client.get("/api/health", headers={"Origin": "https://twinie.vercel.app"})
+    assert blocked_default.status_code == 200
+    assert "access-control-allow-origin" not in blocked_default.headers
+
+    monkeypatch.setenv("TWINIE_CORS_ORIGINS", "https://twinie.vercel.app/")
+    monkeypatch.setenv("TWINIE_CORS_ORIGIN_REGEX", r"https://twinie-.*\.vercel\.app")
+    prod_client = TestClient(create_app(data_dir=tmp_path))
+    allowed_exact = prod_client.get("/api/health", headers={"Origin": "https://twinie.vercel.app"})
+    assert allowed_exact.headers.get("access-control-allow-origin") == "https://twinie.vercel.app"
+    allowed_preview = prod_client.options(
+        "/api/datasets/simulator",
+        headers={"Origin": "https://twinie-git-main.vercel.app", "Access-Control-Request-Method": "POST"},
+    )
+    assert allowed_preview.status_code == 200
+    assert allowed_preview.headers.get("access-control-allow-origin") == "https://twinie-git-main.vercel.app"

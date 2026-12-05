@@ -52,15 +52,24 @@ function ClaimDetail({ claim, onOpenInvestigation }: { claim: ClaimView; onOpenI
 }
 
 /** Advisory history shown next to a live result. Never changes the result itself. */
-export function MemoryContextView({ ctx }: { ctx: MemoryContext | null | undefined }) {
+export function MemoryContextView({ ctx, onOpenInvestigation }: {
+  ctx: MemoryContext | null | undefined; onOpenInvestigation?: (id: string) => void;
+}) {
   if (!ctx) return null;
   if (ctx.error) return <div style={{ marginTop: 16 }}><Callout tone="info" title="Causal memory unavailable">{ctx.error} The analysis above is unaffected.</Callout></div>;
   const tone = ctx.contradictions_with_current.length ? "warning" : "info";
+  const sources = new Map(ctx.claims.flatMap((claim) => claim.evidence).map((item) => [item.investigation_id, item]));
   return (
     <div style={{ marginTop: 16 }} data-testid="memory-context">
       <Callout tone={tone} title={`Causal memory: ${ctx.claims.length ? `${ctx.claims.length} earlier claim(s) on this question` : "no earlier findings on this question"}`}>
         <span>{ctx.note}</span>
         {ctx.claims.map((c) => <p key={c.claim_id}><StatusBadge status={c.status} /> {c.evidence.length} evidence record(s). {c.status_reason}</p>)}
+        {onOpenInvestigation && sources.size > 0 && <ul>
+          {[...sources.values()].map((source) => <li key={source.investigation_id}>
+            <Button onClick={() => onOpenInvestigation(source.investigation_id)}>Open {source.investigation_id}</Button>
+            {" · "}<time dateTime={source.created_at}>{new Date(source.created_at).toLocaleString()}</time>
+          </li>)}
+        </ul>}
         {ctx.claims.length > 0 && <ContradictionList items={ctx.contradictions_with_current} />}
         {ctx.warnings.length > 0 && <List items={ctx.warnings} />}
       </Callout>

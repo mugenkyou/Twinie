@@ -74,7 +74,7 @@ function Shell() {
       </nav>
       <main>
         {page === "overview" && <Overview onOpenInvestigation={openInvestigation} />}
-        {page === "investigate" && <Investigate />}
+        {page === "investigate" && <Investigate onOpenInvestigation={openInvestigation} />}
         {page === "experiments" && <Experiments />}
         {page === "telemetry" && <Telemetry />}
         {page === "context" && <Context />}
@@ -91,5 +91,5 @@ function Shell() {
 }
 
 export default function App() {
-  return <SessionProvider><Shell /></SessionProvider>;
+  return <SessionProvider syncUrl><Shell /></SessionProvider>;
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, api } from "./client";
+import { ApiError, api, resolveApiBase } from "./client";
 
 afterEach(() => vi.unstubAllGlobals());
 const respond = (status: number, body: unknown) => vi.fn(() => Promise.resolve(new Response(JSON.stringify(body), { status })));
@@ -39,5 +39,14 @@ describe("api client", () => {
     await api.uploadCsv(new File(["temperature\n1\n"], "t.csv", { type: "text/csv" }));
     const [, init] = f.mock.calls[0] as unknown as [string, RequestInit];
     expect(init.body).toBeInstanceOf(FormData);
+  });
+
+  it("resolves API base URL for local proxy and deployed origins", () => {
+    expect(resolveApiBase(undefined)).toBe("/api");
+    expect(resolveApiBase("")).toBe("/api");
+    expect(resolveApiBase("https://twinie-api.onrender.com")).toBe("https://twinie-api.onrender.com/api");
+    expect(resolveApiBase("https://twinie-api.onrender.com/")).toBe("https://twinie-api.onrender.com/api");
+    expect(resolveApiBase("https://twinie-api.onrender.com/api")).toBe("https://twinie-api.onrender.com/api");
+    expect(resolveApiBase("https://twinie-api.onrender.com/api/")).toBe("https://twinie-api.onrender.com/api");
   });
 });

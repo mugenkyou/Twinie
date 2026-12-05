@@ -10,7 +10,7 @@ The API and the MCP server (`src/twinie/integrations/mcp/`) are thin adapters ov
 `tests/test_application.py` asserts that they return identical results.
 
 Install, run and test commands are in the repository [README](../README.md). API docs while running:
-http://127.0.0.1:8000/docs. Configuration: `../.env.example` and `web/.env.example`.
+http://127.0.0.1:8000/docs. Configuration: `../.env.example` and `web/.env.example`. Deployment guide (Vercel + Render): [docs/DEPLOYMENT.md](../docs/DEPLOYMENT.md).
 
 ## Persistence
 

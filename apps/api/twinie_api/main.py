@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Iterator, Optional
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
 from twinie import __version__ as TWINIE_VERSION
@@ -31,6 +32,22 @@ from twinie.memory.models import ClaimView, Contradiction, Evidence
 from . import schemas as S
 
 _STATUS = {"not_found": 404, "invalid": 400, "too_large": 413, "busy": 429}
+_DEFAULT_CORS_ORIGINS = (
+    "http://127.0.0.1:5173",
+    "http://localhost:5173",
+    "http://127.0.0.1:4173",
+    "http://localhost:4173",
+)
+
+
+def _cors_settings() -> tuple[list[str], Optional[str]]:
+    raw = os.environ.get("TWINIE_CORS_ORIGINS")
+    if raw is None:
+        origins = list(_DEFAULT_CORS_ORIGINS)
+    else:
+        origins = [o.strip().rstrip("/") for o in raw.split(",") if o.strip()]
+    origin_regex = (os.environ.get("TWINIE_CORS_ORIGIN_REGEX") or "").strip() or None
+    return origins, origin_regex
 
 
 @contextmanager
@@ -47,6 +64,16 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
     service = TwinieService(data_dir)
     app = FastAPI(title="Twinie API", version=TWINIE_VERSION,
                   description="Industrial causal intelligence: telemetry, discovery, identification, estimation.")
+    origins, origin_regex = _cors_settings()
+    if origins or origin_regex:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_origin_regex=origin_regex,
+            allow_credentials=False,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
     app.state.service = service
 
     # ------------------------------------------------------------------ system

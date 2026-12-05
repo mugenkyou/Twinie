@@ -15,7 +15,7 @@ const STAGE_LABEL: Record<string, string> = {
   diagnostics: "Conditional slope diagnostic", memory: "Historical memory", persistence: "Saved",
 };
 
-export function Investigate() {
+export function Investigate({ onOpenInvestigation }: { onOpenInvestigation?: (id: string) => void }) {
   const { s, go, setDiscovery, setIdentification, setEstimate } = useSession();
   const [datasets, setDatasets] = useState<DatasetSummary[]>(s.datasets);
   const [datasetId, setDatasetId] = useState(s.dataset?.dataset_id ?? "");
@@ -26,6 +26,7 @@ export function Investigate() {
   const [continuity, setContinuity] = useState(false);
   const [ack, setAck] = useState(false);
   const [run, setRun] = useState<InvestigationRun | null>(null);
+  const [pastRun, setPastRun] = useState<InvestigationRun | null>(null);
   const [history, setHistory] = useState<InvestigationRunSummary[]>([]);
   const act = useAction();
   const load = useAction();
@@ -96,7 +97,7 @@ export function Investigate() {
       <Panel title="Question">
         <div className="grid cols-3">
           <label className="field">Dataset
-            <select aria-label="Dataset" value={datasetId} onChange={(e) => { setDatasetId(e.target.value); setRun(null); }}>
+            <select aria-label="Dataset" value={datasetId} onChange={(e) => { setDatasetId(e.target.value); setRun(null); setPastRun(null); }}>
               <option value="">Select…</option>
               {datasets.map((d) => <option key={d.dataset_id} value={d.dataset_id}>{d.label ?? d.dataset_id} ({d.row_count} rows)</option>)}
             </select>
@@ -135,7 +136,8 @@ export function Investigate() {
 
       {live.rec && (running || !run) && <ExecutionStudio rec={live.rec} title="Live execution" />}
       {live.error && <ErrorText error={live.error} />}
-      {run && <RunView run={run} ack={ack} setAck={setAck} tiers={tiers} busy={act.busy} onAccept={acceptAndRun} />}
+      {run && <RunView run={run} onOpenInvestigation={onOpenInvestigation}
+        acceptance={{ ack, setAck, tiers, busy: act.busy, onAccept: acceptAndRun }} />}
 
       <Panel title="Earlier investigations of this dataset">
         {history.length === 0 ? <p className="muted">None yet.</p> : (
@@ -150,21 +152,30 @@ export function Investigate() {
                     <td><StatusBadge status={h.status} /></td>
                     <td>{h.headline}</td>
                     <td>{h.integrity ?? "—"}</td>
-                    <td><Button onClick={() => act.run(async () => setRun(await api.investigationRun(h.run_id)))}>Open</Button></td>
+                    <td><Button disabled={act.busy} onClick={() => act.run(async () => setPastRun(await api.investigationRun(h.run_id)))}>Open</Button></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
+        {pastRun?.dataset_id === datasetId && <>
+          <Callout title="Earlier run · read-only">
+            <span>{pastRun.run_id} · <time dateTime={pastRun.created_at}>{new Date(pastRun.created_at).toLocaleString()}</time></span>
+            {pastRun.investigation_id && onOpenInvestigation && <Button onClick={() => onOpenInvestigation(pastRun.investigation_id!)}>Open saved report</Button>}
+            <Button onClick={() => setPastRun(null)}>Close earlier run</Button>
+          </Callout>
+          <RunView key={pastRun.run_id} run={pastRun} onOpenInvestigation={onOpenInvestigation} />
+        </>}
       </Panel>
     </>
   );
 }
 
-function RunView({ run, ack, setAck, tiers, busy, onAccept }: {
-  run: InvestigationRun; ack: boolean; setAck: (v: boolean) => void; tiers: boolean; busy: boolean;
-  onAccept: (decisionId: string) => void;
+function RunView({ run, acceptance, onOpenInvestigation }: {
+  run: InvestigationRun;
+  acceptance?: { ack: boolean; setAck: (v: boolean) => void; tiers: boolean; busy: boolean; onAccept: (decisionId: string) => void };
+  onOpenInvestigation?: (id: string) => void;
 }) {
   const [node, setNode] = useState<string | null>(null);
   const [edge, setEdge] = useState<number | null>(null);
@@ -189,7 +200,7 @@ function RunView({ run, ack, setAck, tiers, busy, onAccept }: {
       </Panel>
       {run.execution && <ExecutionStudio rec={run.execution} title="Execution record" />}
 
-      {run.status === "needs_acceptance" && d && (
+      {run.status === "needs_acceptance" && d && acceptance && (
         <Panel title="Accept the routing recommendation">
           <div className="stack">
             <p>Recommended: <code>{d.selected_candidate}</code> ({d.selected?.algorithm} / {d.selected?.ci_test}, {d.selected?.max_samples} rows).{" "}
@@ -198,12 +209,12 @@ function RunView({ run, ack, setAck, tiers, busy, onAccept }: {
             <div><h3>Rationale</h3><List items={d.rationale} /></div>
             <div><h3>Assumptions you accept</h3><List items={d.assumptions} /></div>
             {d.limitations.length > 0 && <div><h3>Limitations</h3><List items={d.limitations} /></div>}
-            {tiers && (
-              <label className="row"><input type="checkbox" aria-label="Acknowledge setpoint exogeneity for this run" checked={ack} onChange={(e) => setAck(e.target.checked)} />
+            {acceptance.tiers && (
+              <label className="row"><input type="checkbox" aria-label="Acknowledge setpoint exogeneity for this run" checked={acceptance.ack} onChange={(e) => acceptance.setAck(e.target.checked)} />
                 I accept that setpoints are treated as exogenous (setpoint tiers) in this analysis</label>
             )}
             <div className="row">
-              <Button primary busy={busy} disabled={tiers && !ack} onClick={() => onAccept(d.decision_id)}>Accept recommendation and run</Button>
+              <Button primary busy={acceptance.busy} disabled={acceptance.tiers && !acceptance.ack} onClick={() => acceptance.onAccept(d.decision_id)}>Accept recommendation and run</Button>
             </div>
           </div>
         </Panel>
@@ -272,7 +283,7 @@ function RunView({ run, ack, setAck, tiers, busy, onAccept }: {
       {run.diagnostics?.conditional_slope && <SlopeView d={run.diagnostics.conditional_slope} />}
 
       <Panel title="Historical evidence (from earlier saved investigations, not this run)">
-        <MemoryContextView ctx={run.memory_context} />
+        <MemoryContextView ctx={run.memory_context} onOpenInvestigation={onOpenInvestigation} />
         {!run.memory_context && <p className="muted">Memory was not consulted because the run stopped before identification.</p>}
       </Panel>
 

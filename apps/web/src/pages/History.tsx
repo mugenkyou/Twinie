@@ -34,6 +34,11 @@ export function InvestigationReport({ inv }: { inv: Investigation }) {
         <Metric label="Estimate" value={<StatusBadge status={inv.estimate?.estimate.status} />} sub={inv.estimate ? undefined : "no estimate was run"} />
         <Metric label="Dataset" value={<code>{inv.dataset?.label ?? inv.discovery.dataset_id}</code>} sub={inv.discovery.dataset_id} />
       </div>
+      {(inv.process_context || inv.parent_dataset_label) && <KV rows={[
+        ["Process context", inv.process_context ?? "—"],
+        ["Parent dataset", inv.parent_dataset_label ?? "—"],
+        ["Dataset specification at save time", inv.dataset_spec_id ?? "—"],
+      ]} />}
       {inv.notes && <Callout tone="info" title="Notes">{inv.notes}</Callout>}
       <Panel title="Estimate">
         {inv.estimate ? <EstimateView result={inv.estimate} /> : <p className="muted" style={{ margin: 0 }}>No estimate was run for this investigation.</p>}
@@ -62,20 +67,34 @@ export function History({ openId, onOpen }: { openId: string | null; onOpen: (id
   const [list, setList] = useState<InvestigationSummary[] | null>(null);
   const [inv, setInv] = useState<Investigation | null>(null);
   const [q, setQ] = useState("");
-  const load = useAction();
+  const [query, setQuery] = useState("");
+  const listLoad = useAction();
+  const detailLoad = useAction();
 
-  useEffect(() => { load.run(async () => setList(await api.investigations())); }, []);
   useEffect(() => {
+    let active = true;
+    setList(null);
+    listLoad.run(async () => {
+      const records = await api.investigations(query);
+      if (active) setList(records);
+    });
+    return () => { active = false; };
+  }, [query]);
+  useEffect(() => {
+    let active = true;
     setInv(null);
-    if (openId) load.run(async () => setInv(await api.investigation(openId)));
+    if (openId) detailLoad.run(async () => {
+      const record = await api.investigation(openId);
+      if (active) setInv(record);
+    });
+    return () => { active = false; };
   }, [openId]);
 
-  const match = (i: InvestigationSummary) => !q.trim() || [i.title, i.treatment, i.outcome, i.dataset_id].join(" ").toLowerCase().includes(q.trim().toLowerCase());
-  if (openId && !inv) {
+  if (openId && inv?.investigation_id !== openId) {
     return (
       <>
         <Button onClick={() => onOpen(null)}>← All investigations</Button>
-        <div style={{ marginTop: 12 }}>{load.error ? <ErrorText error={load.error} /> : <p className="muted" role="status">Loading investigation…</p>}</div>
+        <div style={{ marginTop: 12 }}>{detailLoad.error ? <ErrorText error={detailLoad.error} /> : <p className="muted" role="status">Loading investigation…</p>}</div>
       </>
     );
   }
@@ -96,29 +115,29 @@ export function History({ openId, onOpen }: { openId: string | null; onOpen: (id
           <p>Saved investigations are read-only snapshots and survive API restarts. Live session artifacts (datasets, graphs) do not.</p>
         </div>
       </div>
-      <ErrorText error={load.error} />
-      {list && list.length > 0 && (
-        <div className="row" style={{ marginBottom: 12 }}>
-          <input aria-label="Search investigations" placeholder="Search title, variable or dataset" value={q} onChange={(e) => setQ(e.target.value)} style={{ minWidth: 260 }} />
-          <span className="muted">{list.filter(match).length} of {list.length}</span>
-        </div>
-      )}
+      <ErrorText error={listLoad.error} />
+      <form className="row" style={{ marginBottom: 12 }} onSubmit={(event) => { event.preventDefault(); setQuery(q.trim()); }}>
+        <input type="search" aria-label="Search investigations" placeholder="ID, dataset, equipment, variable or date" value={q} onChange={(e) => setQ(e.target.value)} maxLength={200} />
+        <button className="btn" type="submit" disabled={listLoad.busy}>Search</button>
+        {query && <Button onClick={() => { setQ(""); setQuery(""); }}>Clear</Button>}
+      </form>
       <Panel>
-        {!list && !load.error && <p className="muted" role="status">Loading investigations…</p>}
-        {list && list.length === 0 && <Empty title="No investigations saved yet">Run an analysis and use “Save investigation” on the Results page.</Empty>}
+        {!list && !listLoad.error && <p className="muted" role="status">Loading investigations…</p>}
+        {list && list.length === 0 && (query ? <Empty title="No matching investigations">Try a different search or clear the filter.</Empty>
+          : <Empty title="No investigations saved yet">Run an analysis and use “Save investigation” on the Results page.</Empty>)}
         {list && list.length > 0 && (
           <div className="scroll-x"><table data-testid="history-table">
-            <thead><tr><th>Title</th><th>Effect</th><th>Identification</th><th>Estimate</th><th>Config</th><th>Integrity</th><th>Dataset</th><th>Saved</th></tr></thead>
-            <tbody>{list.filter(match).map((i) => (
-              <tr key={i.investigation_id} className="clickable" onClick={() => onOpen(i.investigation_id)}>
-                <td>{i.title}</td>
+            <thead><tr><th>Investigation</th><th>Effect</th><th>Identification</th><th>Estimate</th><th>Config</th><th>Integrity</th><th>Dataset and process</th><th>Saved</th></tr></thead>
+            <tbody>{list.map((i) => (
+              <tr key={i.investigation_id}>
+                <td><Button onClick={() => onOpen(i.investigation_id)}>{i.title}</Button><div className="muted mono">{i.investigation_id}</div></td>
                 <td className="mono">{i.treatment} → {i.outcome}</td>
                 <td><StatusBadge status={i.identification_status} /></td>
-                <td><StatusBadge status={i.estimate_status} /></td>
+                <td><StatusBadge status={i.estimate_status} />{i.evidence_class && <div className="muted">{i.evidence_class.replaceAll("_", " ")}</div>}</td>
                 <td className="mono">{i.ci_test}{i.setpoint_exogeneity_assumed ? " · exogenous setpoints ASSUMED" : ""}</td>
                 <td className="mono">{i.integrity === "ok" ? "ok" : `⚠ ${i.integrity}`}</td>
-                <td className="mono">{i.dataset_id}</td>
-                <td className="muted">{new Date(i.created_at).toLocaleString()}</td>
+                <td>{i.dataset_label ?? i.dataset_id}{i.parent_dataset_label && <div className="muted">{i.parent_dataset_label}</div>}{i.process_context && <div className="muted">{i.process_context}</div>}</td>
+                <td className="muted"><time dateTime={i.created_at}>{new Date(i.created_at).toLocaleString()}</time></td>
               </tr>
             ))}</tbody>
           </table></div>

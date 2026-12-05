@@ -134,4 +134,30 @@ describe("Investigate page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Run investigation" }));
     expect((await screen.findByRole("alert")).textContent).toContain("is not a column");
   });
+
+  it("opens earlier runs read-only and links to a saved report without re-registering its model", async () => {
+    const historic = completed();
+    const incomplete = { ...base("needs_acceptance"), run_id: "run_2" };
+    const onOpenInvestigation = vi.fn();
+    fetchMock.mockImplementation((url: string) => {
+      if (url === "/api/datasets") return ok([DATASET]);
+      if (url.endsWith("/run_1")) return ok(historic);
+      if (url.endsWith("/run_2")) return ok(incomplete);
+      if (url.startsWith("/api/investigate/runs")) return ok([historic, incomplete]);
+      return ok({});
+    });
+    render(<SessionProvider initial={{ datasets: [DATASET], dataset: DATASET }}>
+      <Investigate onOpenInvestigation={onOpenInvestigation} />
+    </SessionProvider>);
+    const [finished, awaiting] = await screen.findAllByRole("button", { name: /^Open$/ });
+    fireEvent.click(finished);
+    const saved = await screen.findByRole("button", { name: "Open saved report" });
+    expect(screen.getByText("Earlier run · read-only")).toBeTruthy();
+    expect(fetchMock.mock.calls.some(([url]) => url === "/api/models")).toBe(false);
+    fireEvent.click(saved);
+    expect(onOpenInvestigation).toHaveBeenCalledWith("inv_1");
+    fireEvent.click(awaiting);
+    await screen.findByText(incomplete.headline, { selector: "[data-testid=run-headline]" });
+    expect(screen.queryByRole("button", { name: "Accept recommendation and run" })).toBeNull();
+  });
 });

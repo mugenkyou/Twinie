@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: twinie-api
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements-lock.txt -e ".[api]"
+    startCommand: uvicorn twinie_api.main:app --app-dir apps/api --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.5"
+      - key: TWINIE_DATA_DIR
+        value: /var/data/twinie
+      - key: TWINIE_MAX_UPLOAD_MB
+        value: "25"
+      - key: TWINIE_CORS_ORIGINS
+        sync: false
+      - key: TWINIE_CORS_ORIGIN_REGEX
+        sync: false
+    disk:
+      name: twinie-data
+      mountPath: /var/data/twinie
+      sizeGB: 1

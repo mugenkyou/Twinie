@@ -295,6 +295,11 @@ export interface EstimateResult {
 }
 
 export interface InvestigationSummary {
+  dataset_label?: string | null;
+  parent_dataset_label?: string | null;
+  process_context?: string | null;
+  dataset_spec_id?: string | null;
+  evidence_class?: EvidenceClass | null;
   investigation_id: string;
   title: string;
   created_at: string;

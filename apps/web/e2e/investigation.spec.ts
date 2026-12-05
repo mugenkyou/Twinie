@@ -86,7 +86,9 @@ test("full investigation: telemetry → discovery → PAG → identification →
   await expect(page.getByTestId("ci")).toHaveText(`[${fmt4(est.ci_lower)}, ${fmt4(est.ci_upper)}]`);
   await expect(page.getByTestId("exogeneity-banner").first()).toBeVisible();
   await page.getByLabel("Investigation title").fill("E2E: coolant setpoint → temperature");
+  const savedEstimate = page.waitForResponse((r) => r.url().endsWith("/api/investigations") && r.request().method() === "POST");
   await page.getByRole("button", { name: "Save investigation" }).click();
+  const savedEstimateId = (await (await savedEstimate).json()).investigation_id;
   await expect(page.getByText(/Saved as inv_/)).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/06_results_estimated.png`, fullPage: true });
 
@@ -107,6 +109,10 @@ test("full investigation: telemetry → discovery → PAG → identification →
 
   // 6. History: reopen the saved estimate report
   await nav(page, "History");
+  await page.getByRole("searchbox", { name: "Search investigations" }).fill(savedEstimateId);
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.getByTestId("history-table").locator("tbody tr")).toHaveCount(1);
+  await expect(page.getByTestId("history-table")).toContainText("SIMULATOR ONLY");
   await page.getByTestId("history-table").getByText("E2E: coolant setpoint → temperature").first().click();
   await expect(page.getByTestId("investigation-report")).toBeVisible();
   await expect(page.getByTestId("effect-value")).toHaveText(fmt4(est.estimated_effect));

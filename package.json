@@ -1,0 +1,12 @@
+{
+  "name": "twinie-workspace",
+  "private": true,
+  "description": "Root convenience scripts for Twinie web dashboard and npm MCP package.",
+  "scripts": {
+    "dev:web": "npm --prefix apps/web run dev",
+    "build:web": "npm --prefix apps/web run build",
+    "test:web": "npm --prefix apps/web test",
+    "build:mcp": "npm --prefix packages/mcp run build",
+    "test:mcp": "npm --prefix packages/mcp test"
+  }
+}

@@ -24,10 +24,18 @@ function detailText(detail: unknown): string {
   return JSON.stringify(detail);
 }
 
+export function resolveApiBase(configured?: string): string {
+  const trimmed = (configured ?? "").trim().replace(/\/+$/, "");
+  if (!trimmed) return "/api";
+  return trimmed.endsWith("/api") ? trimmed : `${trimmed}/api`;
+}
+
+const API_BASE = resolveApiBase(import.meta.env.VITE_API_BASE_URL);
+
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`/api${path}`, init);
+    res = await fetch(`${API_BASE}${path}`, init);
   } catch {
     throw new ApiError(0, "Cannot reach the Twinie API. Is it running?");
   }
@@ -84,7 +92,7 @@ export const api = {
     title: string; dataset_id: string; report_id: string; model_id: string; identification_id: string;
     estimate_id: string | null; notes: string | null;
   }) => post<Investigation>("/investigations", req),
-  investigations: () => call<InvestigationSummary[]>("/investigations"),
+  investigations: (q = "") => call<InvestigationSummary[]>(`/investigations${q ? `?q=${encodeURIComponent(q)}` : ""}`),
   investigation: (id: string) => call<Investigation>(`/investigations/${id}`),
   memoryClaims: (q: { treatment?: string; outcome?: string; status?: string }) => {
     const params = new URLSearchParams(Object.entries(q).filter(([, v]) => v) as [string, string][]);
