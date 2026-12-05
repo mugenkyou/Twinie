@@ -1,4 +1,4 @@
-# @twinie/mcp
+# twinie-mcp
 
 Thin Node.js launcher for the [Twinie](https://github.com/mugenkyou/Twinie) MCP server (stdio). It installs the bundled Python `twinie` engine and `twinie-mcp` package into an isolated virtual environment and forwards stdio traffic directly to the Python MCP server (`twinie.integrations.mcp`).
 
@@ -9,16 +9,25 @@ Thin Node.js launcher for the [Twinie](https://github.com/mugenkyou/Twinie) MCP 
 
 ## Quick start
 
+Run directly without installing globally:
+
 ```bash
-npx -y @twinie/mcp
+npx -y twinie-mcp
 ```
 
-On first launch, `@twinie/mcp` creates an isolated Python virtual environment in your user cache directory, installs the bundled `twinie` and `twinie-mcp` wheels along with their Python dependencies, and starts the stdio MCP server. Subsequent launches reuse the cached runtime.
+Or install it and invoke the `twinie-mcp` CLI command:
+
+```bash
+npm install -g twinie-mcp
+twinie-mcp
+```
+
+On first launch, `twinie-mcp` creates an isolated Python virtual environment in your user cache directory, installs the bundled `twinie` and `twinie-mcp` wheels along with their Python dependencies, and starts the stdio MCP server. Subsequent launches reuse the cached runtime.
 
 To pre-install the Python runtime without starting the stdio loop (useful before adding it to an MCP client with a short startup timeout):
 
 ```bash
-npx -y @twinie/mcp --setup
+npx -y twinie-mcp --setup
 ```
 
 Diagnostic logs are written strictly to `stderr`; `stdout` is reserved for MCP JSON-RPC traffic.
@@ -30,7 +39,7 @@ Diagnostic logs are written strictly to `stderr`; `stdout` is reserved for MCP J
 CLI:
 
 ```bash
-claude mcp add twinie -- npx -y @twinie/mcp
+claude mcp add twinie -- npx -y twinie-mcp
 ```
 
 Or in `.mcp.json` / `~/.claude.json`:
@@ -40,7 +49,7 @@ Or in `.mcp.json` / `~/.claude.json`:
   "mcpServers": {
     "twinie": {
       "command": "npx",
-      "args": ["-y", "@twinie/mcp"],
+      "args": ["-y", "twinie-mcp"],
       "env": {
         "TWINIE_DATA_DIR": "/path/to/twinie-data"
       }
@@ -54,7 +63,7 @@ Or in `.mcp.json` / `~/.claude.json`:
 CLI:
 
 ```bash
-codex mcp add twinie -- npx -y @twinie/mcp
+codex mcp add twinie -- npx -y twinie-mcp
 ```
 
 Or in `~/.codex/config.toml`:
@@ -62,13 +71,13 @@ Or in `~/.codex/config.toml`:
 ```toml
 [mcp_servers.twinie]
 command = "npx"
-args = ["-y", "@twinie/mcp"]
+args = ["-y", "twinie-mcp"]
 
 [mcp_servers.twinie.env]
 TWINIE_DATA_DIR = "/path/to/twinie-data"
 ```
 
-> On Windows, if your MCP host does not resolve `.cmd` shims automatically, set `"command": "cmd"` and `"args": ["/c", "npx", "-y", "@twinie/mcp"]` (or `command = "cmd"`, `args = ["/c", "npx", "-y", "@twinie/mcp"]` in TOML).
+> On Windows, if your MCP host does not resolve `.cmd` shims automatically, set `"command": "cmd"` and `"args": ["/c", "npx", "-y", "twinie-mcp"]` (or `command = "cmd"`, `args = ["/c", "npx", "-y", "twinie-mcp"]` in TOML).
 
 ## Environment variables
 

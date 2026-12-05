@@ -1,5 +1,5 @@
 {
-  "name": "@twinie/mcp",
+  "name": "twinie-mcp",
   "version": "0.1.0",
   "description": "Twinie MCP server (stdio): industrial causal investigation tools for MCP clients.",
   "license": "SEE LICENSE IN LICENSE",

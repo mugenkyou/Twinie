@@ -115,7 +115,7 @@ function hasUv() {
 export function resolveWheels(wheelsDir = WHEELS_DIR) {
   if (!fs.existsSync(wheelsDir)) {
     throw new Error(
-      `Bundled Twinie wheels directory is missing (${wheelsDir}). Reinstall @twinie/mcp or run 'npm run build' in packages/mcp.`
+      `Bundled Twinie wheels directory is missing (${wheelsDir}). Reinstall twinie-mcp or run 'npm run build' in packages/mcp.`
     );
   }
   const files = fs.readdirSync(wheelsDir).filter((f) => f.endsWith(".whl")).sort();
@@ -401,10 +401,10 @@ function printHelp() {
   process.stdout.write(
     `twinie-mcp (${pkg.name} v${pkg.version}) - Twinie causal investigation MCP server (stdio)\n\n` +
       `Usage:\n` +
-      `  npx -y @twinie/mcp           Start the MCP stdio server (for Codex / Claude Code / MCP clients)\n` +
-      `  npx -y @twinie/mcp --setup   Prepare the isolated Python runtime without starting the server\n` +
-      `  npx -y @twinie/mcp --version Show package version\n` +
-      `  npx -y @twinie/mcp --help    Show this help message\n\n` +
+      `  npx -y twinie-mcp            Start the MCP stdio server (for Codex / Claude Code / MCP clients)\n` +
+      `  npx -y twinie-mcp --setup    Prepare the isolated Python runtime without starting the server\n` +
+      `  npx -y twinie-mcp --version  Show package version\n` +
+      `  npx -y twinie-mcp --help     Show this help message\n\n` +
       `Environment variables:\n` +
       `  TWINIE_DATA_DIR      Directory for saved investigations, routing decisions and causal memory\n` +
       `  TWINIE_PYTHON        Path to Python >= 3.11 executable used to create the isolated runtime\n` +

@@ -8,7 +8,7 @@ investigations and causal memory; load a dataset separately in each process befo
 ## Recommended: npm launcher (no repo clone required)
 
 ```bash
-npx -y @twinie/mcp
+npx -y twinie-mcp
 ```
 
 See [`packages/mcp/README.md`](../mcp/README.md) for Codex and Claude Code configuration examples.
