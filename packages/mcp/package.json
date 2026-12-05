@@ -1,6 +1,6 @@
 {
   "name": "twinie-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Twinie MCP server (stdio): industrial causal investigation tools for MCP clients.",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
