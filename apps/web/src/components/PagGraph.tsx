@@ -61,8 +61,10 @@ function layout(vars: string[]): Pos {
 /** Point where the segment from (x,y) toward (tx,ty) leaves the node rectangle. */
 function exitPoint(x: number, y: number, tx: number, ty: number, w: number) {
   const dx = tx - x, dy = ty - y;
+  const dist = Math.hypot(dx, dy);
+  if (dist === 0) return { x, y, ux: 1, uy: 0 };
   const s = Math.min(dx ? (w / 2 + 4) / Math.abs(dx) : Infinity, dy ? (NH / 2 + 4) / Math.abs(dy) : Infinity);
-  return { x: x + dx * s, y: y + dy * s, ux: dx / Math.hypot(dx, dy), uy: dy / Math.hypot(dx, dy) };
+  return { x: x + dx * s, y: y + dy * s, ux: dx / dist, uy: dy / dist };
 }
 
 function Mark({ mark, x, y, ux, uy, color }: { mark: Endpoint; x: number; y: number; ux: number; uy: number; color: string }) {
@@ -120,7 +122,7 @@ export function PagGraph({ variables, edges, algorithm, selectedNode, selectedEd
     };
     el.addEventListener("wheel", h, { passive: false });
     return () => el.removeEventListener("wheel", h);
-  });
+  }, [view]);
 
   const toSvg = (ev: { clientX: number; clientY: number }) => {
     const r = svgRef.current!.getBoundingClientRect();

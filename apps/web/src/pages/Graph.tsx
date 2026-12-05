@@ -7,7 +7,7 @@ import { PagGraph, edgeClass, edgeSummary, markMeaning } from "../components/Pag
 import { Button, Callout, Disclosure, Empty, ExogeneityBanner, KV, List, Metric, Panel, StatusBadge } from "../components/ui";
 import { useSession } from "../state";
 
-export function GraphExplorer({ discovery }: { discovery: DiscoveryResult }) {
+export function GraphExplorer({ discovery, allowPreview = true }: { discovery: DiscoveryResult; allowPreview?: boolean }) {
   const [node, setNode] = useState<string | null>(null);
   const [edgeIdx, setEdgeIdx] = useState<number | null>(null);
   const rep = discovery.report;
@@ -17,11 +17,12 @@ export function GraphExplorer({ discovery }: { discovery: DiscoveryResult }) {
 
   const [prev, setPrev] = useState<DatasetPreview | null>(null);
   useEffect(() => {
-    let alive = true;
     setPrev(null);
+    if (!allowPreview) return;
+    let alive = true;
     api.preview(discovery.dataset_id, 1, 400).then((p) => { if (alive) setPrev(p); }).catch(() => { if (alive) setPrev(null); });
     return () => { alive = false; };
-  }, [discovery.dataset_id]);
+  }, [discovery.dataset_id, allowPreview]);
   const rel = (v: string) => {
     const out: string[] = [], inc: string[] = [], other: string[] = [];
     for (const e of rep.edges) {

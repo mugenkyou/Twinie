@@ -3,6 +3,7 @@ import type {
   IdentificationResult, Investigation, InvestigationSummary, ModelResult, QualityReport, RegimeResult, RouteDecision,
   Capabilities, EventAlignment, EventSetSummary, Recommendation, SnapshotComparison, SnapshotSummary,
   Contradiction, MemorySearchResult, InvestigateRequest, ExecutionRecord, ExecutionSummary, Experiment, OperationalMetrics, InvestigationRun, InvestigationRunSummary,
+  EngineerDeclaredGraph, ConditionalPredictionReport, CopilotStatus, CopilotChatTurn, CopilotChatResponse,
 } from "./types";
 
 /** An API error carrying the backend's own message (FastAPI `detail`). */
@@ -40,7 +41,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(0, "Cannot reach the Twinie API. Is it running?");
   }
   const body = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(res.status, body && "detail" in body ? detailText(body.detail) : `HTTP ${res.status}`);
+  if (!res.ok) throw new ApiError(res.status, typeof body === "object" && body !== null && "detail" in body ? detailText(body.detail) : `HTTP ${res.status}`);
   return body as T;
 }
 
@@ -112,4 +113,20 @@ export const api = {
   experiment: (id: string) => call<{ experiment_id: string; result: Record<string, any> }>(`/experiments/${id}`),
   operationalMetrics: () => call<OperationalMetrics>("/metrics/operations"),
   investigationRun: (run_id: string) => call<InvestigationRun>(`/investigate/runs/${run_id}`),
+  engineerGraphs: (dataset_id: string) => call<EngineerDeclaredGraph[]>(`/datasets/${dataset_id}/engineer-graphs`),
+  registerEngineerGraph: (dataset_id: string, body: Record<string, unknown>) =>
+    post<EngineerDeclaredGraph>(`/datasets/${dataset_id}/engineer-graphs`, body),
+  predictConditional: (dataset_id: string, graph_id: string, body: Record<string, unknown>) =>
+    post<ConditionalPredictionReport>(`/datasets/${dataset_id}/engineer-graphs/${graph_id}/conditional-predictions`, body),
+  conditionalPredictions: (dataset_id: string) =>
+    call<ConditionalPredictionReport[]>(`/datasets/${dataset_id}/conditional-predictions`),
+  copilotStatus: () => call<CopilotStatus>("/copilot/status"),
+  copilotChat: (body: {
+    question: string;
+    dataset_id?: string | null;
+    run_id?: string | null;
+    investigation_id?: string | null;
+    compare_investigation_id?: string | null;
+    history?: CopilotChatTurn[];
+  }) => post<CopilotChatResponse>("/copilot/chat", body),
 };

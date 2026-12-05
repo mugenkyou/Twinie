@@ -59,7 +59,7 @@ def test_normal_operation_produces_one_complete_result(env) -> None:
     assert run["status"] == "completed"
     assert _stages(run) == {"dataset": "ok", "quality": "ok", "regime": "ok", "routing": "ok", "discovery": "ok",
                             "model": "ok", "identification": "ok", "estimation": "ok",
-                            "diagnostics": "warning", "memory": "ok", "persistence": "ok"}
+                            "diagnostics": "warning", "simulation": "ok", "memory": "ok", "persistence": "ok"}
     e = run["estimate"]["estimate"]
     assert e["status"] == "ESTIMATED" and e["ci_upper"] < 0  # more coolant, lower temperature
     assert run["identification"]["identification"]["adjustment_set"] == e["adjustment_set"]

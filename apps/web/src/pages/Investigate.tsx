@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import type { ConditionalSlope, DatasetSummary, InvestigationRun, InvestigationRunSummary } from "../api/types";
-import { ExecutionStudio, useExecution } from "../components/ExecutionStudio";
+import { InvestigationPipeline, useExecution } from "../components/InvestigationPipeline";
 import { RoutingInspector } from "../components/RoutingInspector";
 import { PagGraph } from "../components/PagGraph";
 import { EstimateView, IdentificationView } from "../components/Report";
@@ -10,13 +10,13 @@ import { MemoryContextView } from "./Memory";
 import { useSession } from "../state";
 
 const STAGE_LABEL: Record<string, string> = {
-  dataset: "Dataset", quality: "Data quality", regime: "Operating regime", routing: "Adaptive routing",
+  dataset: "Dataset", quality: "Data quality", regime: "Operating regime", routing: "NeuroRoute selection",
   discovery: "Causal discovery", model: "PAG → partial SCM", identification: "Identification", estimation: "Estimation",
-  diagnostics: "Conditional slope diagnostic", memory: "Historical memory", persistence: "Saved",
+  diagnostics: "Conditional slope diagnostic", simulation: "Intervention simulation", memory: "Historical memory", persistence: "Saved",
 };
 
 export function Investigate({ onOpenInvestigation }: { onOpenInvestigation?: (id: string) => void }) {
-  const { s, go, setDiscovery, setIdentification, setEstimate } = useSession();
+  const { s, go, selectDataset, setDiscovery, setIdentification, setEstimate, setActiveRunId, setActiveInvestigationId } = useSession();
   const [datasets, setDatasets] = useState<DatasetSummary[]>(s.datasets);
   const [datasetId, setDatasetId] = useState(s.dataset?.dataset_id ?? "");
   const [treatment, setTreatment] = useState("");
@@ -59,10 +59,19 @@ export function Investigate({ onOpenInvestigation }: { onOpenInvestigation?: (id
   };
   // When the live run reaches a terminal state, load the saved result it produced.
   useEffect(() => {
-    if (!liveId || !liveStatus || liveStatus === "RUNNING") return;
+    if (!liveId) return;
+    if (live.error) {
+      sessionStorage.removeItem("twinie.liveRun");
+      return;
+    }
+    if (!liveStatus || liveStatus === "RUNNING") return;
     sessionStorage.removeItem("twinie.liveRun");
-    api.investigationRun(liveId).then((r) => { setRun(r); refreshHistory(r.dataset_id); }).catch(() => undefined);
-  }, [liveId, liveStatus]);
+    api.investigationRun(liveId).then((r) => {
+      act.setError(null);
+      setRun(r);
+      refreshHistory(r.dataset_id);
+    }).catch((err) => { act.setError(err instanceof Error ? err.message : String(err)); });
+  }, [liveId, liveStatus, live.error]);
   // A finished run for the selected dataset also feeds the Causal graph, Intervention and Results pages.
   useEffect(() => {
     const d = run?.discovery;
@@ -73,8 +82,14 @@ export function Investigate({ onOpenInvestigation }: { onOpenInvestigation?: (id
       if (run.estimate) setEstimate(run.estimate);
     }).catch(() => undefined);
   }, [run?.run_id]);
+  useEffect(() => {
+    const activeRun = pastRun?.run_id ?? run?.run_id ?? liveId ?? null;
+    setActiveRunId(activeRun);
+    if (run?.investigation_id) setActiveInvestigationId(run.investigation_id);
+  }, [run?.run_id, run?.investigation_id, pastRun?.run_id, liveId]);
+
   const running = liveStatus === "RUNNING";
-  const start = () => act.run(() => begin(null));
+  const start = () => act.run(async () => { setAck(false); await begin(null); });
   const acceptAndRun = (decisionId: string) => act.run(async () => {
     await api.acceptRoute(decisionId, ack);
     await begin(decisionId);
@@ -109,8 +124,10 @@ export function Investigate({ onOpenInvestigation }: { onOpenInvestigation?: (id
               const nextId = e.target.value;
               const nextDs = datasets.find((d) => d.dataset_id === nextId) ?? null;
               setDatasetId(nextId);
+              if (nextDs) selectDataset(nextDs);
               if (!nextDs || !nextDs.columns.includes(treatment)) setTreatment("");
               if (!nextDs || !nextDs.columns.includes(outcome)) setOutcome("");
+              setAck(false);
               setRun(null); setPastRun(null);
             }}>
               <option value="">Select…</option>
@@ -118,7 +135,11 @@ export function Investigate({ onOpenInvestigation }: { onOpenInvestigation?: (id
             </select>
           </label>
           <label className="field">Treatment
-            <select aria-label="Treatment" value={treatment} onChange={(e) => setTreatment(e.target.value)} disabled={!ds}>
+            <select aria-label="Treatment" value={treatment} onChange={(e) => {
+              const nextT = e.target.value;
+              setTreatment(nextT);
+              if (nextT && nextT === outcome) setOutcome("");
+            }} disabled={!ds}>
               <option value="">Select…</option>
               {ds?.columns.map((c) => <option key={c}>{c}</option>)}
             </select>
@@ -149,7 +170,7 @@ export function Investigate({ onOpenInvestigation }: { onOpenInvestigation?: (id
         </div>
       </Panel>
 
-      {live.rec && (running || !run) && <ExecutionStudio rec={live.rec} title="Live execution" />}
+      {live.rec && (running || !run) && <InvestigationPipeline rec={live.rec} mode="live" title="Live execution" />}
       {live.error && <ErrorText error={live.error} />}
       {run && <RunView run={run} onOpenInvestigation={onOpenInvestigation}
         acceptance={{ ack, setAck, tiers, busy: act.busy, onAccept: acceptAndRun }} />}
@@ -215,7 +236,9 @@ function RunView({ run, acceptance, onOpenInvestigation }: {
           ))}
         </ol>
       </Panel>
-      {run.execution && <ExecutionStudio rec={run.execution} title="Execution record" />}
+      {run.execution && (
+        <InvestigationPipeline rec={run.execution} mode="persisted" routingDecision={run.routing} title="Execution record" />
+      )}
 
       {run.status === "needs_acceptance" && d && acceptance && (
         <Panel title="Accept the routing recommendation">

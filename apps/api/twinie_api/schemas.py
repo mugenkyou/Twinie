@@ -12,6 +12,7 @@ from twinie.memory.models import ClaimView, MemoryContext
 from twinie.engine.evidence import EvidenceClass
 
 HandleStr = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_]{1,64}$")]
+StrictFiniteFloat = Annotated[StrictFloat, Field(allow_inf_nan=False)]
 
 
 class _Strict(BaseModel):
@@ -65,11 +66,11 @@ class SnapshotCompareRequest(_Strict):
 class RecommendationRequest(_Strict):
     treatment: HandleStr
     outcome: HandleStr
-    candidates: list[StrictFloat] = Field(min_length=1, max_length=5)
+    candidates: list[StrictFiniteFloat] = Field(min_length=1, max_length=5)
     goal: dict[str, Any]  # {"direction": "increase"|"decrease", "min_change": > 0}
     constraints: Optional[dict[str, Any]] = None  # allowed_direction, max_step, cost_per_unit, reversible
     identification_id: Optional[HandleStr] = None  # required for a real-data recommendation
-    baseline_value: Optional[StrictFloat] = None
+    baseline_value: Optional[StrictFiniteFloat] = None
     single_regime_confirmed: StrictBool = False
     temporal_continuity_confirmed: StrictBool = False
 
@@ -82,7 +83,7 @@ class RecommendationDecision(_Strict):
 
 class SimulationRequest(_Strict):
     control_variable: str = Field(min_length=1, max_length=64)
-    intervention_value: StrictFloat
+    intervention_value: StrictFiniteFloat
     sample_count: Optional[StrictInt] = Field(default=None, gt=0, le=100_000)
     seed: Optional[StrictInt] = Field(default=None, ge=0)
 
@@ -184,10 +185,10 @@ class DiscoveryRequest(_Strict):
     dataset_id: HandleStr
     algorithm: Literal["fci", "pc"] = "fci"
     ci_test: Literal["kci", "fisherz", "fisherz_power"] = "kci"
-    alpha: StrictFloat = 0.05
+    alpha: StrictFiniteFloat = 0.05
     max_samples: StrictInt = 400
     seed: StrictInt = 42
-    min_detectable_effect: StrictFloat = 0.05
+    min_detectable_effect: StrictFiniteFloat = 0.05
     effective_sample_size: StrictBool = True
     enforce_setpoint_tiers: StrictBool = False
     # Must be true whenever enforce_setpoint_tiers is: the assumption is never enabled silently.
@@ -303,8 +304,8 @@ class EstimateRequest(_Strict):
     report_id: HandleStr
     model_id: HandleStr
     identification_id: HandleStr
-    target_value: StrictFloat
-    baseline_value: Optional[StrictFloat] = None
+    target_value: StrictFiniteFloat
+    baseline_value: Optional[StrictFiniteFloat] = None
     single_regime_confirmed: StrictBool = False
     temporal_continuity_confirmed: StrictBool = False
 
@@ -448,6 +449,7 @@ class InvestigationSummary(BaseModel):
 class Investigation(InvestigationSummary):
     record_version: Optional[int] = None
     integrity_sha256: Optional[str] = None
+    execution_run_id: Optional[str] = None
     notes: Optional[str]
     dataset: DatasetSummary
     discovery: DiscoveryResult
@@ -512,13 +514,14 @@ class InvestigateRequest(_Strict):
     # Without an accepted decision the run stops after routing with status needs_acceptance.
     routing_decision_id: Optional[HandleStr] = None
     setpoints_exogenous_confirmed: StrictBool = False  # passed to routing only; never enables discovery tiers
-    target_value: Optional[StrictFloat] = None
-    baseline_value: Optional[StrictFloat] = None
+    target_value: Optional[StrictFiniteFloat] = None
+    baseline_value: Optional[StrictFiniteFloat] = None
     single_regime_confirmed: StrictBool = False
     temporal_continuity_confirmed: StrictBool = False
     diagnostic_controls: Optional[list[HandleStr]] = Field(default=None, max_length=8)
     diagnostic_windows: Optional[list[DiagnosticWindow]] = Field(default=None, min_length=2, max_length=6)
     title: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    engineer_graph_id: Optional[str] = Field(default=None, min_length=1, max_length=64)
 
 
 class ExperimentRequest(_Strict):
@@ -562,6 +565,7 @@ class InvestigationRun(BaseModel):
     identification: Optional[dict[str, Any]]
     estimate: Optional[dict[str, Any]]
     diagnostics: Optional[dict[str, Any]]
+    simulation: Optional[dict[str, Any]] = None
     memory_context: Optional[dict[str, Any]]
     investigation_id: Optional[str]
     persistence: dict[str, Any]
@@ -582,3 +586,44 @@ class InvestigationRunSummary(BaseModel):
     headline: str
     investigation_id: Optional[str]
     integrity: Optional[str]
+
+
+# ------------------------------------------------------------------ engineer-declared DAGs & conditional predictions
+class EngineerEdgeRequest(_Strict):
+    source: str = Field(min_length=1, max_length=64)
+    target: str = Field(min_length=1, max_length=64)
+
+
+class EngineerGraphRequest(_Strict):
+    graph_id: Optional[str] = Field(default=None, min_length=1, max_length=64)
+    version: str = Field(default="1.0.0", min_length=1, max_length=32)
+    variables: list[str] = Field(min_length=1, max_length=200)
+    edges: list[EngineerEdgeRequest] = Field(default_factory=list, max_length=500)
+    author: str = Field(min_length=1, max_length=120)
+    source_reference: str = Field(min_length=1, max_length=200)
+    assumptions: list[str] = Field(min_length=1, max_length=50)
+
+
+class ConditionalPredictionRequest(_Strict):
+    treatment: HandleStr
+    outcome: HandleStr
+    baseline_value: FiniteFloat
+    target_value: FiniteFloat
+    single_regime_confirmed: StrictBool = False
+    temporal_continuity_confirmed: StrictBool = False
+    seed: StrictInt = Field(default=42, ge=0)
+
+
+# ------------------------------------------------------------------ Gemini investigation copilot
+class CopilotChatTurn(_Strict):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class CopilotChatRequest(_Strict):
+    question: str = Field(min_length=1, max_length=2000)
+    dataset_id: Optional[HandleStr] = None
+    run_id: Optional[HandleStr] = None
+    investigation_id: Optional[HandleStr] = None
+    compare_investigation_id: Optional[HandleStr] = None
+    history: list[CopilotChatTurn] = Field(default_factory=list, max_length=20)

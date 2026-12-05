@@ -321,6 +321,7 @@ export interface InvestigationSummary {
 export interface Investigation extends InvestigationSummary {
   record_version?: number | null;
   integrity_sha256?: string | null;
+  execution_run_id?: string | null;
   notes: string | null;
   dataset: DatasetSummary;
   discovery: DiscoveryResult;
@@ -450,7 +451,9 @@ export interface InvestigationRun {
   routing: RouteDecision | null; discovery: DiscoveryResult | null; graph_uncertainty: GraphUncertainty | null;
   model_id: string | null; identification: IdentificationResult | null;
   estimate: (EstimateResult & { contrast: string }) | null;
-  diagnostics: { conditional_slope: ConditionalSlope } | null; memory_context: MemoryContext | null;
+  diagnostics: { conditional_slope: ConditionalSlope } | null;
+  simulation?: Record<string, unknown> | null;
+  memory_context: MemoryContext | null;
   investigation_id: string | null; persistence: { investigation_id: string | null; run_id: string | null; errors: string[] };
   integrity?: string | null;
 }
@@ -464,6 +467,36 @@ export interface InvestigateRequest {
   dataset_id: string; treatment: string; outcome: string; routing_decision_id?: string | null;
   setpoints_exogenous_confirmed?: boolean; target_value?: number | null; baseline_value?: number | null;
   single_regime_confirmed?: boolean; temporal_continuity_confirmed?: boolean; title?: string | null;
+  engineer_graph_id?: string | null;
+}
+
+// ---- engineer-declared DAGs & conditional predictions ----
+export interface EngineerDeclaredGraph {
+  graph_id: string; version: string; origin: "ENGINEER_DECLARED"; dataset_id: string;
+  variables: string[]; edges: { source: string; target: string }[];
+  dataset_fingerprint: string; spec_id: string; spec_version: number;
+  author: string; source_reference: string; declared_at: string; assumptions: string[];
+  graph_fingerprint: string; integrity?: string;
+}
+export interface ConditionalPredictionReport {
+  prediction_id: string; created_at: string; dataset_id: string; graph_id: string;
+  status: "CONDITIONALLY_PREDICTED" | "ABSTAINED" | "UNSUPPORTED";
+  treatment: string; outcome: string; baseline_value: number | null; target_value: number | null;
+  paired_difference: number | null; evidence_classification: string;
+  actual_intervention_executed: boolean;
+  baseline_outcome: { mean: number; std: number; n_simulations: number } | null;
+  target_outcome: { mean: number; std: number; n_simulations: number } | null;
+  reasons: { code: string; message: string; variable?: string | null }[];
+  engineer_assumptions: string[]; model_assumptions: string[]; limitations: string[];
+}
+
+// ---- Gemini investigation copilot ----
+export interface CopilotStatus {
+  configured: boolean; model: string; sdk_available: boolean; message: string;
+}
+export interface CopilotChatTurn { role: "user" | "assistant"; content: string }
+export interface CopilotChatResponse {
+  answer: string; model: string; context_summary: Record<string, unknown>;
 }
 
 // ---- execution records (execution_v1) ----

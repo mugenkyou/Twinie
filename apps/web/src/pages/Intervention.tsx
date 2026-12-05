@@ -31,16 +31,17 @@ export function Intervention() {
 
   if (!s.discovery || !s.model) return <Empty title="No causal model yet" action={<Button primary onClick={() => go("discovery")}>Go to Discovery</Button>}>Run causal discovery first.</Empty>;
   const ident = s.identification?.identification;
-  const canEstimate = ident?.status === "IDENTIFIED" && target.trim() !== "" && !Number.isNaN(Number(target));
+  const canEstimate = ident?.status === "IDENTIFIED" && target.trim() !== "" && Number.isFinite(Number(target))
+    && (baseline.trim() === "" || Number.isFinite(Number(baseline)));
 
   const blocked = !!ident && ident.status !== "IDENTIFIED";
   const steps: { label: string; note?: string; state: StepState }[] = [
-    { label: "Define", note: "treatment and outcome", state: treatment && outcome ? "done" : "current" },
-    { label: "Identify", note: "check the graph", state: ident ? "done" : treatment && outcome ? "current" : "pending" },
+    { label: "Define", note: "treatment and outcome", state: treatment && outcome && treatment !== outcome ? "done" : "current" },
+    { label: "Identify", note: "check the graph", state: ident ? "done" : treatment && outcome && treatment !== outcome ? "current" : "pending" },
     { label: "Estimate", note: "choose do(T = t)", state: blocked ? "blocked" : s.estimate ? "done" : ident ? "current" : "pending" },
     { label: "Results", note: "estimate or abstention", state: s.estimate ? "done" : blocked ? "current" : "pending" },
   ];
-  const outside = range && target.trim() !== "" && !Number.isNaN(Number(target)) && (Number(target) < range[0] || Number(target) > range[1]);
+  const outside = range && target.trim() !== "" && Number.isFinite(Number(target)) && (Number(target) < range[0] || Number(target) > range[1]);
   return (
     <>
       <div className="page-head">
@@ -57,7 +58,11 @@ export function Intervention() {
           <div className="stack">
             <div className="form-grid">
               <label className="field">Treatment
-                <select aria-label="Treatment" value={treatment} onChange={(e) => setTreatment(e.target.value)}>
+                <select aria-label="Treatment" value={treatment} onChange={(e) => {
+                  const next = e.target.value;
+                  setTreatment(next);
+                  if (next && next === outcome) setOutcome("");
+                }}>
                   <option value="">choose…</option>{vars.map((v) => <option key={v}>{v}</option>)}
                 </select>
                 {treatment && s.dataset && <span className="muted" style={{ fontWeight: 400 }}>{s.dataset.dtypes[treatment]}{s.dataset.missing[treatment] ? ` · ${s.dataset.missing[treatment]} missing` : ""}</span>}
@@ -69,7 +74,7 @@ export function Intervention() {
               </label>
             </div>
             <div className="row">
-              <Button primary busy={identify.busy} disabled={!treatment || !outcome} onClick={() => identify.run(async () => setIdentification(
+              <Button primary busy={identify.busy} disabled={!treatment || !outcome || treatment === outcome} onClick={() => identify.run(async () => setIdentification(
                 await api.identify({ dataset_id: s.discovery!.dataset_id, report_id: s.discovery!.report_id, model_id: s.model!.model_id, treatment, outcome })))}>
                 Run identification
               </Button>

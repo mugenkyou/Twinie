@@ -17,6 +17,12 @@ import pandas as pd
 from pydantic import ValidationError
 
 from twinie.application.investigations import InvestigationStore
+from twinie.context.conditional_prediction import predict_conditional_intervention
+from twinie.context.engineer_graph import (
+    EngineerDeclaredDAG,
+    EngineerDeclaredEdge,
+    validate_engineer_dag_compatibility,
+)
 from twinie.context.events import KINDS, align_to_rows, align_to_times, events_from_csv, normalize_events
 from twinie.context.recommend import POLICY, SIM_METRIC, Constraints, Goal, finite, meets, screen, select
 from twinie.context.snapshots import compare_snapshots
@@ -41,6 +47,8 @@ class ContextService:
         self.stabilities = InvestigationStore(root / "snapshots" / "stability", "stab", "stability_id")
         self.recommendations = InvestigationStore(root / "recommendations", "rec", "recommendation_id")
         self.approvals = InvestigationStore(root / "recommendations" / "approvals", "apr", "approval_id")
+        self.engineer_graphs = InvestigationStore(root / "engineer_graphs", "eg", "graph_id")
+        self.conditional_predictions = InvestigationStore(root / "conditional_predictions", "cp", "prediction_id")
 
     def _err(self, message: str, kind: str = "invalid"):
         from twinie.application.service import ServiceError
@@ -244,7 +252,7 @@ class ContextService:
             "algorithm": {"name": r["algorithm"], "ci_test": r["ci_test"], "twinie": __version__,
                           "causal_learn": version("causal-learn")},
             "regime": {"label": r["regime_label"], "window": meta["window"],
-                       "assessment_status": (regime or {}).get("status")},
+                       "assessment_status": ((regime or {}).get("report") or {}).get("status")},
             "status": r["status"], "variables": r["variables"], "edges": edges,
             "background": {"setpoint_exogeneity_assumed": tiers, "declared": spec["spec"]["background"] if spec else [],
                            "assumptions": r["assumptions"], "limitations": r["limitations"]},
@@ -407,3 +415,128 @@ class ContextService:
             "approval_id": f"apr_{uuid.uuid4().hex[:12]}", "created_at": _now(), "recommendation_id": recommendation_id,
             "decision": decision, "decided_by": decided_by.strip(), "note": note,
             "identity_verified": False, "executed": False})
+
+    # ------------------------------------------------------------------ engineer-declared DAGs & conditional predictions
+    def register_engineer_graph(
+        self,
+        dataset_id: str,
+        *,
+        version: str,
+        variables: list[str],
+        edges: list[dict[str, str]],
+        author: str,
+        source_reference: str,
+        assumptions: list[str],
+        graph_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Register and validate an engineer-declared acyclic causal DAG against the dataset and spec."""
+        meta = self.s.get_dataset(dataset_id)
+        spec_rec = self.get_specification(dataset_id)
+        if spec_rec is None:
+            raise self._err("Attach a DatasetSpec before registering an engineer-declared DAG.")
+        data = self.s._data(dataset_id)
+        gid = graph_id or f"eg_{uuid.uuid4().hex[:12]}"
+        if self.engineer_graphs.get(gid) is not None:
+            raise self._err(f"Engineer graph {gid!r} already exists (declarations are immutable).")
+        try:
+            dag = EngineerDeclaredDAG(
+                graph_id=gid,
+                version=version,
+                dataset_id=dataset_id,
+                variables=tuple(variables),
+                edges=tuple(EngineerDeclaredEdge(e["source"], e["target"]) for e in edges),
+                dataset_fingerprint=meta["dataset_fingerprint"],
+                spec_id=spec_rec["spec_id"],
+                spec_version=int(spec_rec["spec_version"]),
+                author=author,
+                source_reference=source_reference,
+                declared_at=datetime.now(timezone.utc),
+                assumptions=tuple(assumptions),
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise self._err(f"Invalid engineer-declared DAG: {exc}") from exc
+        parsed_spec = DatasetSpec.model_validate(spec_rec["spec"])
+        compat = validate_engineer_dag_compatibility(
+            dag, dataset_id=dataset_id, data=data, spec=parsed_spec,
+            spec_id=spec_rec["spec_id"], spec_version=int(spec_rec["spec_version"]),
+        )
+        if not compat.compatible:
+            raise self._err("Engineer-declared DAG is incompatible with dataset/specification: "
+                            + "; ".join(f"{i.code}: {i.message}" for i in compat.issues[:5]))
+        return self.engineer_graphs.add({
+            **dag.to_dict(),
+            "created_at": _now(),
+            "graph_fingerprint": dag.graph_fingerprint,
+            "lineage_fingerprint": self.fingerprint(dataset_id),
+            "compatibility": compat.to_dict(),
+        })
+
+    def list_engineer_graphs(self, dataset_id: str | None = None) -> list[dict[str, Any]]:
+        fp = self.fingerprint(dataset_id) if dataset_id else None
+        return [
+            r for r in self.engineer_graphs.list()
+            if fp is None or r.get("lineage_fingerprint") == fp or r.get("dataset_fingerprint") == fp
+        ]
+
+    def get_engineer_graph(self, graph_id: str) -> dict[str, Any]:
+        rec = self.engineer_graphs.get(graph_id)
+        if rec is None:
+            raise self._err(f"Unknown engineer graph_id {graph_id!r}.", "not_found")
+        return rec
+
+    def predict_conditional(
+        self,
+        dataset_id: str,
+        graph_id: str,
+        *,
+        treatment: str,
+        outcome: str,
+        baseline_value: float,
+        target_value: float,
+        single_regime_confirmed: bool = False,
+        temporal_continuity_confirmed: bool = False,
+        seed: int = 42,
+    ) -> dict[str, Any]:
+        """Compute paired CRN predictions conditional on a registered engineer-declared DAG."""
+        meta = self.s.get_dataset(dataset_id)
+        graph_rec = self.get_engineer_graph(graph_id)
+        if graph_rec["dataset_fingerprint"] != meta["dataset_fingerprint"]:
+            raise self._err("Dataset contents do not match the engineer-declared DAG's dataset_fingerprint.")
+        spec_rec = self.get_specification(dataset_id)
+        if spec_rec is None:
+            raise self._err("Dataset has no DatasetSpec; conditional prediction requires an active specification.")
+        try:
+            dag = EngineerDeclaredDAG.from_dict({**graph_rec, "dataset_id": dataset_id})
+        except (KeyError, TypeError, ValueError) as exc:
+            raise self._err(f"Corrupt engineer graph declaration: {exc}") from exc
+        data = self.s._data(dataset_id)
+        parsed_spec = DatasetSpec.model_validate(spec_rec["spec"])
+        report = predict_conditional_intervention(
+            dag, data, parsed_spec,
+            spec_id=spec_rec["spec_id"], spec_version=int(spec_rec["spec_version"]),
+            treatment=treatment, outcome=outcome,
+            baseline_value=baseline_value, target_value=target_value,
+            single_regime_confirmed=single_regime_confirmed,
+            temporal_continuity_confirmed=temporal_continuity_confirmed,
+            seed=seed,
+        )
+        return self.conditional_predictions.add({
+            "prediction_id": f"cp_{uuid.uuid4().hex[:12]}",
+            "created_at": _now(),
+            "dataset_id": dataset_id,
+            "graph_id": graph_id,
+            **report,
+        })
+
+    def get_conditional_prediction(self, prediction_id: str) -> dict[str, Any]:
+        rec = self.conditional_predictions.get(prediction_id)
+        if rec is None:
+            raise self._err(f"Unknown prediction_id {prediction_id!r}.", "not_found")
+        return rec
+
+    def list_conditional_predictions(self, dataset_id: str | None = None) -> list[dict[str, Any]]:
+        fp = self.s.get_dataset(dataset_id)["dataset_fingerprint"] if dataset_id else None
+        return [
+            r for r in self.conditional_predictions.list()
+            if fp is None or r.get("provenance", {}).get("dataset_fingerprint") == fp
+        ]

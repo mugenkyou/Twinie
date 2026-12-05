@@ -34,7 +34,7 @@ function ClaimDetail({ claim, onOpenInvestigation }: { claim: ClaimView; onOpenI
             <td className="mono">{e.evidence_id}{e.integrity === "mismatch" ? " ⚠ not counted" : ""}</td>
             <td><StatusBadge status={e.identification_status} /></td>
             <td className="mono">{e.estimate_status === "ESTIMATED" ? `${fmt(e.estimated_effect)} [${fmt(e.ci_lower)}, ${fmt(e.ci_upper)}]` : e.estimate_status ?? "not run"}</td>
-            <td className="mono">{e.baseline_value ?? "—"} → {e.target_value ?? "—"}</td>
+            <td className="mono">{fmt(e.baseline_value)} → {fmt(e.target_value)}</td>
             <td className="mono">{e.ci_test ?? "—"}{e.setpoint_exogeneity_assumed ? " · exogenous setpoints ASSUMED" : ""}</td>
             <td className="mono">{e.regime.regime_label ?? "—"}{e.regime.synthetic ? " · synthetic" : ""}</td>
             <td><Button onClick={() => onOpenInvestigation(e.investigation_id)}>{e.investigation_id}</Button></td>

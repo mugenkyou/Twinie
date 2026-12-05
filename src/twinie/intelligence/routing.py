@@ -4,7 +4,7 @@ Adapts NeuroRoute's routing pattern (neuroroute/routing/router.py: Router.rank /
 rationale and an `excluded` list carrying a reason per rejected candidate). Since Phase 5 the service uses
 adaptive.decide instead; this fixed router stays as the evaluation baseline. It is NOT adaptive:
 there is no learning, scoring from history or feedback. Every rule below cites the Phase 2 evidence
-it rests on (docs/experiments/2026-12-02_phase2_discovery_reliability.md), which covers one simulated
+it rests on (docs/experiments/SCIENTIFIC_VALIDATION.md), which covers one simulated
 causal structure only. The router is advisory: it never runs discovery, never overrides
 identification or abstention, and never turns on setpoint exogeneity unless the caller confirmed it.
 
@@ -18,7 +18,7 @@ from typing import Any
 
 from twinie.engine.discovery.config import SETPOINT_COLUMNS, DiscoveryConfig
 
-EVIDENCE = "docs/experiments/2026-12-02_phase2_discovery_reliability.md"
+EVIDENCE = "docs/experiments/SCIENTIFIC_VALIDATION.md"
 
 
 @dataclass(frozen=True)

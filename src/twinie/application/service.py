@@ -79,7 +79,8 @@ def _now_us() -> str:
 
 
 def _json_rows(df: pd.DataFrame) -> list[dict[str, Any]]:
-    return df.astype(object).where(df.notna(), None).to_dict(orient="records")
+    clean = df.replace([float("inf"), float("-inf")], None)
+    return clean.astype(object).where(clean.notna(), None).to_dict(orient="records")
 
 
 def _finite(x: Any) -> float | None:
@@ -168,7 +169,10 @@ class TwinieService:
             raise ServiceError(f"CSV contains non-observable or unsupported columns: {unexpected}.")
         if data.empty:
             raise ServiceError("CSV has a header but no rows.")
-        non_numeric = [str(c) for c in data.columns if not pd.api.types.is_numeric_dtype(data[c])]
+        non_numeric = [
+            str(c) for c in data.columns
+            if pd.api.types.is_bool_dtype(data[c]) or not pd.api.types.is_numeric_dtype(data[c])
+        ]
         if non_numeric:
             raise ServiceError(f"Columns must be numeric; non-numeric: {non_numeric}.")
 
@@ -512,7 +516,8 @@ class TwinieService:
         # Only a window carries a regime label; a dataset's own label (e.g. "simulator seed=42") is not a regime.
         regime_label = meta.get("label") if meta.get("source") == "window" else None
         key = json.dumps([dataset_id, asdict(cfg), regime_label, known_boundary_positions, list(exo)], sort_keys=True, default=str)
-        cached = self._report_cache.get(key)
+        with self._lock:
+            cached = self._report_cache.get(key)
         fresh = fresh or getattr(self._tls, "fresh", False)
         self._tls.cache_hit = False
         if cached is not None and not fresh:  # fresh=True is for replay re-execution: really recompute
@@ -685,7 +690,7 @@ class TwinieService:
     # ------------------------------------------------------------------ investigations
     def save_investigation(self, title: str, dataset_id: str, report_id: str, model_id: str,
                            identification_id: str, estimate_id: str | None = None,
-                           notes: str | None = None) -> dict[str, Any]:
+                           notes: str | None = None, execution_run_id: str | None = None) -> dict[str, Any]:
         if not title or len(title) > 120:
             raise ServiceError("title must be 1-120 characters.")
         if notes is not None and len(notes) > 2000:
@@ -719,6 +724,7 @@ class TwinieService:
             "dataset_spec_id": spec["spec_id"] if spec else None,
             "data_quality": self._quality.get(dataset_id) or (self._quality.get(parent) if parent else None),
             "regime": self._regime.get(dataset_id) or (self._regime.get(parent) if parent else None),
+            **({"execution_run_id": execution_run_id} if execution_run_id is not None else {}),
         }
         saved = self.investigations.add(record)
         try:  # the investigation is already saved; a memory failure must not undo or fail that
@@ -824,9 +830,11 @@ class TwinieService:
         from twinie.application.execution import ExecutionRecorder
         from twinie.application.workflow import WORKFLOW, run_investigation, validate_request
 
+        self._require_factory(dataset_id, "The unified investigation")
         meta, _ = validate_request(self, dataset_id, treatment, outcome, routing_decision_id=options.get("routing_decision_id"),
                                    diagnostic_controls=options.get("diagnostic_controls"),
-                                   diagnostic_windows=options.get("diagnostic_windows"), title=options.get("title"))
+                                   diagnostic_windows=options.get("diagnostic_windows"), title=options.get("title"),
+                                   engineer_graph_id=options.get("engineer_graph_id"))
         with self._lock:  # check and register together, or two requests could both pass the limit
             live = sum(1 for r in self.executions.list() if r["overall_status"] == "RUNNING")
             if live >= self._MAX_LIVE_RUNS:

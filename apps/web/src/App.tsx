@@ -13,6 +13,7 @@ import { Results } from "./pages/Results";
 import { Telemetry } from "./pages/Telemetry";
 import { Welcome } from "./pages/Welcome";
 import { Toasts } from "./components/ui";
+import { CopilotDock } from "./components/InvestigationCopilot";
 import { SessionProvider, useSession, type Page } from "./state";
 
 const I = (d: string) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false"><path d={d} /></svg>;
@@ -60,7 +61,7 @@ function Shell() {
     return () => window.removeEventListener("keydown", onKey);
   }, [navOpen]);
   const navigate = (p: Exclude<Page, "welcome">) => {
-    if (p === "history") setOpenId(null);
+    setOpenId(null);
     setNavOpen(false);
     go(p);
   };
@@ -114,6 +115,7 @@ function Shell() {
         {page === "history" && <History openId={openId} onOpen={setOpenId} />}
         {page === "memory" && <Memory onOpenInvestigation={openInvestigation} />}
       </main>
+      <CopilotDock openInvestigationId={openId} />
       <Toasts />
     </div>
   );

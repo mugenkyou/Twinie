@@ -51,7 +51,7 @@ def compare_regimes(a: RegimeMetadata, b: RegimeMetadata, variables: list[str]) 
     for side, r in (("historical", a), ("current", b)):
         hit = sorted(set(r.regime_affected_variables) & set(variables))
         if r.regime_assessment_status == "CHANGE_DETECTED" and hit:
-            notes.append(f"the {side} investigation's own regime check detected a shift in {hit}")
+            notes.append(f"the {side} investigation's own regime check detected a shift in {', '.join(hit)}")
     if a.operating_summary is None or b.operating_summary is None:
         if different:
             return RegimeComparison(verdict="different", reasons=different + notes)
@@ -74,9 +74,9 @@ def compare_regimes(a: RegimeMetadata, b: RegimeMetadata, variables: list[str]) 
     if different:
         return RegimeComparison(verdict="different", reasons=different + notes)
     if not checked:
-        return RegimeComparison(verdict="unknown", reasons=[f"no recorded statistics for {variables}"] + notes)
+        return RegimeComparison(verdict="unknown", reasons=[f"no recorded statistics for {', '.join(variables)}"] + notes)
     return RegimeComparison(verdict="compatible", reasons=[
-        f"ranges of {checked} overlap with standardized mean differences <= {SMD_THRESHOLD}"] + notes)
+        f"ranges of {', '.join(checked)} overlap with standardized mean differences <= {SMD_THRESHOLD}"] + notes)
 
 
 def contradiction(a: Evidence, b: Evidence, claim_id: str) -> Contradiction | None:
@@ -92,14 +92,14 @@ def contradiction(a: Evidence, b: Evidence, claim_id: str) -> Contradiction | No
     if regime.verdict == "different":
         kind, why = "regime_difference", "the data come from different operating conditions: " + "; ".join(regime.reasons)
     elif differs:
-        kind, why = "assumption_difference", f"the analyses used different assumptions or methods: {differs}"
+        kind, why = "assumption_difference", f"the analyses used different assumptions or methods: {', '.join(differs)}"
     elif regime.verdict == "unknown" or missing:
         kind, why = "missing_information", ("the disagreement cannot be explained from recorded metadata "
-                                            f"(regime: {regime.verdict}; unrecorded analysis choices: {missing or 'none'})")
+                                            f"(regime: {regime.verdict}; unrecorded analysis choices: {', '.join(missing) or 'none'})")
     else:
         kind, why = "genuine_disagreement", "regimes are compatible and the same assumptions were used"
     if differs and kind != "assumption_difference":
-        why += f"; analysis choices also differ: {differs}"
+        why += f"; analysis choices also differ: {', '.join(differs)}"
     return Contradiction(claim_id=claim_id, evidence_a=a.evidence_id, evidence_b=b.evidence_id,
                          directions=[da, db], kind=kind, explanation=f"{head}; {why}.", regime=regime)
 
@@ -110,14 +110,14 @@ def _auto_status(evidence: list[Evidence], contradictions: list[Contradiction]) 
     identified = [e for e in evidence if e.identification_status == "IDENTIFIED"]
     if not identified:
         statuses = sorted({e.identification_status for e in evidence})
-        return "unidentified", f"No saved investigation identified this effect (identification: {statuses})."
+        return "unidentified", f"No saved investigation identified this effect (identification: {', '.join(statuses)})."
     unresolved = [c for c in contradictions if c.kind in ("genuine_disagreement", "missing_information")]
     if unresolved:
         return "contested", "Opposing effect directions that recorded metadata does not explain: " + \
             "; ".join(f"{c.evidence_a} vs {c.evidence_b} ({c.kind})" for c in unresolved)
     supporting = [e.evidence_id for e in identified if excludes_zero(e)]
     if supporting:
-        return "supported", f"Identified and estimated with a confidence interval excluding zero in {supporting}."
+        return "supported", f"Identified and estimated with a confidence interval excluding zero in {', '.join(supporting)}."
     if any(e.estimate_status == "ESTIMATED" for e in identified):
         return "proposed", "Identified and estimated, but every confidence interval includes zero."
     return "proposed", "Identified, but no estimate has been recorded (not run, or the estimator abstained)."
@@ -160,15 +160,15 @@ def replay_claim(claim_id: str, evidence: list[Evidence], reviews: list[ClaimRev
     first = (evidence or [None])[0]
     warnings = []
     if excluded:
-        warnings.append(f"Evidence {excluded} does not match its stored digest and is not counted.")
+        warnings.append(f"Evidence {', '.join(excluded)} does not match its stored digest and is not counted.")
     if any(r.integrity == "mismatch" for r in reviews):
         warnings.append("A review record does not match its stored digest and is ignored.")
     unverified = [e.evidence_id for e in counted if e.investigation_integrity == "unverified"]
     if unverified:
-        warnings.append(f"Evidence {unverified} comes from investigations saved before integrity digests existed.")
+        warnings.append(f"Evidence {', '.join(unverified)} comes from investigations saved before integrity digests existed.")
     ident = {e.identification_status for e in counted}
     if "IDENTIFIED" in ident and len(ident) > 1:
-        warnings.append(f"Investigations disagree on identifiability ({sorted(ident)}); "
+        warnings.append(f"Investigations disagree on identifiability ({', '.join(sorted(ident))}); "
                         "the claim rests only on those that identified the effect.")
     warnings += [f"{c.evidence_a} vs {c.evidence_b}: {c.explanation}" for c in contradictions
                  if c.kind in ("regime_difference", "assumption_difference")]

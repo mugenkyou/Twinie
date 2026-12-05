@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import type { Experiment, ExecutionSummary, OperationalMetrics } from "../api/types";
-import { ExecutionStudio } from "../components/ExecutionStudio";
+import { InvestigationPipeline } from "../components/InvestigationPipeline";
 import { Button, Callout, Disclosure, ErrorText, List, Panel, useAction } from "../components/ui";
 
 type Mode = "exact" | "reexecute" | "compare";
@@ -98,7 +98,7 @@ function Result({ r }: { r: Record<string, any> }) {
       <div className="stack" data-testid="result-exact">
         <p>Run <span className="mono">{r.run_id}</span> · stored integrity: <b>{r.integrity ?? "unknown"}</b> · {r.status}</p>
         <p className="muted">{r.note}</p>
-        {r.execution && <ExecutionStudio rec={r.execution} title="Recorded execution" />}
+        {r.execution && <InvestigationPipeline rec={r.execution} mode="replay" title="Recorded execution" />}
       </div>
     </Panel>);
   if (r.mode === "reexecute") return (

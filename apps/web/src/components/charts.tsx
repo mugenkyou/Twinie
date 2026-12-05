@@ -89,7 +89,7 @@ export function TimeSeries({ name, values, stride, windows, events, height = 260
     const h = (ev: WheelEvent) => { ev.preventDefault(); zoomBy(ev.deltaY > 0 ? 1.15 : 1 / 1.15, idxAt(ev.clientX)); };
     el.addEventListener("wheel", h, { passive: false });
     return () => el.removeEventListener("wheel", h);
-  });
+  }, [n, view]);
   if (!e || n < 2) return <div className="empty">No numeric samples for {name}.</div>;
   const txt = { fill: "#55594f", fontSize: 11.5, fontFamily: "Inter, Segoe UI, sans-serif" };
   return (

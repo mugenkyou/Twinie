@@ -15,20 +15,24 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 import json
+import math
 import os
 import time
 from pathlib import Path
-from typing import Iterator, Optional
+from typing import Any, Iterator, Optional
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from twinie import __version__ as TWINIE_VERSION
 from twinie.application.service import ServiceError, TwinieService
 from twinie.context.spec import DatasetSpec
 from twinie.memory.models import ClaimView, Contradiction, Evidence
 
+from . import copilot as C
 from . import schemas as S
 
 _STATUS = {"not_found": 404, "invalid": 400, "too_large": 413, "busy": 429}
@@ -75,6 +79,25 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
             allow_headers=["*"],
         )
     app.state.service = service
+
+    @app.exception_handler(RequestValidationError)
+    def _validation_error_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
+        def _clean(obj: Any) -> Any:
+            if isinstance(obj, float):
+                return obj if math.isfinite(obj) else repr(obj)
+            if isinstance(obj, dict):
+                return {k: _clean(v) for k, v in obj.items()}
+            if isinstance(obj, (list, tuple)):
+                return [_clean(v) for v in obj]
+            return obj
+
+        detail = _clean(
+            jsonable_encoder(
+                exc.errors(),
+                custom_encoder={float: lambda v: v if math.isfinite(v) else repr(v)},
+            )
+        )
+        return JSONResponse(status_code=422, content={"detail": detail})
 
     # ------------------------------------------------------------------ system
     @app.get("/api/health", response_model=S.Health)
@@ -316,7 +339,10 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
                     cursor = e["sequence"]
                     yield f"id: {cursor}\nevent: execution\ndata: {json.dumps(e)}\n\n"
                 rec = service.get_execution(run_id)
-                if rec["overall_status"] != "RUNNING" and not events:
+                if rec["overall_status"] != "RUNNING":
+                    for e in service.execution_events(run_id, cursor):
+                        cursor = e["sequence"]
+                        yield f"id: {cursor}\nevent: execution\ndata: {json.dumps(e)}\n\n"
                     yield "event: end\ndata: {}\n\n"
                     return
                 idle = 0.0 if events else idle + 0.25
@@ -439,6 +465,79 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
     @app.get("/api/memory/contradictions", response_model=list[Contradiction])
     def list_contradictions():
         return service.memory_contradictions()
+
+    # ------------------------------------------------------------------ engineer-declared DAGs & conditional predictions
+    @app.post("/api/datasets/{dataset_id}/engineer-graphs")
+    def register_engineer_graph(dataset_id: str, req: S.EngineerGraphRequest):
+        with _service_errors():
+            return service.context.register_engineer_graph(
+                dataset_id,
+                version=req.version,
+                variables=req.variables,
+                edges=[e.model_dump() for e in req.edges],
+                author=req.author,
+                source_reference=req.source_reference,
+                assumptions=req.assumptions,
+                graph_id=req.graph_id,
+            )
+
+    @app.get("/api/datasets/{dataset_id}/engineer-graphs")
+    def list_engineer_graphs(dataset_id: str):
+        with _service_errors():
+            return service.context.list_engineer_graphs(dataset_id)
+
+    @app.get("/api/engineer-graphs/{graph_id}")
+    def get_engineer_graph(graph_id: str):
+        with _service_errors():
+            return service.context.get_engineer_graph(graph_id)
+
+    @app.post("/api/datasets/{dataset_id}/engineer-graphs/{graph_id}/conditional-predictions")
+    def predict_conditional(dataset_id: str, graph_id: str, req: S.ConditionalPredictionRequest):
+        with _service_errors():
+            return service.context.predict_conditional(
+                dataset_id,
+                graph_id,
+                treatment=req.treatment,
+                outcome=req.outcome,
+                baseline_value=req.baseline_value,
+                target_value=req.target_value,
+                single_regime_confirmed=req.single_regime_confirmed,
+                temporal_continuity_confirmed=req.temporal_continuity_confirmed,
+                seed=req.seed,
+            )
+
+    @app.get("/api/datasets/{dataset_id}/conditional-predictions")
+    def list_conditional_predictions(dataset_id: str):
+        with _service_errors():
+            return service.context.list_conditional_predictions(dataset_id)
+
+    @app.get("/api/conditional-predictions/{prediction_id}")
+    def get_conditional_prediction(prediction_id: str):
+        with _service_errors():
+            return service.context.get_conditional_prediction(prediction_id)
+
+    # ------------------------------------------------------------------ Gemini investigation copilot (server-side only)
+    @app.get("/api/copilot/status")
+    def copilot_status():
+        return C.copilot_status()
+
+    @app.post("/api/copilot/chat")
+    def copilot_chat(req: S.CopilotChatRequest):
+        with _service_errors():
+            try:
+                return C.ask_copilot(
+                    service,
+                    question=req.question,
+                    dataset_id=req.dataset_id,
+                    run_id=req.run_id,
+                    investigation_id=req.investigation_id,
+                    compare_investigation_id=req.compare_investigation_id,
+                    history=[t.model_dump() for t in req.history],
+                )
+            except C.CopilotConfigError as exc:
+                raise HTTPException(503, str(exc)) from exc
+            except C.CopilotUpstreamError as exc:
+                raise HTTPException(502, str(exc)) from exc
 
     return app
 

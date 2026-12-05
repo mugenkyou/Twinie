@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import json
 import logging
+import math
 import re
 from pathlib import Path
 import threading
@@ -65,7 +66,10 @@ class ExecutionRecorder:
 
     # ---- internals
     def _stage(self, name: str) -> dict[str, Any]:
-        return next(s for s in self.record["stages"] if s["stage_name"] == name)
+        for s in self.record["stages"]:
+            if s["stage_name"] == name:
+                return s
+        raise KeyError(f"Unknown execution stage: {name}")
 
     def event(self, type_: str, stage: str | None = None, payload: dict[str, Any] | None = None) -> None:
         with self._lock:
@@ -137,6 +141,16 @@ class ExecutionRecorder:
             return json.loads(json.dumps(self.record))
 
 
+def _sanitize_non_finite(obj: Any) -> Any:
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if isinstance(obj, dict):
+        return {k: _sanitize_non_finite(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_sanitize_non_finite(v) for v in obj]
+    return obj
+
+
 class ExecutionRegistry:
     """Live recorders in memory plus their durable JSON files, so a refreshed browser can recover a run."""
 
@@ -154,7 +168,12 @@ class ExecutionRegistry:
             self.directory.mkdir(parents=True, exist_ok=True)
             path = self.directory / f"exec_{rec.run_id}.json"
             tmp = path.with_suffix(f".{threading.get_ident()}.tmp")
-            tmp.write_text(json.dumps(rec.record, allow_nan=False), encoding="utf-8")
+            try:
+                payload = json.dumps(rec.record, allow_nan=False)
+            except ValueError:
+                log.warning("Sanitizing non-finite float before persisting execution record %s", rec.run_id)
+                payload = json.dumps(_sanitize_non_finite(rec.record), allow_nan=False)
+            tmp.write_text(payload, encoding="utf-8")
             tmp.replace(path)
         except OSError:
             log.exception("Could not persist execution record %s", rec.run_id)

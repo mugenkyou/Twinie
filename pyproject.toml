@@ -26,6 +26,7 @@ dev = [
 api = [
     "fastapi>=0.115,<1",
     "uvicorn>=0.30",
+    "google-genai>=1.0",
 ]
 
 [tool.setuptools.packages.find]

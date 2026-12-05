@@ -78,23 +78,58 @@ def reexecute(svc: TwinieService, run_id: str) -> dict[str, Any]:
                                  "changed": sorted(k for k in set(old_e) & set(new_e) if old_e[k] != new_e[k])},
             "original_estimate": eo, "new_estimate": en,
             "durations_ms": {"original": ex.get("duration_ms"), "new": new["execution"]["duration_ms"]},
-            "discovery_recomputed": not (disc_stage.get("output_reference") or {}).get("served_from_cache", False),
+            "discovery_recomputed": disc_stage.get("status") not in ("SKIPPED", "PENDING") and not (disc_stage.get("output_reference") or {}).get("served_from_cache", False),
             "note": "Discovery is seeded, so an identical configuration on identical data is expected to reproduce; "
                     "any difference listed above is a real difference, not noise added by the lab."}
 
 
 def _ground_truth(svc: TwinieService, run: dict[str, Any]) -> dict[str, Any] | None:
     """Skeleton and orientation scores against the simulator's known graph. Only for simulator-generated data."""
-    meta = svc._datasets.get(run["dataset_id"]) or {}
+    meta = svc._datasets.get(run["dataset_id"]) or run.get("dataset") or {}
     if not meta.get("synthetic") or not (run.get("discovery") or {}).get("report_id"):
         return None
     from twinie.evaluation.discovery.benchmark import derive_latent_projected_edges, score_discovery_report
+    from twinie.engine.discovery import DiscoveredEdge, DiscoveryReport
     from twinie.engine.simulator import GroundTruthSpec, load_simulator_config
     from importlib import resources
 
     with resources.as_file(resources.files("twinie").joinpath("configs", "simulator.yaml")) as p:
         spec = GroundTruthSpec.from_config(load_simulator_config(p))
-    report = svc.registry.get_report(run["discovery"]["report_id"])
+    try:
+        report = svc.registry.get_report(run["discovery"]["report_id"])
+    except (KeyError, LookupError):
+        rep_dict = (run.get("discovery") or {}).get("report")
+        if not isinstance(rep_dict, dict):
+            return None
+        edges = tuple(
+            DiscoveredEdge(
+                source=e["source"], target=e["target"],
+                source_endpoint=e["source_endpoint"], target_endpoint=e["target_endpoint"],
+                notation=e["notation"],
+            )
+            for e in (rep_dict.get("edges") or [])
+        )
+        report = DiscoveryReport(
+            status=rep_dict.get("status", "UNKNOWN"),
+            algorithm=rep_dict.get("algorithm", ""),
+            ci_test=rep_dict.get("ci_test", ""),
+            alpha=float(rep_dict.get("alpha", 0.05)),
+            n_rows_input=int(rep_dict.get("n_rows_input", 0)),
+            n_rows_used=int(rep_dict.get("n_rows_used", 0)),
+            variables=tuple(rep_dict.get("variables") or ()),
+            edges=edges,
+            sampling_strategy=rep_dict.get("sampling_strategy", "uniform"),
+            subsampled=bool(rep_dict.get("subsampled", False)),
+            regime_label=rep_dict.get("regime_label"),
+            enforce_setpoint_tiers=bool(rep_dict.get("enforce_setpoint_tiers", False)),
+            assumptions=tuple(rep_dict.get("assumptions") or ()),
+            limitations=tuple(rep_dict.get("limitations") or ()),
+            reason=rep_dict.get("reason"),
+            min_detectable_effect=rep_dict.get("min_detectable_effect"),
+            effective_sample_size=bool(rep_dict.get("effective_sample_size", False)),
+            boundary_evidence=rep_dict.get("boundary_evidence"),
+            exogenous_variables=tuple(rep_dict.get("exogenous_variables") or ()),
+        )
     sc = score_discovery_report(report, derive_latent_projected_edges(spec, variables=tuple(report.variables)))
     keys = ("skeleton_precision", "skeleton_recall", "skeleton_f1", "fully_oriented_rate", "ambiguity_rate",
             "incompatible_rate", "definite_ancestral_claims", "false_definite_ancestral_claims", "false_definite_claim_edges")

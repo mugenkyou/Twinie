@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
-import type { Investigation, InvestigationSummary } from "../api/types";
+import type { ExecutionRecord, Investigation, InvestigationSummary } from "../api/types";
+import { InvestigationPipeline } from "../components/InvestigationPipeline";
 import { EstimateView, IdentificationView, ProvenanceView } from "../components/Report";
 import type { ReactNode } from "react";
 import { Button, Callout, Empty, ErrorText, KV, Metric, Panel, StatusBadge, useAction } from "../components/ui";
@@ -11,8 +12,18 @@ const INTEGRITY: Record<Investigation["integrity"], { tone: "info" | "warning" |
   mismatch: { tone: "critical", text: "The file on disk was modified after it was saved. Do not rely on these values." },
 };
 import { GraphExplorer } from "./Graph";
+import { useOptionalSession } from "../state";
 
 export function InvestigationReport({ inv }: { inv: Investigation }) {
+  const session = useOptionalSession();
+  const [execRec, setExecRec] = useState<ExecutionRecord | null>(null);
+  useEffect(() => {
+    setExecRec(null);
+    if (!inv.execution_run_id) return;
+    let active = true;
+    api.execution(inv.execution_run_id).then((r) => { if (active) setExecRec(r); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [inv.execution_run_id]);
   return (
     <div className="stack" data-testid="investigation-report">
       <div className="page-head">
@@ -58,7 +69,13 @@ export function InvestigationReport({ inv }: { inv: Investigation }) {
         </Panel>
       </div>
       <h2>Causal graph used</h2>
-      <GraphExplorer discovery={inv.discovery} />
+      <GraphExplorer discovery={inv.discovery} allowPreview={Boolean(session?.s.datasets.some((d) => d.dataset_id === inv.discovery.dataset_id))} />
+      {execRec && (
+        <>
+          <h2>Execution pipeline recorded at save time</h2>
+          <InvestigationPipeline rec={execRec} mode="persisted" title="Saved execution pipeline" />
+        </>
+      )}
     </div>
   );
 }
@@ -117,7 +134,7 @@ export function History({ openId, onOpen }: { openId: string | null; onOpen: (id
       </div>
       <ErrorText error={listLoad.error} />
       <form className="row" style={{ marginBottom: 12 }} onSubmit={(event) => { event.preventDefault(); setQuery(q.trim()); }}>
-        <input type="search" aria-label="Search investigations" placeholder="ID, dataset, equipment, variable or date" value={q} onChange={(e) => setQ(e.target.value)} maxLength={200} />
+        <input type="search" aria-label="Search investigations" placeholder="ID, dataset, equipment, variable or date" value={q} onChange={(e) => setQ(e.target.value)} maxLength={200} style={{ flex: "1 1 280px", maxWidth: 420 }} />
         <button className="btn" type="submit" disabled={listLoad.busy}>Search</button>
         {query && <Button onClick={() => { setQ(""); setQuery(""); }}>Clear</Button>}
       </form>

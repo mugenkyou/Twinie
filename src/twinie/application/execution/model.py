@@ -11,12 +11,14 @@ from __future__ import annotations
 EXECUTION_VERSION = "execution_v1"
 
 STAGE_ORDER = ("dataset", "quality", "regime", "routing", "discovery", "model", "identification", "estimation",
-               "diagnostics", "memory", "persistence")
+               "diagnostics", "simulation", "memory", "persistence")
 DEPENDENCIES: dict[str, tuple[str, ...]] = {
     "dataset": (), "quality": ("dataset",), "regime": ("quality",), "routing": ("quality", "regime"),
     "discovery": ("routing",), "model": ("discovery",), "identification": ("model",), "estimation": ("identification",),
-    "diagnostics": ("identification", "regime"), "memory": ("identification", "estimation"),
-    "persistence": ("identification", "estimation", "diagnostics", "memory"),
+    "diagnostics": ("identification", "regime"),
+    "simulation": ("identification", "estimation"),
+    "memory": ("identification", "estimation"),
+    "persistence": ("identification", "estimation", "diagnostics", "simulation", "memory"),
 }
 assert tuple(DEPENDENCIES) == STAGE_ORDER
 

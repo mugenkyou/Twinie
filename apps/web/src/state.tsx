@@ -28,10 +28,13 @@ export interface Session {
   model: ModelResult | null;
   identification: IdentificationResult | null;
   estimate: EstimateResult | null;
+  activeRunId?: string | null;
+  activeInvestigationId?: string | null;
 }
 
 const EMPTY: Session = {
   datasets: [], dataset: null, quality: {}, regime: {}, discovery: null, model: null, identification: null, estimate: null,
+  activeRunId: null, activeInvestigationId: null,
 };
 
 interface Ctx {
@@ -45,6 +48,8 @@ interface Ctx {
   setDiscovery: (d: DiscoveryResult, m: ModelResult) => void;
   setIdentification: (i: IdentificationResult) => void;
   setEstimate: (e: EstimateResult) => void;
+  setActiveRunId: (id: string | null) => void;
+  setActiveInvestigationId: (id: string | null) => void;
 }
 
 const SessionCtx = createContext<Ctx | null>(null);
@@ -86,8 +91,14 @@ export function SessionProvider({ children, initialPage, initial, syncUrl = fals
     setDiscovery: (d, m) => setS((x) => ({ ...x, discovery: d, model: m, identification: null, estimate: null })),
     setIdentification: (i) => setS((x) => ({ ...x, identification: i, estimate: null })),
     setEstimate: (e) => setS((x) => ({ ...x, estimate: e })),
+    setActiveRunId: (id) => setS((x) => ({ ...x, activeRunId: id })),
+    setActiveInvestigationId: (id) => setS((x) => ({ ...x, activeInvestigationId: id })),
   };
   return <SessionCtx.Provider value={ctx}>{children}</SessionCtx.Provider>;
+}
+
+export function useOptionalSession(): Ctx | null {
+  return useContext(SessionCtx);
 }
 
 export function useSession(): Ctx {

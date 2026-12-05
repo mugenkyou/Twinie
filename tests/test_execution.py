@@ -59,6 +59,11 @@ def test_every_run_carries_a_complete_execution_record(env) -> None:
         for d in deps:
             assert _ts(by[d]["finished_at"]) <= _ts(by[name]["started_at"]), (d, name)
     assert by["discovery"]["duration_ms"] > by["quality"]["duration_ms"]  # discovery really is the expensive stage
+    # routing stage carries real backend NeuroRoute candidate counts and evaluation details
+    routing_out = by["routing"]["output_reference"]
+    assert routing_out["candidates_evaluated"] == len(env["done"]["routing"]["candidates"])
+    assert len(routing_out["candidates"]) == routing_out["candidates_evaluated"]
+    assert routing_out["selected_candidate"] == env["done"]["routing"]["selected_candidate"]
 
 
 def test_events_are_ordered_numbered_and_match_the_stages(env) -> None:
@@ -199,3 +204,18 @@ def test_operational_metrics_withhold_percentiles_until_enough_samples(env) -> N
     assert m["stage_duration_ms"]["discovery"]["max"] >= m["stage_duration_ms"]["quality"]["min"]
     from twinie.evaluation.replay.lab import _stats
     assert {"p50", "p95"} <= set(_stats([float(i) for i in range(25)]))
+
+
+def test_skip_rest_closes_memory_and_unknown_stage_raises_keyerror(env) -> None:
+    from twinie.application.execution import ExecutionRecorder
+
+    ask = _rest(env["client"], "POST", "/api/investigate", {
+        "dataset_id": env["pre"]["dataset_id"], "treatment": "coolant_setpoint", "outcome": "temperature",
+        "setpoints_exogenous_confirmed": True,
+    })
+    assert all(s["status"] != "PENDING" for s in ask["execution"]["stages"])
+    mem = next(s for s in ask["execution"]["stages"] if s["stage_name"] == "memory")
+    assert mem["status"] == "SKIPPED"
+    rec = ExecutionRecorder(None, env["pre"]["dataset_id"], "coolant_setpoint", "temperature", None, workflow_version="test")
+    with pytest.raises(KeyError):
+        rec._stage("nonexistent_stage")

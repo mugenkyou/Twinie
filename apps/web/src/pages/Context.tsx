@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
-import type { Capabilities, EventAlignment, EventSetSummary, Recommendation, SnapshotComparison, SnapshotSummary } from "../api/types";
+import type { Capabilities, ConditionalPredictionReport, EngineerDeclaredGraph, EventAlignment, EventSetSummary, Recommendation, SnapshotComparison, SnapshotSummary } from "../api/types";
 import { Button, Callout, Empty, ErrorText, List, Panel, StatusBadge, fmt, toast, useAction } from "../components/ui";
 import { useSession } from "../state";
 
@@ -217,6 +217,139 @@ function RecommendationPanel({ id, identificationId, treatment, outcome }: { id:
   );
 }
 
+function EngineerGraphPanel({ id }: { id: string }) {
+  const [graphs, setGraphs] = useState<EngineerDeclaredGraph[]>([]);
+  const [preds, setPreds] = useState<ConditionalPredictionReport[]>([]);
+  const [graphId, setGraphId] = useState("");
+  const [author, setAuthor] = useState("");
+  const [sourceRef, setSourceRef] = useState("");
+  const [edgesJson, setEdgesJson] = useState("");
+  const [assumptionsText, setAssumptionsText] = useState("");
+  const [treatment, setTreatment] = useState("coolant_setpoint");
+  const [outcome, setOutcome] = useState("temperature");
+  const [baselineVal, setBaselineVal] = useState("");
+  const [targetVal, setTargetVal] = useState("");
+  const [singleRegime, setSingleRegime] = useState(false);
+  const [continuity, setContinuity] = useState(false);
+  const act = useAction();
+
+  const refresh = (preferredId?: string) => {
+    api.engineerGraphs(id).then((list) => {
+      setGraphs(list);
+      setGraphId((cur) => preferredId ?? (list.some((g) => g.graph_id === cur) ? cur : list[0]?.graph_id ?? ""));
+    }).catch(() => undefined);
+    api.conditionalPredictions(id).then(setPreds).catch(() => undefined);
+  };
+  useEffect(() => {
+    setGraphs([]);
+    setPreds([]);
+    setGraphId("");
+    refresh();
+  }, [id]);
+
+  const register = () => act.run(async () => {
+    const parsedEdges = parseJsonInput(edgesJson, "Edges");
+    if (!Array.isArray(parsedEdges)) throw new Error("Edges must be a JSON list of {source, target}.");
+    const vars = Array.from(new Set(parsedEdges.flatMap((e: any) => [String(e.source), String(e.target)])));
+    const created = await api.registerEngineerGraph(id, {
+      version: "1.0.0",
+      variables: vars,
+      edges: parsedEdges,
+      author: author.trim(),
+      source_reference: sourceRef.trim(),
+      assumptions: assumptionsText.split("\n").map((x) => x.trim()).filter(Boolean),
+    });
+    toast(`Engineer DAG ${created.graph_id} registered`);
+    setGraphId(created.graph_id);
+    refresh(created.graph_id);
+  });
+
+  const predict = () => act.run(async () => {
+    const rep = await api.predictConditional(id, graphId, {
+      treatment: treatment.trim(),
+      outcome: outcome.trim(),
+      baseline_value: Number(baselineVal),
+      target_value: Number(targetVal),
+      single_regime_confirmed: singleRegime,
+      temporal_continuity_confirmed: continuity,
+    });
+    toast(`Conditional prediction ${rep.status.toLowerCase()}`);
+    refresh();
+  });
+
+  return (
+    <Panel title="Engineer-declared DAGs & conditional predictions">
+      <div className="stack">
+        <p className="muted" style={{ margin: 0 }}>
+          Explicit domain assumptions (<code>ENGINEER_DECLARED</code>). Kept separate from discovered causal PAGs; predictions are conditional on declared assumptions and are never causal identification.
+        </p>
+        <div className="grid cols-2">
+          <label className="field">Author<input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="e.g. Dr. A. Rao" /></label>
+          <label className="field">Source reference<input value={sourceRef} onChange={(e) => setSourceRef(e.target.value)} placeholder="e.g. P&ID-204" /></label>
+        </div>
+        <label className="field">Directed edges (JSON array of {"{source, target}"})
+          <textarea rows={3} value={edgesJson} onChange={(e) => setEdgesJson(e.target.value)} placeholder='[{"source":"coolant_setpoint","target":"coolant_flow"},{"source":"coolant_flow","target":"temperature"}]' />
+        </label>
+        <label className="field">Explicit assumptions (one per line)
+          <textarea rows={2} value={assumptionsText} onChange={(e) => setAssumptionsText(e.target.value)} placeholder="Linear additive cooling mechanism within operating window" />
+        </label>
+        <div className="row">
+          <Button busy={act.busy} disabled={!author.trim() || !sourceRef.trim() || !edgesJson.trim() || !assumptionsText.trim()} onClick={register}>
+            Register engineer DAG
+          </Button>
+        </div>
+        {graphs.length > 0 && (
+          <div className="stack" style={{ borderTop: "1px solid var(--border)", paddingTop: 12 }}>
+            <div className="grid cols-2">
+              <label className="field">Declared graph
+                <select value={graphId} onChange={(e) => setGraphId(e.target.value)}>
+                  {graphs.map((g) => <option key={g.graph_id} value={g.graph_id}>{g.graph_id} v{g.version} · {g.author}</option>)}
+                </select>
+              </label>
+              <div className="grid cols-2">
+                <label className="field">Treatment<input value={treatment} onChange={(e) => setTreatment(e.target.value)} /></label>
+                <label className="field">Outcome<input value={outcome} onChange={(e) => setOutcome(e.target.value)} /></label>
+              </div>
+            </div>
+            <div className="grid cols-2">
+              <label className="field">Baseline value<input inputMode="decimal" value={baselineVal} onChange={(e) => setBaselineVal(e.target.value)} placeholder="e.g. 21.0" /></label>
+              <label className="field">Target value<input inputMode="decimal" value={targetVal} onChange={(e) => setTargetVal(e.target.value)} placeholder="e.g. 24.0" /></label>
+            </div>
+            <label className="check"><input type="checkbox" checked={singleRegime} onChange={(e) => setSingleRegime(e.target.checked)} />
+              <span>Single operating regime confirmed (required assumption)</span></label>
+            <label className="check"><input type="checkbox" checked={continuity} onChange={(e) => setContinuity(e.target.checked)} />
+              <span>Temporal continuity confirmed (required assumption)</span></label>
+            <div className="row">
+              <Button busy={act.busy} disabled={!graphId || baselineVal === "" || targetVal === ""} onClick={predict}>
+                Run conditional prediction
+              </Button>
+            </div>
+          </div>
+        )}
+        <ErrorText error={act.error} />
+        {preds.length > 0 && (
+          <div className="scroll-x">
+            <table>
+              <thead><tr><th>Prediction</th><th>Status</th><th>Contrast</th><th>Paired difference</th><th>Detail</th></tr></thead>
+              <tbody>
+                {preds.map((p) => (
+                  <tr key={p.prediction_id}>
+                    <td className="mono">{p.prediction_id}</td>
+                    <td><StatusBadge status={p.status} /></td>
+                    <td className="mono">{p.treatment} {p.baseline_value} → {p.target_value} ({p.outcome})</td>
+                    <td className="mono">{p.paired_difference != null ? fmt(p.paired_difference) : "—"}</td>
+                    <td>{p.reasons.map((r) => r.message).join("; ") || "Conditional on declared DAG only (not a CI)"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
 export function Context() {
   const { s, go } = useSession();
   if (!s.dataset) return <Empty title="Load a dataset first" action={<Button primary onClick={() => go("telemetry")}>Go to Telemetry</Button>}>The specification, events, snapshots and recommendations all belong to one dataset.</Empty>;
@@ -234,6 +367,7 @@ export function Context() {
       <SpecificationPanel id={id} />
       <EventsPanel id={id} />
       <SnapshotsPanel id={id} reportId={s.discovery?.report_id ?? null} />
+      <EngineerGraphPanel id={id} />
       <RecommendationPanel id={id} identificationId={ident?.identification_id ?? null}
         treatment={ident?.identification.treatment ?? "coolant_setpoint"} outcome={ident?.identification.outcome ?? "temperature"} />
     </div>
