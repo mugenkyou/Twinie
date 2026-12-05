@@ -30,7 +30,7 @@ import uuid
 import pandas as pd
 
 from twinie.application.context import ContextService
-from twinie.application.investigations import InvestigationStore
+from twinie.application.investigations import InvestigationStore, investigation_summary
 from twinie.application.session import SessionRegistry
 from twinie.engine.causal_model.builder import canonical_edges, compute_dataset_fingerprint
 from twinie.engine.discovery.config import DiscoveryConfig
@@ -702,6 +702,7 @@ class TwinieService:
                                "identification and estimate must come from one analysis chain.")
         scm = self._scm(model_id, dataset_id, report_id)
         parent = ds["parent_dataset_id"]
+        spec = self.context.get_specification(dataset_id)
         i = ident["identification"]
         record = {
             "investigation_id": f"inv_{uuid.uuid4().hex[:12]}", "title": title, "notes": notes, "created_at": _now(),
@@ -709,8 +710,13 @@ class TwinieService:
             "identification_id": identification_id, "estimate_id": estimate_id,
             "treatment": i["treatment"], "outcome": i["outcome"], "identification_status": i["status"],
             "estimate_status": est["estimate"]["status"] if est else None,
+            "evidence_class": est["estimate"].get("evidence_class") if est else None,
             "ci_test": rep["config"]["ci_test"], "setpoint_exogeneity_assumed": rep["setpoint_exogeneity_assumed"],
             "dataset": ds, "discovery": rep, "scm": scm.to_dict(), "identification": i, "estimate": est,
+            "dataset_label": ds.get("label"),
+            "parent_dataset_label": self.get_dataset(parent).get("label") if parent else None,
+            "process_context": spec["spec"]["name"] if spec else None,
+            "dataset_spec_id": spec["spec_id"] if spec else None,
             "data_quality": self._quality.get(dataset_id) or (self._quality.get(parent) if parent else None),
             "regime": self._regime.get(dataset_id) or (self._regime.get(parent) if parent else None),
         }
@@ -727,8 +733,20 @@ class TwinieService:
             raise ServiceError(f"Unknown investigation_id {investigation_id!r}.", "not_found")
         return record
 
-    def list_investigations(self) -> list[dict[str, Any]]:
-        return self.investigations.list()
+    def list_investigations(self, query: str | None = None) -> list[dict[str, Any]]:
+        """Search saved metadata only, then return the same summary to REST and MCP."""
+        if query is not None and len(query) > 200:
+            raise ServiceError("Investigation search is limited to 200 characters.")
+        terms = (query or "").casefold().split()
+        results = []
+        for record in self.investigations.list():
+            summary = investigation_summary(record)
+            columns = (record.get("dataset") or {}).get("columns") or []
+            fields = (*summary.values(), *columns, record.get("notes"))
+            searchable = " ".join(str(field).casefold() for field in fields if field is not None)
+            if all(term in searchable for term in terms):
+                results.append(summary)
+        return results
 
     def compare_investigations(self, investigation_a: str, investigation_b: str) -> dict[str, Any]:
         """Side-by-side differences of two saved investigations. Descriptive only: no statistical test."""

@@ -158,6 +158,9 @@ def _save(call, ds_id: str, chain: dict, title: str) -> dict:
 
 def test_investigations_are_shared_compared_and_write_once(both) -> None:
     server, client, data_dir = both["server"], both["client"], both["data_dir"]
+    spec = server.service.context.attach_specification(both["mcp_parent"]["dataset_id"], {
+        "name": "Line A Pump 7", "variables": [{"id": "temperature", "description": "Pump temperature"}],
+    })
     via_mcp = _save(lambda a: _mcp(server, "save_investigation", a), both["mcp_ds"]["dataset_id"], both["mcp"], "mcp")
     via_rest = _save(lambda a: _rest(client, "POST", "/api/investigations", a), both["rest_ds"]["dataset_id"],
                      both["rest"], "rest")
@@ -170,6 +173,18 @@ def test_investigations_are_shared_compared_and_write_once(both) -> None:
     assert got["estimate"]["estimate"] == both["mcp"]["questions"][0][1]["estimate"]
     listed = _mcp(server, "list_investigations", {})["investigations"]
     assert via_mcp["investigation_id"] in {r["investigation_id"] for r in listed}
+    assert via_mcp["dataset_spec_id"] == spec["spec_id"]
+    query = f"PUMP 7 pre_shift machine_load {via_mcp['created_at'][:10]} {via_mcp['investigation_id']}"
+    rest_history = client.get("/api/investigations", params={"q": query})
+    assert rest_history.status_code == 200
+    (match,) = rest_history.json()
+    assert match["process_context"] == "Line A Pump 7" and match["evidence_class"] == "SIMULATOR_ONLY"
+    assert match["dataset_label"] == "pre_shift" and match["parent_dataset_label"]
+    assert _mcp(server, "list_investigations", {"q": query})["investigations"] == [match]
+    assert client.get("/api/investigations", params={"q": "missing_thing"}).json() == []
+    assert client.get("/api/investigations", params={"q": "x" * 201}).status_code == 422
+    with pytest.raises(ToolError, match="200 characters"):
+        _mcp(server, "list_investigations", {"q": "x" * 201})
     cmp = _mcp(server, "compare_investigations", {"investigation_a": via_mcp["investigation_id"],
                                                   "investigation_b": via_rest["investigation_id"]})
     assert cmp["same_question"] and cmp["same_data"] and cmp["same_model"]
@@ -183,6 +198,20 @@ def test_investigations_are_shared_compared_and_write_once(both) -> None:
     res = asyncio.run(server.read_resource(f"twinie://investigations/{via_mcp['investigation_id']}"))
     assert json.loads(res[0].content)["investigation_id"] == via_mcp["investigation_id"]
     assert hashlib.sha256(path.read_bytes()).hexdigest() == before  # reads never rewrite the record
+    legacy = json.loads(path.read_text(encoding="utf-8"))
+    for key in ("dataset_label", "parent_dataset_label", "process_context", "dataset_spec_id", "evidence_class", "integrity_sha256"):
+        legacy.pop(key, None)
+    legacy["estimate"]["estimate"].pop("evidence_class")
+    legacy["investigation_id"] = "inv_legacy"
+    legacy_path = path.with_name("inv_legacy.json")
+    original = json.dumps(legacy)
+    legacy_path.write_text(original, encoding="utf-8")
+    (legacy_summary,) = client.get("/api/investigations", params={"q": "inv_legacy"}).json()
+    assert legacy_summary["dataset_label"] == "pre_shift" and legacy_summary["integrity"] == "unverified"
+    assert legacy_summary["evidence_class"] is None and legacy_summary["process_context"] is None
+    legacy_report = _rest(client, "GET", "/api/investigations/inv_legacy")
+    assert legacy_report["estimate"]["estimate"]["assumptions"] == got["estimate"]["estimate"]["assumptions"]
+    assert legacy_path.read_text(encoding="utf-8") == original
     with pytest.raises(ToolError, match="Unknown investigation_id"):
         _mcp(server, "get_investigation", {"investigation_id": "inv_missing"})
 
@@ -209,10 +238,14 @@ def test_tampered_and_legacy_records_are_flagged_not_trusted(tmp_path) -> None:
     (inv_dir / "inv_bbbbbbbbbbbb.json").write_text(
         json.dumps({"investigation_id": "inv_bbbbbbbbbbbb", "created_at": "2025-01-01T00:00:00+00:00"}), encoding="utf-8")
     (inv_dir / "inv_cccccccccccc.json").write_text("{not json", encoding="utf-8")
+    (inv_dir / "inv_dddddddddddd.json").write_text(
+        '{"investigation_id":"inv_dddddddddddd","created_at":"2026-01-01","x":NaN}', encoding="utf-8")
+    (inv_dir / "inv_eeeeeeeeeeee.json").write_text('{"investigation_id":"inv_eeeeeeeeeeee"}', encoding="utf-8")
     reloaded = InvestigationStore(inv_dir)
     assert reloaded.get("inv_aaaaaaaaaaaa")["integrity"] == "mismatch"
     assert reloaded.get("inv_bbbbbbbbbbbb")["integrity"] == "unverified"
     assert reloaded.get("inv_cccccccccccc") is None  # skipped and logged, others still load
+    assert reloaded.get("inv_dddddddddddd") is None and reloaded.get("inv_eeeeeeeeeeee") is None
     assert len(reloaded) == 2
 
 

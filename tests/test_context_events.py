@@ -106,3 +106,15 @@ def test_rest_round_trip(tmp_path):
     assert len(c.get(f"/api/datasets/{ds}/events").json()) == 1
     assert c.post(f"/api/datasets/{ds}/events", json={"source": "log", "events": [ev("junk")]}).status_code == 400
     assert c.get("/api/events/evt_nope").status_code == 404
+
+
+def test_event_csv_upload_rejects_oversize_without_saving_a_partial_file(tmp_path):
+    csv = b"timestamp,kind\n2026-01-01T00:00:10Z,restart\n"
+    c = TestClient(create_app(data_dir=tmp_path, max_upload_bytes=len(csv)))
+    ds = c.post("/api/datasets/simulator", json={"sample_count": 600, "seed": 3}).json()["dataset_id"]
+    path = f"/api/datasets/{ds}/events"
+    params = {"source": "log"}
+    too_large = c.post(f"{path}/upload", data=params, files={"file": ("events.csv", csv + b"\n", "text/csv")})
+    assert too_large.status_code == 413 and c.get(path).json() == []
+    accepted = c.post(f"{path}/upload", data=params, files={"file": ("events.csv", csv, "text/csv")})
+    assert accepted.status_code == 200 and len(c.get(path).json()) == 1

@@ -1703,7 +1703,7 @@ def test_stdio_client_end_to_end_mcp_workflow(tmp_path) -> None:
                         "get_investigation": {"investigation_id"},
                         "fit_counterfactual": {"estimate_id", "reference_row", "assumptions_confirmed"},
                         "get_counterfactual": {"counterfactual_id"},
-                        "list_investigations": set(),
+                        "list_investigations": {"q"},
                         "compare_investigations": {"investigation_a", "investigation_b"},
                         "search_causal_memory": {"treatment", "outcome", "variables", "status", "dataset_id", "limit"},
                         "get_causal_claim": {"claim_id", "dataset_id"},

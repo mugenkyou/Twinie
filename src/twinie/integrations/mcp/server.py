@@ -167,7 +167,7 @@ class TwinieServer(FastMCP):
             ("get_counterfactual", "Retrieve a saved observed-row counterfactual with assumptions, provenance, diagnostics and its evidence class.", self._get_counterfactual),
             ("save_investigation", "Save a write-once investigation record linking dataset, report, model, identification and optional estimate.", self._save_investigation),
             ("get_investigation", "Retrieve a saved investigation record (read-only).", self._get_investigation),
-            ("list_investigations", "List saved investigations, newest first.", self._list_investigations),
+            ("list_investigations", "List saved investigations, newest first. Optionally search saved IDs, dataset labels, process context, variables, dates and notes with q.", self._list_investigations),
             ("compare_investigations", "Descriptive side-by-side comparison of two saved investigations (config, graph edges, identification, estimates). Performs no statistical test.", self._compare_investigations),
             ("search_causal_memory", "Search the causal memory ledger (evidence from saved investigations) by treatment, outcome, variables or claim status. Optional dataset_id compares each finding's operating regime with that dataset. Advisory; deterministic ranking.", self._search_causal_memory),
             ("get_causal_claim", "One causal claim with its status history, supporting evidence, assumptions, contradictions and warnings.", self._get_causal_claim),
@@ -407,10 +407,9 @@ class TwinieServer(FastMCP):
         with _tool_errors():
             return self.service.get_investigation(investigation_id)
 
-    def _list_investigations(self) -> dict[str, Any]:
-        keep = ("investigation_id", "title", "created_at", "treatment", "outcome", "identification_status",
-                "estimate_status", "ci_test", "setpoint_exogeneity_assumed", "dataset_id", "model_id", "integrity")
-        return {"investigations": [{k: r.get(k) for k in keep} for r in self.service.list_investigations()]}
+    def _list_investigations(self, q: StrictStr | None = None) -> dict[str, Any]:
+        with _tool_errors():
+            return {"investigations": self.service.list_investigations(q)}
 
     def _compare_investigations(self, investigation_a: StrictStr, investigation_b: StrictStr) -> dict[str, Any]:
         with _tool_errors():

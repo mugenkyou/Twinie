@@ -433,6 +433,11 @@ class InvestigationSummary(BaseModel):
     outcome: str
     identification_status: str
     estimate_status: Optional[str]
+    dataset_label: Optional[str] = None
+    parent_dataset_label: Optional[str] = None
+    process_context: Optional[str] = None
+    dataset_spec_id: Optional[str] = None
+    evidence_class: Optional[EvidenceClass] = None
     ci_test: str
     setpoint_exogeneity_assumed: bool
     # "ok": the file matches the digest written at save time; "mismatch": edited after saving;

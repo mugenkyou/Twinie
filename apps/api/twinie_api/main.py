@@ -120,7 +120,10 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
     @app.post("/api/datasets/{dataset_id}/events/upload")
     def upload_events(dataset_id: str, file: UploadFile = File(...), source: str = Form(...), timezone: Optional[str] = Form(None)):
         with _service_errors():
-            return service.context.ingest_events_csv(dataset_id, file.file.read(max_upload_bytes + 1)[:max_upload_bytes], source, timezone or None)
+            raw = file.file.read(max_upload_bytes + 1)
+            if len(raw) > max_upload_bytes:
+                raise ServiceError(f"Events CSV exceeds the {max_upload_bytes}-byte upload limit.", "too_large")
+            return service.context.ingest_events_csv(dataset_id, raw, source, timezone or None)
 
     @app.get("/api/datasets/{dataset_id}/events")
     def list_event_sets(dataset_id: str):
@@ -368,8 +371,9 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
             return service.save_investigation(**req.model_dump())
 
     @app.get("/api/investigations", response_model=list[S.InvestigationSummary])
-    def list_investigations():
-        return service.list_investigations()
+    def list_investigations(q: Optional[str] = Query(default=None, max_length=200)):
+        with _service_errors():
+            return service.list_investigations(q)
 
     @app.post("/api/investigations/compare")
     def compare_investigations(req: S.CompareRequest):

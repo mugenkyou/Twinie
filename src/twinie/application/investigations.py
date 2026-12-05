@@ -18,6 +18,19 @@ log = logging.getLogger("twinie.investigations")
 RECORD_VERSION = 1
 
 
+def investigation_summary(record: dict[str, Any]) -> dict[str, Any]:
+    """Project stored metadata without deriving evidence for legacy records."""
+    keys = ("investigation_id", "title", "created_at", "dataset_id", "report_id", "model_id",
+            "identification_id", "estimate_id", "treatment", "outcome", "identification_status",
+            "estimate_status", "ci_test", "setpoint_exogeneity_assumed", "integrity",
+            "parent_dataset_label", "process_context", "dataset_spec_id")
+    return {
+        **{key: record.get(key) for key in keys},
+        "dataset_label": (record.get("dataset") or {}).get("label"),
+        "evidence_class": ((record.get("estimate") or {}).get("estimate") or {}).get("evidence_class"),
+    }
+
+
 def record_digest(record: dict[str, Any]) -> str:
     body = {k: v for k, v in record.items() if k not in ("integrity_sha256", "integrity")}
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), allow_nan=False)
@@ -50,6 +63,9 @@ class InvestigationStore:
                     record = json.loads(path.read_text(encoding="utf-8"))
                     if not isinstance(record, dict) or record.get(self.id_field) != path.stem:
                         raise ValueError(f"{self.id_field} does not match the file name")
+                    if not isinstance(record.get("created_at"), str):
+                        raise ValueError("created_at is missing or invalid")
+                    digest = record_digest(record)
                 except (OSError, ValueError) as exc:  # one bad file must not hide the others
                     log.warning("Skipping unreadable record %s: %s", path.name, exc)
                     self._skipped.add(path.name)
@@ -57,7 +73,7 @@ class InvestigationStore:
                 if "integrity_sha256" not in record:
                     record["integrity"] = "unverified"  # saved before Phase 3.5 digests
                 else:
-                    record["integrity"] = "ok" if record["integrity_sha256"] == record_digest(record) else "mismatch"
+                    record["integrity"] = "ok" if record["integrity_sha256"] == digest else "mismatch"
                 if record["integrity"] == "mismatch":
                     log.warning("Record %s does not match its stored digest", path.name)
                 self._records[record[self.id_field]] = record
