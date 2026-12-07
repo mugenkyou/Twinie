@@ -2,6 +2,19 @@
 
 Checked on 2026-12-09, branch `demo-ui` (not committed, not pushed).
 
+## Preloaded dataset reproduces the demo graph (2026-12-09)
+
+Ran discovery directly on the shipped `factory_cooling_failure/telemetry.csv`, rows 0-4999, FCI + `fisherz_power`,
+both setpoints exogenous. Sample budget decides the graph:
+
+| `max_samples` | Edges | Note |
+|---|---|---|
+| 400 (default) | 27 | near-complete graph, not informative |
+| 5000 | **18** | 7 definite + 11 uncertain, same as `04_causal_graph.png` |
+
+So the dataset is fine; the demo graph needs the 5000-row budget. The guided flow must use it, otherwise the user sees the 27-edge graph.
+Not checked: that the guided UI path actually passes `max_samples=5000`.
+
 ## What changed on this branch
 
 - The web app follows the `twinie-demo` flow: upload CSV, setup, processing, results.
@@ -9,7 +22,24 @@ Checked on 2026-12-09, branch `demo-ui` (not committed, not pushed).
 - Removed: built-in sample CSVs, "sample data" buttons, the preset button, the example question,
   prefilled variable names, and the fixed discovery method in Setup.
 
-## Scientific transparency work (this session)
+## Guided investigation (this session)
+
+- **Entry:** one deliberate scenario card ("Factory Cooling Failure", recommended) beside a CSV upload (with an
+  explicit generic-columns option). No scattered sample buttons.
+- **Dataset:** `src/twinie/scenarios/factory_cooling_failure/` holds the pre-generated simulator output (seed 42, 6,000 rows,
+  incident from row 5,000) and its hash-checked metadata. The private oracle is in `src/twinie/evaluation/oracle/` and no
+  runtime code reads it. Regenerate with `python scripts/generate_factory_scenario.py` (`--check` verifies). See
+  `docs/datasets/factory_cooling_failure.md`.
+- **Journey (Guided investigation):** question (suggested, editable) -> NeuroRoute candidates and human approval -> real
+  async run with the engine's own stage events -> evidence page: graph with provenance, hypotheses, effect or abstention,
+  simulator what-if, drift, saved record. Manual setup is kept as a second tab.
+- **Hypotheses:** `engine/hypotheses.py`, a rule-based reading of the discovery graph and regime comparison, unscored,
+  with supporting, contradicting and missing evidence. Also `POST /api/hypotheses`, the saved-investigation GET, and the MCP
+  tools `load_factory_scenario` and `generate_hypotheses`.
+- **Tests:** `tests/test_factory_scenario.py`, web tests in `Flow.test.tsx`, and a Playwright journey in `e2e/guided.spec.ts`
+  (run with `TWINIE_E2E_CHANNEL=msedge npx playwright test e2e/guided.spec.ts`).
+
+## Scientific transparency work (earlier this session)
 
 - **Edge provenance:** every discovered edge now records its direction status and whether its marks were learned
   from the data, supplied by background knowledge, or unresolved. Found by diffing against the same search

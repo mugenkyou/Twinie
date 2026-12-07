@@ -35,6 +35,7 @@ class DatasetSummary(BaseModel):
     created_at: str
     schema_kind: str = "factory"  # "generic" only when loaded with the explicit generic option
     time_axis: Optional[dict[str, Any]] = None  # present when the CSV was loaded with a time column
+    scenario: Optional[dict[str, Any]] = None  # present for the guided factory scenario (metadata only, never ground truth)
 
 
 class SimulatorRequest(_Strict):
@@ -46,6 +47,18 @@ class EventsRequest(_Strict):
     source: str = Field(min_length=1, max_length=200)  # provenance, e.g. "maintenance system export"
     timezone: Optional[str] = Field(default=None, max_length=64)  # for naive timestamps; default: the specification's
     events: list[dict[str, Any]] = Field(min_length=1, max_length=10_000)
+
+
+class ScenarioRequest(_Strict):
+    seed: Optional[StrictInt] = Field(default=None, ge=0)  # omit for the shipped canonical telemetry
+
+
+class HypothesesRequest(_Strict):
+    dataset_id: HandleStr
+    report_id: HandleStr
+    outcome: HandleStr
+    identification_id: Optional[HandleStr] = None
+    estimate_id: Optional[HandleStr] = None
 
 
 class SnapshotRequest(_Strict):

@@ -1,5 +1,5 @@
 import type {
-  Counterfactual, DatasetPreview, DatasetSummary, DiscoveryRequest, DiscoveryResult, EstimateRequest, EstimateResult, Health,
+  Counterfactual, DatasetPreview, ScenarioCard, HypothesisSet, SimulationResult, DatasetSummary, DiscoveryRequest, DiscoveryResult, EstimateRequest, EstimateResult, Health,
   IdentificationResult, Investigation, InvestigationSummary, ModelResult, QualityReport, RegimeResult, RouteDecision,
   Capabilities, EventAlignment, EventSetSummary, Recommendation, SnapshotComparison, SnapshotSummary,
   Contradiction, MemorySearchResult, InvestigateRequest, ExecutionRecord, ExecutionSummary, Experiment, OperationalMetrics, InvestigationRun, InvestigationRunSummary,
@@ -65,9 +65,17 @@ export const api = {
   datasets: () => call<DatasetSummary[]>("/datasets"),
   loadSimulator: (seed: number | null, sample_count: number | null) =>
     post<DatasetSummary>("/datasets/simulator", { seed, sample_count }),
-  uploadCsv: (file: File) => {
+  scenarioCard: () => call<ScenarioCard>("/scenarios/factory-cooling-failure"),
+  loadScenario: (seed: number | null) => post<DatasetSummary>("/scenarios/factory-cooling-failure", { seed }),
+  hypotheses: (req: { dataset_id: string; report_id: string; outcome: string; identification_id?: string | null; estimate_id?: string | null }) =>
+    post<HypothesisSet>("/hypotheses", req),
+  investigationHypotheses: (id: string) => call<HypothesisSet>(`/investigations/${id}/hypotheses`),
+  simulate: (dataset_id: string, control_variable: string, intervention_value: number) =>
+    post<SimulationResult>(`/datasets/${dataset_id}/simulations`, { control_variable, intervention_value }),
+  uploadCsv: (file: File, generic = false) => {
     const form = new FormData();
     form.append("file", file);
+    if (generic) form.append("generic", "true");
     return call<DatasetSummary>("/datasets/upload", { method: "POST", body: form });
   },
   createWindow: (id: string, start: number, end: number, label: string | null) =>

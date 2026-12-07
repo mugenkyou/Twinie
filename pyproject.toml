@@ -33,7 +33,7 @@ api = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-twinie = ["configs/*.yaml"]
+twinie = ["configs/*.yaml", "scenarios/*/*.csv", "scenarios/*/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

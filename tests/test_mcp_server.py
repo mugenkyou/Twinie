@@ -273,6 +273,8 @@ def test_load_telemetry_csv_returns_registered_metadata(tmp_path) -> None:
     tools = asyncio.run(server.list_tools())
     assert [tool.name for tool in tools] == [
         "load_telemetry",
+        "load_factory_scenario",
+        "generate_hypotheses",
         "list_datasets",
         "describe_dataset",
         "create_window",
@@ -1667,6 +1669,8 @@ def test_stdio_client_end_to_end_mcp_workflow(tmp_path) -> None:
                             "routing_decision_id",
                             "known_boundary_positions",
                         },
+                        "load_factory_scenario": {"seed"},
+                        "generate_hypotheses": {"dataset_id", "report_id", "outcome", "identification_id", "estimate_id"},
                         "list_datasets": set(),
                         "describe_dataset": {"dataset_id"},
                         "create_window": {"dataset_id", "start", "end", "label"},

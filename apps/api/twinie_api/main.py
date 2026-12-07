@@ -124,6 +124,26 @@ def create_app(data_dir: Optional[Path] = None, max_upload_bytes: Optional[int] 
         with _service_errors():
             return service.load_simulator(req.sample_count, req.seed)
 
+    @app.get("/api/scenarios/factory-cooling-failure")
+    def factory_scenario_card():
+        with _service_errors():
+            return service.scenario_card()
+
+    @app.post("/api/scenarios/factory-cooling-failure", response_model=S.DatasetSummary)
+    def load_factory_scenario(req: S.ScenarioRequest):
+        with _service_errors():
+            return service.load_factory_scenario(req.seed)
+
+    @app.post("/api/hypotheses")
+    def hypotheses(req: S.HypothesesRequest):
+        with _service_errors():
+            return service.hypotheses(req.dataset_id, req.report_id, req.outcome, req.identification_id, req.estimate_id)
+
+    @app.get("/api/investigations/{investigation_id}/hypotheses")
+    def investigation_hypotheses(investigation_id: str):
+        with _service_errors():
+            return service.investigation_hypotheses(investigation_id)
+
     @app.post("/api/datasets/upload", response_model=S.DatasetSummary)
     def upload_csv(file: UploadFile = File(...), time_column: Optional[str] = Form(None), timezone: str = Form("UTC"),
                    generic: bool = Form(False)):

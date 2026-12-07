@@ -4,7 +4,7 @@ import type {
 } from "./api/types";
 
 export type Page = "welcome" | "overview" | "investigate" | "telemetry" | "discovery" | "graph" | "intervention" | "results" | "history" | "memory" | "experiments" | "context"
-  | "configure" | "execution" | "copilot" | "hypotheses" | "drift" | "settings";
+  | "configure" | "manual" | "execution" | "copilot" | "hypotheses" | "drift" | "settings";
 
 export interface PrepStep { label: string; status: "running" | "ok" | "failed"; detail: string; ms: number | null }
 
@@ -18,7 +18,7 @@ export interface Prep {
 const VALID_PAGES: ReadonlySet<Page> = new Set<Page>([
   "welcome", "overview", "investigate", "telemetry", "discovery", "graph",
   "intervention", "results", "history", "memory", "experiments", "context",
-  "configure", "execution", "copilot", "hypotheses", "drift", "settings",
+  "configure", "manual", "execution", "copilot", "hypotheses", "drift", "settings",
 ]);
 
 export function pageFromPath(pathname: string): Page {

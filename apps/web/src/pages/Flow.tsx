@@ -1,7 +1,8 @@
 // Upload -> Setup -> Prepare -> Timeline. Every number and every progress step comes from an API response.
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { api } from "../api/client";
-import type { DatasetPreview, DatasetSummary, RouteDecision } from "../api/types";
+import type { DatasetPreview, DatasetSummary, RouteDecision, ScenarioCard } from "../api/types";
+import { TimeSeries } from "../components/charts";
 import { InvestigationPipeline, useExecution } from "../components/InvestigationPipeline";
 import { RoutingInspector } from "../components/RoutingInspector";
 import { Button, Callout, Empty, ErrorText, KV, List, Panel, StatusBadge, fmt, useAction } from "../components/ui";
@@ -11,35 +12,59 @@ import { DEFAULTS } from "./Discovery";
 export function Start() {
   const { s, go, addDataset, setQuality } = useSession();
   const [preview, setPreview] = useState<DatasetPreview | null>(null);
+  const [card, setCard] = useState<ScenarioCard | null>(null);
+  const [seed, setSeed] = useState("");
+  const [generic, setGeneric] = useState(false);
   const [drag, setDrag] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const act = useAction();
+  const scen = useAction();
   const ds = s.dataset;
   const quality = ds ? s.quality[ds.dataset_id] : undefined;
+  const isGeneric = ds?.schema_kind === "generic";
 
+  useEffect(() => { api.scenarioCard().then(setCard).catch(() => setCard(null)); }, []);
   useEffect(() => {
     let alive = true;
     setPreview(null);
-    if (ds) api.preview(ds.dataset_id, 15).then((p) => { if (alive) setPreview(p); }).catch(() => undefined);
+    if (ds) api.preview(ds.dataset_id, 15, 300).then((p) => { if (alive) setPreview(p); }).catch(() => undefined);
     return () => { alive = false; };
   }, [ds?.dataset_id]);
 
   const upload = (file: File | undefined | null) => {
     if (!file) return;
     act.run(async () => {
-      const d = await api.uploadCsv(file);
+      const d = await api.uploadCsv(file, generic);
       addDataset(d);
       setQuality(await api.assessQuality(d.dataset_id));
     });
   };
+  const startScenario = (withSeed: boolean) => scen.run(async () => {
+    let n: number | null = null;
+    if (withSeed) {
+      n = Number(seed);
+      if (seed.trim() === "" || !Number.isInteger(n) || n < 0) throw new Error("Seed must be a whole number ≥ 0.");
+    }
+    const d = await api.loadScenario(n);
+    addDataset(d);
+    setQuality(await api.assessQuality(d.dataset_id));
+  });
   const onDrop = (e: DragEvent) => { e.preventDefault(); setDrag(false); upload(e.dataTransfer.files?.[0]); };
+  const sc = ds?.scenario ?? null;
+  const trend = (name: string) => {
+    const values = preview?.series[name];
+    if (!values || !sc) return null;
+    return <div key={name}><div className="stat-label">{name}</div>
+      <TimeSeries name={name} values={values} stride={preview!.series_stride} height={120}
+        windows={[{ label: "incident", start: sc.windows.incident.start, end: sc.windows.incident.end, color: "#f4c542" }]} /></div>;
+  };
 
   return (
     <div className="start-shell">
       <header className="start-topbar">
         <div className="brand" style={{ padding: 0 }}>
           <img className="brand-mark" src="/logo.png" alt="" width={36} height={36} />
-          <div>Twinie<small>Agentic Causal Investigation · From operational incidents to evidence-backed investigations.</small></div>
+          <div>Twinie<small>Agentic Causal Investigation</small></div>
         </div>
         <div className="row">
           <Button onClick={() => go("history")}>Past investigations</Button>
@@ -48,43 +73,89 @@ export function Start() {
       </header>
       <div className="start-container">
         <section className="start-hero">
-          <div className="eyebrow">Dataset Onboarding</div>
-          <h1>What would you like to investigate?</h1>
-          <p>Upload an operational telemetry CSV, check its quality, set the operating windows and open your causal investigation.</p>
+          <div className="eyebrow">Causal intelligence for industrial telemetry</div>
+          <h1>Don't just detect what changed. Investigate why it changed.</h1>
+          <p>Investigate industrial telemetry, discover causal relationships and evaluate what happens when operating conditions change.</p>
         </section>
 
-        <Panel title="Upload Operational Telemetry Dataset (CSV)">
-          <div className="stack">
-            <input ref={input} type="file" accept=".csv,text/csv" aria-label="Upload CSV dataset" style={{ display: "none" }}
-                   onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
-            <div className={`dropzone${drag ? " active" : ""}`} onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
-                 onDragLeave={() => setDrag(false)} onDrop={onDrop}>
-              <strong>{act.busy ? "Uploading and checking the file…" : "Drag and drop an industrial telemetry CSV here"}</strong>
-              <div className="muted" style={{ margin: "4px 0 14px" }}>Comma-separated UTF-8 CSV with a header row of factory variables</div>
-              <div className="row" style={{ justifyContent: "center" }}>
-                <Button primary busy={act.busy} onClick={() => input.current?.click()}>Select CSV file</Button>
+        {!ds && <div className="grid cols-2" data-testid="entry-paths">
+          <Panel title="Explore a factory investigation" actions={<span className="badge good">Recommended starting experience</span>}>
+            <div className="stack" data-testid="scenario-card">
+              <strong>{card?.title ?? "Factory Cooling Failure"}</strong>
+              <p style={{ margin: 0 }}>Start with a generated factory incident. Twinie will prepare industrial telemetry and investigate why the machine is overheating.</p>
+              {card && <>
+                <p className="muted" style={{ margin: 0 }}>{card.description}</p>
+                <KV rows={[
+                  ["Observations", card.n_observations.toLocaleString()], ["Variables", card.n_variables],
+                  ["Operating regimes", `baseline rows ${card.windows.baseline.start}–${card.windows.baseline.end - 1}, incident rows ${card.windows.incident.start}–${card.windows.incident.end - 1}`],
+                  ["Load time", `about ${card.approx_load_seconds} s (pre-generated; its graph is still computed by the engine)`],
+                ]} />
+                <div className="grid cols-3">
+                  {card.preview_variables.map((v) => <div key={v}><div className="stat-label">{v}</div>
+                    <TimeSeries name={v} values={card.series[v]} stride={card.series_stride * 1} height={90}
+                      windows={[{ label: "incident", start: card.windows.incident.start / card.series_stride, end: card.windows.incident.end / card.series_stride, color: "#f4c542" }]} /></div>)}
+                </div>
+                <p className="muted" style={{ margin: 0 }}>{card.data_notice}</p>
+              </>}
+              <div className="row">
+                <Button primary busy={scen.busy} onClick={() => startScenario(false)}>Start investigation</Button>
+                <input aria-label="Scenario seed" placeholder="seed (optional)" value={seed} onChange={(e) => setSeed(e.target.value)} style={{ width: 130 }} />
+                <Button busy={scen.busy} onClick={() => startScenario(true)}>Generate a fresh scenario</Button>
+              </div>
+              <ErrorText error={scen.error} />
+            </div>
+          </Panel>
+
+          <Panel title="Upload your own data">
+            <div className="stack">
+              <input ref={input} type="file" accept=".csv,text/csv" aria-label="Upload CSV dataset" style={{ display: "none" }}
+                     onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
+              <div className={`dropzone${drag ? " active" : ""}`} onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+                   onDragLeave={() => setDrag(false)} onDrop={onDrop}>
+                <strong>{act.busy ? "Uploading and checking the file…" : "Drag and drop an industrial telemetry CSV here"}</strong>
+                <div className="muted" style={{ margin: "4px 0 14px" }}>Comma-separated UTF-8 CSV with a header row</div>
+                <div className="row" style={{ justifyContent: "center" }}>
+                  <Button primary busy={act.busy} onClick={() => input.current?.click()}>Select CSV file</Button>
+                </div>
+              </div>
+              <label className="check"><input type="checkbox" aria-label="Generic column names" checked={generic} onChange={(e) => setGeneric(e.target.checked)} />
+                <span>My columns are not the eight factory variables (generic upload). Discovery and the graph run; the one-question pipeline needs the factory columns.</span></label>
+              <ErrorText error={act.error} />
+            </div>
+          </Panel>
+        </div>}
+
+        {ds && (
+          <Panel title={sc ? `Investigation briefing · ${sc.title}` : "Uploaded dataset"}>
+            <div className="stack" data-testid="dataset-summary">
+              <div className="row" style={{ justifyContent: "space-between" }}>
+                <strong>{ds.label ?? ds.dataset_id}</strong>
+                <span className="row">{ds.synthetic && <span className="badge warning">synthetic</span>}<StatusBadge status={quality?.status ?? "loaded"} /></span>
+              </div>
+              {sc && <>
+                <p style={{ margin: 0 }}>{sc.description}</p>
+                <p className="muted" style={{ margin: 0 }}><b>{sc.data_notice}</b> Source: {sc.origin === "canonical" ? "pre-generated canonical run" : "freshly generated"}, seed {sc.seed}.</p>
+              </>}
+              <KV rows={[
+                ["Dimensions", `${ds.row_count.toLocaleString()} rows × ${ds.columns.length} columns`],
+                ...(sc ? [["Observation range", `0 – ${ds.row_count - 1}`] as [string, string],
+                  ["Baseline window", `rows ${sc.windows.baseline.start}–${sc.windows.baseline.end - 1} (${sc.windows.baseline.label})`] as [string, string],
+                  ["Incident window", `rows ${sc.windows.incident.start}–${sc.windows.incident.end - 1} (${sc.windows.incident.label}); boundary at observation ${sc.windows.incident.start}`] as [string, string]] : []),
+                ["Missing cells", String(Object.values(ds.missing).reduce((a, b) => a + b, 0))],
+                ["Data quality", quality ? `${quality.status} · ${quality.n_issues} issue(s)` : "not assessed"],
+              ]} />
+              {quality?.issues.map((i) => <Callout key={i.code + i.message} tone={i.severity === "FAIL" ? "critical" : "warning"} title={i.code}>{i.message}</Callout>)}
+              {sc && preview && <div className="grid cols-3" data-testid="briefing-trends">{sc.preview_variables.map(trend)}</div>}
+              {sc && <p className="muted" style={{ margin: 0 }}>The shaded band is the incident window. A change in a trend does not by itself explain why it changed.</p>}
+              <div className="row">
+                <Button primary disabled={quality?.status === "FAIL"} onClick={() => go(isGeneric ? "manual" : "configure")}>
+                  {sc ? "Continue to the investigation question →" : isGeneric ? "Configure discovery →" : "Configure Investigation →"}</Button>
               </div>
             </div>
-            <ErrorText error={act.error} />
-            {ds && (
-              <div className="stack" data-testid="dataset-summary">
-                <div className="row" style={{ justifyContent: "space-between" }}>
-                  <strong>{ds.label ?? ds.dataset_id}</strong>
-                  <StatusBadge status={quality?.status ?? "loaded"} />
-                </div>
-                <KV rows={[
-                  ["Dimensions", `${ds.row_count.toLocaleString()} rows × ${ds.columns.length} columns`],
-                  ["Missing cells", String(Object.values(ds.missing).reduce((a, b) => a + b, 0))],
-                  ["Synthetic", ds.synthetic ? "yes" : "not declared"],
-                ]} />
-                {quality?.issues.map((i) => <Callout key={i.code + i.message} tone={i.severity === "FAIL" ? "critical" : "warning"} title={i.code}>{i.message}</Callout>)}
-                <div className="row"><Button primary disabled={quality?.status === "FAIL"} onClick={() => go("configure")}>Configure Investigation →</Button></div>
-              </div>
-            )}
-          </div>
-        </Panel>
+          </Panel>
+        )}
 
-        {ds && preview && (
+        {ds && preview && !sc && (
           <Panel title={`Dataset Preview · first ${preview.rows.length} rows`}>
             <div className="table-wrap" style={{ maxHeight: 360 }}>
               <table>
@@ -357,7 +428,7 @@ function MethodInfo({ ci }: { ci: keyof typeof METHOD_INFO }) {
   );
 }
 
-function StepList({ steps }: { steps: PrepStep[] }) {
+export function StepList({ steps }: { steps: PrepStep[] }) {
   return (
     <Panel title="Preparing investigation">
       <ol className="timeline-list" role="status">

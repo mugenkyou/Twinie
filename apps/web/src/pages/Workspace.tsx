@@ -1,7 +1,8 @@
 // Overview, Hypothesis Analysis and Drift: read-only views over what the engine returned for the current dataset.
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
-import type { DatasetPreview, Health } from "../api/types";
+import type { DatasetPreview, Health, HypothesisSet } from "../api/types";
+import { HypothesisView } from "./Guided";
 import { DistributionCompare, TimeSeries } from "../components/charts";
 import { edgeClass } from "../components/PagGraph";
 import { EstimateView, IdentificationView } from "../components/Report";
@@ -79,37 +80,23 @@ export function InvestigationOverview() {
 export function Hypotheses() {
   const { s, go } = useSession();
   const prep = usePrep();
-  if (!s.discovery || !prep) return <NeedSetup />;
-  const out = prep.outcome;
-  // Neighbours of the outcome that the graph does not place downstream of it.
-  const candidates = s.discovery.report.edges.flatMap((e) => {
-    if (e.source !== out && e.target !== out) return [];
-    const atOutcome = e.source === out ? e.source_endpoint : e.target_endpoint;
-    const atOther = e.source === out ? e.target_endpoint : e.source_endpoint;
-    if (atOutcome === "TAIL" && atOther === "ARROW") return [];
-    return [{ name: e.source === out ? e.target : e.source, edge: e }];
-  });
+  const [hyp, setHyp] = useState<HypothesisSet | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const d = s.discovery;
+  useEffect(() => {
+    if (!d || !prep) return;
+    setHyp(null); setErr(null);
+    api.hypotheses({ dataset_id: d.dataset_id, report_id: d.report_id, outcome: prep.outcome,
+      identification_id: s.identification?.identification_id ?? null, estimate_id: s.estimate?.estimate_id ?? null })
+      .then(setHyp).catch((e) => setErr(e instanceof Error ? e.message : String(e)));
+  }, [d?.report_id, prep?.outcome, s.estimate?.estimate_id]);
+  if (!d || !prep) return <NeedSetup />;
   return (
     <div className="stack">
       <div className="page-head"><div><div className="eyebrow">Causal Investigation</div><h1>Hypothesis Analysis</h1>
-        <p>Variables the discovered graph links to <code>{out}</code>. They are candidates to examine, not ranked or proven causes.</p></div></div>
-      {candidates.length === 0 && <Callout title="No candidates">The graph links no possible cause to {out}.</Callout>}
-      <div className="grid cols-2">
-        {candidates.map(({ name, edge }) => {
-          const drift = prep.regime?.report.distribution_changes.find((c) => c.variable === name);
-          const relation = prep.regime?.report.relationship_changes.find((r) => r.variables.includes(name) && r.variables.includes(out));
-          return (
-            <div key={name} className="hyp-card">
-              <div className="row" style={{ justifyContent: "space-between" }}><h2>{name}</h2><StatusBadge status={edgeClass(edge)} /></div>
-              <KV rows={[
-                ["Graph edge", <code key="e">{edge.notation}</code>],
-                ["Distribution drift", !prep.regime ? "no incident window compared" : drift ? `${drift.severity} (${drift.shift_types.join(", ")})` : "none detected"],
-                ["Correlation with outcome", relation ? `${fmt(relation.reference_correlation, 2)} → ${fmt(relation.current_correlation, 2)}` : "no change reported"],
-              ]} />
-            </div>
-          );
-        })}
-      </div>
+        <p>Candidate explanations for changes in <code>{prep.outcome}</code>, read from this investigation's graph and regime comparison.</p></div></div>
+      {err && <Callout tone="critical" title="Hypotheses unavailable">{err}</Callout>}
+      {hyp && <HypothesisView hyp={hyp} />}
       {s.identification && <Panel title="Your treatment question"><IdentificationView ident={s.identification.identification} /></Panel>}
       {s.estimate && <EstimateView result={s.estimate} />}
       <div className="row"><Button onClick={() => go("intervention")}>Test another intervention →</Button></div>

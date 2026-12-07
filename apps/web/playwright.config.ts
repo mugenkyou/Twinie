@@ -11,7 +11,7 @@ export default defineConfig({
   timeout: 240_000,
   expect: { timeout: 60_000 },
   workers: 1,
-  use: { baseURL: `http://127.0.0.1:${web}`, channel: "chrome", viewport: { width: 1480, height: 960 } },
+  use: { baseURL: `http://127.0.0.1:${web}`, channel: process.env.TWINIE_E2E_CHANNEL ?? "chrome", viewport: { width: 1480, height: 960 } },
   webServer: [
     {
       command: `${py} -m uvicorn twinie_api.main:app --app-dir apps/api --host 127.0.0.1 --port ${api}`,

@@ -11,6 +11,7 @@ import { Memory } from "./pages/Memory";
 import { Results } from "./pages/Results";
 import { Telemetry } from "./pages/Telemetry";
 import { Setup, Start, Timeline } from "./pages/Flow";
+import { Guided } from "./pages/Guided";
 import { Drift, EngineStatus, Hypotheses, InvestigationOverview } from "./pages/Workspace";
 import { Toasts } from "./components/ui";
 import { CopilotDock, InvestigationCopilotPanel } from "./components/InvestigationCopilot";
@@ -23,7 +24,7 @@ const NAV: { label: string; group?: string; icon: string; tabs: [Page, string][]
   { label: "Overview", group: "Workspace", icon: "M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z", tabs: [["overview", "Overview"]] },
   { label: "Execution Timeline", icon: "M4 6h4v4H4zM16 6h4v4h-4zM10 14h4v4h-4zM8 8h8M6 10v6h4M18 10v6h-4", tabs: [["execution", "Timeline"]] },
   { label: "Investigation Copilot", icon: "M21 11.5a8.4 8.4 0 01-8.5 8.5 8.4 8.4 0 01-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 01-.9-3.8A8.5 8.5 0 0112.5 3a8.5 8.5 0 018.5 8.5z", tabs: [["copilot", "Copilot"]] },
-  { label: "Investigation Setup", icon: "M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8", tabs: [["configure", "Setup"]] },
+  { label: "Investigation Setup", icon: "M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8", tabs: [["configure", "Guided investigation"], ["manual", "Manual setup"]] },
   { label: "Data Context", group: "Causal Investigation", icon: "M4 5h16M4 12h16M4 19h10M18 17v4M16 19h4", tabs: [["telemetry", "Telemetry & windows"], ["context", "Specification & events"]] },
   { label: "Causal Discovery", icon: "M6 6a2 2 0 100 .01M18 6a2 2 0 100 .01M12 18a2 2 0 100 .01M7.5 7.5l3.5 9M16.5 7.5L13 16.5M8 6h8", tabs: [["graph", "Causal graph"], ["discovery", "Method & rerun"]] },
   { label: "Hypothesis Analysis", icon: "M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3M8 15h8", tabs: [["hypotheses", "Hypotheses"]] },
@@ -105,7 +106,8 @@ function Shell() {
         {page === "execution" && <Timeline />}
         {page === "copilot" && <InvestigationCopilotPanel datasetId={s.dataset?.dataset_id ?? null} runId={s.activeRunId ?? null}
                                                           investigationId={openId ?? s.activeInvestigationId ?? null} />}
-        {page === "configure" && <Setup />}
+        {page === "configure" && <Guided />}
+        {page === "manual" && <Setup />}
         {page === "hypotheses" && <Hypotheses />}
         {page === "drift" && <Drift />}
         {page === "settings" && <EngineStatus />}

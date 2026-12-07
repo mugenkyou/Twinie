@@ -1,0 +1,22 @@
+[
+  {"section": "Overview", "pages": [
+    ["index", "Introduction"], ["problem-and-motivation", "Problem"], ["solution-overview", "Solution and features"]]},
+  {"section": "How Twinie Works", "pages": [
+    ["investigation-workflow", "Investigation workflow"], ["architecture", "Architecture"], ["neuroroute", "NeuroRoute"],
+    ["causal-discovery", "Causal discovery"], ["hypotheses", "Hypotheses and abstention"],
+    ["effect-estimation", "Effect estimation"], ["interventions", "Interventions and counterfactuals"],
+    ["drift-detection", "Drift detection"]]},
+  {"section": "Data and Science", "pages": [
+    ["factory-simulator", "Factory simulator"], ["synthetic-dataset", "Synthetic dataset"],
+    ["benchmarks", "Benchmark results"], ["benchmark-methodology", "Benchmark methodology"],
+    ["benchmark-limitations", "Benchmark limitations"]]},
+  {"section": "Developer Guide", "pages": [
+    ["getting-started", "Installation"], ["configuration", "Configuration"], ["api-reference", "REST API"],
+    ["testing", "Testing"], ["development", "Development"], ["deployment", "Deployment"]]},
+  {"section": "MCP Integration", "pages": [
+    ["mcp/overview", "Overview"], ["mcp/installation", "Installation"], ["mcp/claude", "Claude connection"],
+    ["mcp/codex", "Codex connection"], ["mcp/tools", "Tools"], ["mcp/resources-and-prompts", "Resources and prompts"],
+    ["mcp/examples", "Example workflows"]]},
+  {"section": "Reference", "pages": [
+    ["video-demo", "Video walkthrough"], ["roadmap", "Roadmap"], ["limitations", "Known limitations"]]}
+]

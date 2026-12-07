@@ -15,6 +15,35 @@ export interface DatasetSummary {
   dataset_fingerprint: string;
   synthetic: boolean;
   created_at: string;
+  schema_kind?: string; // "generic" only for the explicit generic upload
+  scenario?: ScenarioInfo | null; // guided factory scenario metadata (never ground truth)
+}
+
+export interface ScenarioInfo {
+  scenario_id: string; title: string; description: string; data_notice: string;
+  windows: { baseline: { start: number; end: number; label: string }; incident: { start: number; end: number; label: string } };
+  suggested_question: { text: string; outcome: string; treatment: string };
+  preview_variables: string[]; origin: "canonical" | "generated"; seed: number;
+}
+
+export interface ScenarioCard extends Omit<ScenarioInfo, "origin"> {
+  n_observations: number; n_variables: number; columns: string[]; approx_load_seconds: number; csv_sha256: string;
+  series: Record<string, number[]>; series_stride: number;
+}
+
+export interface Hypothesis {
+  id: string; title: string; explanation: string;
+  status: "supported" | "contradicted" | "inconclusive" | "requires_further_investigation";
+  supporting_evidence: string[]; contradicting_evidence: string[]; missing_evidence: string[];
+  variables: string[]; related_edges: string[]; suggested_next_investigation: string; confidence: null;
+}
+export interface HypothesisSet { outcome: string; hypotheses: Hypothesis[]; effect_context: string | null; method: string; notes: string[] }
+
+export interface SimulationResult {
+  simulation_id: string; control_variable: string; baseline_control_value: number; intervention_value: number;
+  baseline_metrics: Record<string, number>; intervention_metrics: Record<string, number>;
+  metric_deltas: Record<string, { absolute_change: number; relative_change: number | null }>;
+  seed: number; n_observations: number; limitations: string[]; simulation_only: boolean;
 }
 
 export interface DatasetPreview {

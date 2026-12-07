@@ -1,0 +1,118 @@
+<main class="landing">
+<section class="hero" id="top">
+  <div class="hero-copy">
+    <p class="eyebrow">Open source · Industrial causal intelligence</p>
+    <h1>Find out <em>why</em> your machines behave the way they do.</h1>
+    <p class="lede">Twinie investigates industrial telemetry using causal discovery, competing hypotheses and effect estimation. Move beyond observing what changed to examining what the available evidence can explain.</p>
+    <div class="actions"><a class="btn primary" href="docs/solution-overview.html">Explore Twinie <span aria-hidden="true">↗</span></a><a class="btn ghost" href="docs/index.html">Read the documentation <span aria-hidden="true">↗</span></a><a class="textlink" href="https://github.com/mugenkyou/Twinie" rel="noopener" target="_blank">GitHub ↗</a></div>
+    <div class="term" data-label="Connect an AI client over MCP"><button class="copy" type="button">Copy</button><code><span class="pr">$</span> npx -y twinie-mcp</code></div>
+  </div>
+  <div class="hero-vis">{{include:hero-visual}}</div>
+</section>
+
+<section class="sec" id="product">
+  <p class="eyebrow">The problem</p>
+  <h2>Knowing what changed isn't the same as knowing <em>why</em>.</h2>
+  <p class="sub">Industrial dashboards show changes in operational signals. Correlated changes do not automatically establish causal relationships: reduced cooling, increased load and an unmeasured variable can all fit the same temperature rise.</p>
+  <div class="split">
+    <div class="col dim"><h3>Traditional monitoring</h3><ul><li>Temperature increased.</li><li>Coolant flow changed.</li><li>Machine load changed.</li><li>An alert was triggered.</li></ul><p class="foot">What changed, but not which condition caused it.</p></div>
+    <div class="col lit"><h3>Twinie investigation</h3><ol><li>Inspect operational data.</li><li>Discover candidate causal relationships.</li><li>Evaluate competing explanations.</li><li>Identify estimable effects.</li><li>Abstain when the evidence is insufficient.</li></ol><p class="foot">An answer with its assumptions, or an explicit reason there is none. <a href="docs/problem-and-motivation.html">Read the problem statement →</a></p></div>
+  </div>
+</section>
+
+<section class="sec" id="how">
+  <p class="eyebrow">How Twinie works</p>
+  <h2>An investigation, stage by stage.</h2>
+  <p class="sub">Each stage is recorded as it runs. Discovery never starts until a person approves the proposed method.</p>
+  <ol class="steps">
+    <li><b>01</b><h3>Load telemetry</h3><p>Upload a CSV or start with the generated factory scenario.</p></li>
+    <li><b>02</b><h3>Assess operating conditions</h3><p>Inspect data quality and compare operating regimes.</p></li>
+    <li><b>03</b><h3>Route the investigation</h3><p>NeuroRoute evaluates discovery configurations and proposes a method.</p></li>
+    <li class="gate"><b>04</b><h3>Approve the method</h3><p>A human approves the configuration before execution.</p></li>
+    <li><b>05</b><h3>Discover relationships</h3><p>Run FCI causal discovery and construct a Partial Ancestral Graph.</p></li>
+    <li><b>06</b><h3>Evaluate hypotheses</h3><p>Generate competing explanations from the investigation's evidence.</p></li>
+    <li><b>07</b><h3>Estimate effects</h3><p>Identify estimable effects, or abstain with an explanation.</p></li>
+    <li><b>08</b><h3>Investigate interventions</h3><p>Run supported simulator interventions and examine the outcomes.</p></li>
+    <li><b>09</b><h3>Replay and remember</h3><p>Save investigations, reports and evidence for later analysis.</p></li>
+  </ol>
+  <p class="more"><a href="docs/investigation-workflow.html">Full workflow with inputs, outputs and code locations →</a></p>
+</section>
+
+<section class="sec" id="showcase">
+  <p class="eyebrow">The product</p>
+  <h2>Real screens from the Twinie application.</h2>
+  <figure class="feature"><img src="public/images/04_causal_graph.png" alt="Twinie causal graph with resolved and unresolved edge endpoints" loading="lazy"><figcaption><b>Causal graph.</b> Edge endpoints stay unresolved where the evidence does not settle them. From <code>docs/screenshots/</code>.</figcaption></figure>
+  <div class="trio">
+    <figure><img src="public/images/03_routing_inspector.png" alt="NeuroRoute routing inspector" loading="lazy"><figcaption><b>NeuroRoute.</b> The proposed configuration, reasons and rejected candidates.</figcaption></figure>
+    <figure><img src="public/images/05_identification_estimate.png" alt="Identification and estimate" loading="lazy"><figcaption><b>Identification and estimate.</b> Adjustment set and contrast, or an abstention.</figcaption></figure>
+    <figure><img src="public/images/08_replay_lab.png" alt="Replay lab" loading="lazy"><figcaption><b>Replay lab.</b> Revisit and compare saved runs.</figcaption></figure>
+  </div>
+  <p class="note">Screenshots predate the latest UI changes in places. Hypotheses, edge-provenance and intervention views exist in the app but are not shown here because no current screenshot was available.</p>
+</section>
+
+<section class="sec" id="science">
+  <p class="eyebrow">Scientific transparency</p>
+  <h2>Causal reasoning without pretending to know everything.</h2>
+  <div class="sci">
+    <div class="principles">
+      <div><h3>Discovery is not proof</h3><p>A discovered relationship is not automatically a confirmed direct causal effect.</p></div>
+      <div><h3>Assumptions are visible</h3><p>Background knowledge is distinguished from observational evidence.</p></div>
+      <div><h3>Uncertainty is preserved</h3><p>Unresolved directions remain unresolved.</p></div>
+      <div><h3>Abstention is intentional</h3><p>When the graph or data cannot support an estimate, Twinie explains why instead of inventing a number.</p></div>
+    </div>
+    <div class="edgebox">{{include:edge-types}}<p class="gcap">Edge notation of a partial ancestral graph. Hover or focus an edge. <a href="docs/causal-discovery.html">Causal discovery →</a></p></div>
+  </div>
+</section>
+
+<section class="sec" id="benchmarks">
+  <p class="eyebrow">Benchmarks</p>
+  <h2>Built to be examined, not just demonstrated.</h2>
+  <p class="sub">Two results from the repository's own result files. Synthetic simulator data only: they show how methods behave on a known structure, not on real equipment.</p>
+  <div class="duo">
+    <figure><img src="public/benchmarks/a_true_vs_extra_edges.png" alt="True versus extra edges by discovery configuration" loading="lazy"><figcaption><b>Recovering links is not the same as being right.</b> Mean edges per graph over 6 windows (simulator seeds 42–44, pre- and post-shift). The default KCI configuration (400 rows) finds 3.7 of 9 true links; power-aware Fisher-Z finds all 9 but adds 9 extra at δ=0.05. Source: <code>results/discovery_reliability.json</code>.</figcaption></figure>
+    <figure><img src="public/benchmarks/f_effect_validation.png" alt="Estimated versus oracle effect" loading="lazy"><figcaption><b>Estimates against the simulator's oracle.</b> 42 estimates (δ=0.05, setpoint tiers, seeds 42–44); median absolute relative error 0.4%, but only 35 of 42 intervals cover the oracle value, below nominal 95%. Same source file.</figcaption></figure>
+  </div>
+  <p class="more"><a href="docs/benchmarks.html">All results →</a> · <a href="docs/benchmark-methodology.html">Methodology →</a> · <a href="docs/benchmark-limitations.html">Limitations →</a></p>
+</section>
+
+<section class="sec" id="mcp">
+  <p class="eyebrow">Model Context Protocol</p>
+  <h2>Bring industrial investigations into your AI workflow.</h2>
+  <p class="sub">Twinie's MCP server exposes {{mcp_tools}} tools, {{mcp_resources}} resources and {{mcp_prompts}} prompts over stdio. Tool calls reach the same <code>TwinieService</code> as the dashboard.</p>
+  <div class="mcp">
+    <ol class="flow"><li>Claude / Codex / other MCP client</li><li>Twinie MCP server</li><li>TwinieService</li><li>Causal discovery and investigation engine</li></ol>
+    <div>
+      <div class="term" data-label="Run the server"><button class="copy" type="button">Copy</button><code><span class="pr">$</span> npx -y twinie-mcp</code></div>
+      <div class="term"><button class="copy" type="button">Copy</button><code><span class="pr">$</span> claude mcp add twinie -- npx -y twinie-mcp</code></div>
+      <div class="term"><button class="copy" type="button">Copy</button><code><span class="pr">$</span> codex mcp add twinie -- npx -y twinie-mcp</code></div>
+      <p class="note">Needs Node.js 18+ and Python 3.11+ (or uv). The first run installs dependencies. The published package may lag the repository.</p>
+    </div>
+  </div>
+  <p class="links"><a class="btn primary" href="docs/mcp/installation.html">Connect with MCP <span aria-hidden="true">↗</span></a><a href="docs/mcp/claude.html">Claude setup</a><a href="docs/mcp/codex.html">Codex setup</a><a href="docs/mcp/tools.html">Tools reference</a><a href="docs/mcp/examples.html">Example workflows</a></p>
+</section>
+
+<section class="sec" id="developers">
+  <p class="eyebrow">Open source</p>
+  <h2>Explore the system. Extend the investigation.</h2>
+  <div class="dev">
+    <div class="term big" data-label="Run locally (Windows PowerShell)"><button class="copy" type="button">Copy</button><pre><code><span class="pr">$</span> python -m venv .venv
+<span class="pr">$</span> .\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt -e ".[dev,api]"
+<span class="pr">$</span> .\.venv\Scripts\python.exe -m uvicorn twinie_api.main:app --app-dir apps/api --port 8000
+<span class="pr">$</span> cd apps/web; npm ci; npm run dev</code></pre></div>
+    <ul class="dlinks">
+      <li><a href="https://github.com/mugenkyou/Twinie" rel="noopener" target="_blank">GitHub repository ↗</a></li>
+      <li><a href="docs/getting-started.html">Installation</a></li>
+      <li><a href="docs/architecture.html">Architecture</a></li>
+      <li><a href="docs/api-reference.html">REST API reference</a></li>
+      <li><a href="docs/mcp/overview.html">MCP integration</a></li>
+      <li><a href="docs/development.html">Development and benchmark reproduction</a></li>
+    </ul>
+  </div>
+</section>
+
+<section class="final">
+  <h2>Stop at the signal. Start investigating the cause.</h2>
+  <p>Explore Twinie's investigation workflow, inspect its scientific methodology or connect it to your AI development environment.</p>
+  <div class="actions"><a class="btn primary" href="docs/solution-overview.html">Explore Twinie <span aria-hidden="true">↗</span></a><a class="btn ghost" href="docs/index.html">Read documentation</a><a class="btn ghost" href="https://github.com/mugenkyou/Twinie" rel="noopener" target="_blank">View GitHub ↗</a></div>
+</section>
+</main>

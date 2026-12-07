@@ -216,6 +216,64 @@ class TwinieService:
         self._simulators[meta["dataset_id"]] = {"seed": simulator.seed, "n_observations": int(len(data))}
         return meta
 
+    def load_factory_scenario(self, seed: int | None = None) -> dict[str, Any]:
+        """The guided 'Factory Cooling Failure' scenario. No seed: the shipped, hash-verified telemetry the simulator
+        generated (instant, reproducible). With a seed: new telemetry from the same simulator. Either way it is an
+        ordinary simulator dataset entering the same pipeline; ground truth is never loaded here."""
+        from twinie.application import scenarios as sc
+
+        meta = sc.scenario_metadata()
+        if seed is None:
+            data = sc.load_canonical_frame()
+            d = self._register(data, source="simulator", label=f"{meta['title']} (canonical, seed {meta['seed']})")
+            self._simulators[d["dataset_id"]] = {"seed": meta["seed"], "n_observations": int(len(data))}
+            origin, used_seed = "canonical", meta["seed"]
+        else:
+            d = self.load_simulator(meta["n_observations"], seed)
+            origin, used_seed = "generated", seed
+            with self._lock:
+                self._datasets[d["dataset_id"]]["label"] = f"{meta['title']} (generated, seed {seed})"
+        block = {k: meta[k] for k in ("scenario_id", "title", "description", "data_notice", "windows", "suggested_question",
+                                       "preview_variables")} | {"origin": origin, "seed": used_seed}
+        with self._lock:
+            self._datasets[d["dataset_id"]]["scenario"] = block
+            return dict(self._datasets[d["dataset_id"]])
+
+    def scenario_card(self, points: int = 120) -> dict[str, Any]:
+        """Metadata and a strided preview of the shipped telemetry for the entry screen. Registers nothing."""
+        from twinie.application import scenarios as sc
+
+        meta = sc.scenario_metadata()
+        data = sc.load_canonical_frame()
+        stride = max(1, len(data) // points)
+        series = {c: [round(float(v), 4) for v in data[c].iloc[::stride]] for c in meta["preview_variables"]}
+        keep = ("scenario_id", "title", "description", "data_notice", "seed", "n_observations", "columns", "windows",
+                "suggested_question", "preview_variables", "approx_load_seconds", "csv_sha256")
+        return {k: meta[k] for k in keep} | {"series": series, "series_stride": stride, "n_variables": len(meta["columns"])}
+
+    def hypotheses(self, dataset_id: str, report_id: str, outcome: str, identification_id: str | None = None,
+                   estimate_id: str | None = None) -> dict[str, Any]:
+        """Candidate explanations read from this analysis chain's stored engine outputs (see engine/hypotheses.py)."""
+        from twinie.engine.hypotheses import generate_hypotheses
+
+        ds = self.get_dataset(dataset_id)
+        rep = self.get_report(report_id)
+        if rep["dataset_id"] != dataset_id:
+            raise ServiceError("The discovery report belongs to another dataset.")
+        parent = ds["parent_dataset_id"]
+        regime = self._regime.get(dataset_id) or (self._regime.get(parent) if parent else None)
+        ident = self._stored(self._identifications, identification_id, "identification_id")["identification"] if identification_id else None
+        est = self._stored(self._estimates, estimate_id, "estimate_id")["estimate"] if estimate_id else None
+        return generate_hypotheses(rep["report"], regime, outcome, ident, est)
+
+    def investigation_hypotheses(self, investigation_id: str) -> dict[str, Any]:
+        """Same function over a saved record, so a replay reads the stored evidence and never regenerates telemetry."""
+        from twinie.engine.hypotheses import generate_hypotheses
+
+        r = self.get_investigation(investigation_id)
+        return generate_hypotheses(r["discovery"]["report"], r.get("regime"), r["outcome"], r.get("identification"),
+                                   (r.get("estimate") or {}).get("estimate"))
+
     def simulate_intervention(self, dataset_id: str, control_variable: str, intervention_value: float,
                               sample_count: int | None = None, seed: int | None = None) -> dict[str, Any]:
         """Paired simulator comparison for a simulator-loaded dataset. Simulation only: never an observational estimate."""

@@ -1,0 +1,15 @@
+{
+ "n_effect_estimates_fzp_d05_tiers": 42,
+ "ci_covers_oracle": 35,
+ "sweep_runs": 360,
+ "sweep_cells": 180,
+ "reliability_seeds": [
+  42,
+  43,
+  44
+ ],
+ "kci400": {
+  "precision": 0.9444444444444445,
+  "recall": 0.40740740740740744
+ }
+}

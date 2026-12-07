@@ -143,6 +143,8 @@ class TwinieServer(FastMCP):
         self._service: TwinieService | None = None
         tools = [
             ("load_telemetry", "Load observable telemetry from a local CSV file or the built-in simulator. Returns a dataset_id.", self._load_telemetry),
+            ("load_factory_scenario", "Load the guided 'Factory Cooling Failure' scenario: synthetic simulator telemetry (6000 rows, incident from row 5000) with its suggested question and windows. No seed loads the shipped canonical telemetry; a seed generates new telemetry from the same simulator. It never exposes ground truth.", self._load_factory_scenario),
+            ("generate_hypotheses", "Candidate explanations (heat-exchanger effectiveness, hidden stress, machine load, coolant blockage) read from the stored discovery report, regime comparison and optional identification/estimate. Rule-based, unscored; each lists supporting, contradicting and missing evidence. Candidates to examine, not findings.", self._generate_hypotheses),
             ("list_datasets", "List telemetry datasets registered in this session with their metadata and lineage.", self._list_datasets),
             ("describe_dataset", "Dataset metadata plus per-column summary statistics (no raw rows).", self._describe_dataset),
             ("create_window", "Register rows [start, end) of a dataset as a new child dataset (an observation window). The label becomes the regime label used by discovery.", self._create_window),
@@ -236,6 +238,16 @@ class TwinieServer(FastMCP):
         else:
             raise ToolError("source must be either 'csv' or 'simulator'.")
         return {k: meta[k] for k in ("dataset_id", "row_count", "columns", "dtypes", "dataset_fingerprint")}
+
+    def _load_factory_scenario(self, seed: StrictInt | None = None) -> dict[str, Any]:
+        with _tool_errors():
+            meta = self.service.load_factory_scenario(seed)
+        return {k: meta[k] for k in ("dataset_id", "label", "row_count", "columns", "dataset_fingerprint", "synthetic", "scenario")}
+
+    def _generate_hypotheses(self, dataset_id: StrictStr, report_id: StrictStr, outcome: StrictStr,
+                             identification_id: StrictStr | None = None, estimate_id: StrictStr | None = None) -> dict[str, Any]:
+        with _tool_errors():
+            return self.service.hypotheses(dataset_id, report_id, outcome, identification_id, estimate_id)
 
     def _list_datasets(self) -> dict[str, Any]:
         return {"datasets": self.service.list_datasets()}

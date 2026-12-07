@@ -1,0 +1,16 @@
+{
+  "name": "twinie-docs",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Static documentation site for Twinie. Independent of the Twinie web app.",
+  "type": "module",
+  "scripts": {
+    "generate": "python scripts/generate-reference.py && python scripts/generate-benchmark-figures.py",
+    "build": "node build.mjs",
+    "validate": "python scripts/validate-docs.py",
+    "preview": "node build.mjs --serve"
+  },
+  "dependencies": {
+    "marked": "^14.1.0"
+  }
+}

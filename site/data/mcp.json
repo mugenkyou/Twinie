@@ -1,0 +1,2143 @@
+{
+ "tools": [
+  {
+   "name": "load_telemetry",
+   "description": "Load observable telemetry from a local CSV file or the built-in simulator. Returns a dataset_id.",
+   "inputSchema": {
+    "properties": {
+     "source": {
+      "enum": [
+       "csv",
+       "simulator"
+      ],
+      "title": "Source",
+      "type": "string"
+     },
+     "path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Path"
+     },
+     "sample_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Sample Count"
+     },
+     "seed": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Seed"
+     },
+     "time_column": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Time Column"
+     },
+     "timezone": {
+      "default": "UTC",
+      "title": "Timezone",
+      "type": "string"
+     },
+     "generic": {
+      "default": false,
+      "title": "Generic",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "source"
+    ],
+    "title": "_load_telemetryArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_load_telemetryDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "load_factory_scenario",
+   "description": "Load the guided 'Factory Cooling Failure' scenario: synthetic simulator telemetry (6000 rows, incident from row 5000) with its suggested question and windows. No seed loads the shipped canonical telemetry; a seed generates new telemetry from the same simulator. It never exposes ground truth.",
+   "inputSchema": {
+    "properties": {
+     "seed": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Seed"
+     }
+    },
+    "title": "_load_factory_scenarioArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_load_factory_scenarioDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "generate_hypotheses",
+   "description": "Candidate explanations (heat-exchanger effectiveness, hidden stress, machine load, coolant blockage) read from the stored discovery report, regime comparison and optional identification/estimate. Rule-based, unscored; each lists supporting, contradicting and missing evidence. Candidates to examine, not findings.",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     },
+     "report_id": {
+      "title": "Report Id",
+      "type": "string"
+     },
+     "outcome": {
+      "title": "Outcome",
+      "type": "string"
+     },
+     "identification_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Identification Id"
+     },
+     "estimate_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Estimate Id"
+     }
+    },
+    "required": [
+     "dataset_id",
+     "report_id",
+     "outcome"
+    ],
+    "title": "_generate_hypothesesArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_generate_hypothesesDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "list_datasets",
+   "description": "List telemetry datasets registered in this session with their metadata and lineage.",
+   "inputSchema": {
+    "properties": {},
+    "title": "_list_datasetsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_list_datasetsDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "describe_dataset",
+   "description": "Dataset metadata plus per-column summary statistics (no raw rows).",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "dataset_id"
+    ],
+    "title": "_describe_datasetArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_describe_datasetDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "create_window",
+   "description": "Register rows [start, end) of a dataset as a new child dataset (an observation window). The label becomes the regime label used by discovery.",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     },
+     "start": {
+      "title": "Start",
+      "type": "integer"
+     },
+     "end": {
+      "title": "End",
+      "type": "integer"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Label"
+     }
+    },
+    "required": [
+     "dataset_id",
+     "start",
+     "end"
+    ],
+    "title": "_create_windowArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_create_windowDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "simulate_intervention",
+   "description": "Simulator-only what-if: compare a baseline run with one control (machine_load_setpoint or coolant_setpoint) set to a value, same seed and common random numbers. Needs a dataset loaded from the simulator. Returns measured synthetic outcomes with deltas; it is NOT an observational causal estimate, a real-world prediction or an equipment command.",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     },
+     "control_variable": {
+      "title": "Control Variable",
+      "type": "string"
+     },
+     "intervention_value": {
+      "title": "Intervention Value",
+      "type": "number"
+     },
+     "sample_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Sample Count"
+     },
+     "seed": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Seed"
+     }
+    },
+    "required": [
+     "dataset_id",
+     "control_variable",
+     "intervention_value"
+    ],
+    "title": "_simulate_interventionArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_simulate_interventionDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "assess_data_quality",
+   "description": "Assess the quality of a registered telemetry dataset without modifying it.",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     },
+     "min_observations": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Min Observations"
+     },
+     "constant_window": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Constant Window"
+     },
+     "stale_repeat_threshold": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Stale Repeat Threshold"
+     },
+     "max_example_indices": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Max Example Indices"
+     }
+    },
+    "required": [
+     "dataset_id"
+    ],
+    "title": "_assess_data_qualityArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_assess_data_qualityDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "assess_regime_shift",
+   "description": "Compare two explicit, non-overlapping telemetry windows for statistical regime shifts.",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     },
+     "reference_start": {
+      "title": "Reference Start",
+      "type": "integer"
+     },
+     "reference_end": {
+      "title": "Reference End",
+      "type": "integer"
+     },
+     "current_start": {
+      "title": "Current Start",
+      "type": "integer"
+     },
+     "current_end": {
+      "title": "Current End",
+      "type": "integer"
+     },
+     "columns": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Columns"
+     },
+     "min_observations": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Min Observations"
+     },
+     "mean_shift_threshold": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Mean Shift Threshold"
+     },
+     "std_change_threshold": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Std Change Threshold"
+     },
+     "ks_stat_threshold": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Ks Stat Threshold"
+     },
+     "correlation_change_threshold": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Correlation Change Threshold"
+     }
+    },
+    "required": [
+     "dataset_id",
+     "reference_start",
+     "reference_end",
+     "current_start",
+     "current_end"
+    ],
+    "title": "_assess_regime_shiftArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_assess_regime_shiftDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "recommend_discovery_config",
+   "description": "Adaptive, deterministic recommendation of a supported discovery configuration from this dataset's quality, regime checks, rows, columns, confirmed assumptions, applicable evaluation evidence and earlier routing outcomes. Returns every candidate with its eligibility and reasons, the assumptions to confirm, limitations, whether the recommendation is sufficiently supported, and advisory causal-memory context. Stored as a routing decision; it runs nothing. Status is recommended, needs_input or abstained.",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     },
+     "setpoints_exogenous_confirmed": {
+      "default": false,
+      "title": "Setpoints Exogenous Confirmed",
+      "type": "boolean"
+     },
+     "treatment": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Treatment"
+     },
+     "outcome": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Outcome"
+     }
+    },
+    "required": [
+     "dataset_id"
+    ],
+    "title": "_recommend_discovery_configArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_recommend_discovery_configDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_routing_decision",
+   "description": "One stored routing decision with its acceptances and recorded discovery outcomes.",
+   "inputSchema": {
+    "properties": {
+     "decision_id": {
+      "title": "Decision Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "decision_id"
+    ],
+    "title": "_get_routing_decisionArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_get_routing_decisionDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "list_routing_decisions",
+   "description": "Routing decision history, newest first, optionally for one dataset.",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Dataset Id"
+     },
+     "limit": {
+      "default": 50,
+      "title": "Limit",
+      "type": "integer"
+     }
+    },
+    "title": "_list_routing_decisionsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_list_routing_decisionsDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "accept_routing_decision",
+   "description": "Record that the user explicitly accepted a recommended configuration. Only call when the user asks. A setpoint-tier recommendation also needs acknowledge_setpoint_exogeneity=true, and discovery still needs its own acknowledgement.",
+   "inputSchema": {
+    "properties": {
+     "decision_id": {
+      "title": "Decision Id",
+      "type": "string"
+     },
+     "acknowledge_setpoint_exogeneity": {
+      "default": false,
+      "title": "Acknowledge Setpoint Exogeneity",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "decision_id"
+    ],
+    "title": "_accept_routing_decisionArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_accept_routing_decisionDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "run_investigation",
+   "description": "Run the whole pipeline for one causal question in one call: data quality, regime fit, routing, discovery, PAG/partial SCM, identification, estimation only when identified, the conditional-slope diagnostic across operating windows, and advisory causal memory. Persisted with provenance. Without an ACCEPTED routing_decision_id it stops after routing with status needs_acceptance; accept only when the user asks. single_regime_confirmed and temporal_continuity_confirmed are the user's confirmations and are never set on their behalf. Status is completed, abstained, needs_acceptance or failed; every stage reports its own status and reason.",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     },
+     "treatment": {
+      "title": "Treatment",
+      "type": "string"
+     },
+     "outcome": {
+      "title": "Outcome",
+      "type": "string"
+     },
+     "routing_decision_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Routing Decision Id"
+     },
+     "setpoints_exogenous_confirmed": {
+      "default": false,
+      "title": "Setpoints Exogenous Confirmed",
+      "type": "boolean"
+     },
+     "target_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Target Value"
+     },
+     "baseline_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Baseline Value"
+     },
+     "single_regime_confirmed": {
+      "default": false,
+      "title": "Single Regime Confirmed",
+      "type": "boolean"
+     },
+     "temporal_continuity_confirmed": {
+      "default": false,
+      "title": "Temporal Continuity Confirmed",
+      "type": "boolean"
+     },
+     "diagnostic_controls": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Diagnostic Controls"
+     },
+     "diagnostic_windows": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Diagnostic Windows"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Title"
+     }
+    },
+    "required": [
+     "dataset_id",
+     "treatment",
+     "outcome"
+    ],
+    "title": "_run_investigationArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_run_investigationDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "start_investigation",
+   "description": "Start the same unified investigation in the background. Returns a run_id immediately; poll get_execution for actual stage progress and use get_investigation_run for the completed result. Routing acceptance and user confirmations follow the same rules as run_investigation. Runs are process-local and cannot be cancelled.",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     },
+     "treatment": {
+      "title": "Treatment",
+      "type": "string"
+     },
+     "outcome": {
+      "title": "Outcome",
+      "type": "string"
+     },
+     "routing_decision_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Routing Decision Id"
+     },
+     "setpoints_exogenous_confirmed": {
+      "default": false,
+      "title": "Setpoints Exogenous Confirmed",
+      "type": "boolean"
+     },
+     "target_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Target Value"
+     },
+     "baseline_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Baseline Value"
+     },
+     "single_regime_confirmed": {
+      "default": false,
+      "title": "Single Regime Confirmed",
+      "type": "boolean"
+     },
+     "temporal_continuity_confirmed": {
+      "default": false,
+      "title": "Temporal Continuity Confirmed",
+      "type": "boolean"
+     },
+     "diagnostic_controls": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Diagnostic Controls"
+     },
+     "diagnostic_windows": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Diagnostic Windows"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Title"
+     }
+    },
+    "required": [
+     "dataset_id",
+     "treatment",
+     "outcome"
+    ],
+    "title": "_start_investigationArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_start_investigationDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_execution",
+   "description": "Read a live or finished investigation execution by run_id, including stage statuses, measured durations and ordered events. A completed result is available through get_investigation_run with the same run_id.",
+   "inputSchema": {
+    "properties": {
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id"
+    ],
+    "title": "_get_executionArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_get_executionDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_investigation_run",
+   "description": "One stored unified investigation result, with its integrity check.",
+   "inputSchema": {
+    "properties": {
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id"
+    ],
+    "title": "_get_investigation_runArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_get_investigation_runDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "list_investigation_runs",
+   "description": "Unified investigation history, newest first, optionally for one dataset.",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Dataset Id"
+     },
+     "limit": {
+      "default": 50,
+      "title": "Limit",
+      "type": "integer"
+     }
+    },
+    "title": "_list_investigation_runsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_list_investigation_runsDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "discover_causal_graph",
+   "description": "Discover a PAG/CPDAG from a registered dataset. Defaults: FCI/KCI, 400 rows, no setpoint tiers. enforce_setpoint_tiers requires acknowledge_setpoint_exogeneity=true. Optional routing_decision_id (an accepted decision) records the run's outcome against that decision. Optional known_boundary_positions: regime boundaries you know from an authorized source, as row offsets into this dataset (0..row_count, between rows; a boundary strictly inside is reported as crossed, one at an end is not). They are evidence only and are never inferred; omitting them reports the assessment as unavailable, which does not mean the data is homogeneous.",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     },
+     "algorithm": {
+      "anyOf": [
+       {
+        "enum": [
+         "fci",
+         "pc"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Algorithm"
+     },
+     "ci_test": {
+      "anyOf": [
+       {
+        "enum": [
+         "kci",
+         "fisherz",
+         "fisherz_power"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Ci Test"
+     },
+     "alpha": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Alpha"
+     },
+     "max_samples": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Max Samples"
+     },
+     "seed": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Seed"
+     },
+     "enforce_setpoint_tiers": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Enforce Setpoint Tiers"
+     },
+     "min_failure_events": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Min Failure Events"
+     },
+     "subsampling_strategy": {
+      "anyOf": [
+       {
+        "const": "uniform_random",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Subsampling Strategy"
+     },
+     "min_detectable_effect": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Min Detectable Effect"
+     },
+     "effective_sample_size": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Effective Sample Size"
+     },
+     "acknowledge_setpoint_exogeneity": {
+      "default": false,
+      "title": "Acknowledge Setpoint Exogeneity",
+      "type": "boolean"
+     },
+     "routing_decision_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Routing Decision Id"
+     },
+     "known_boundary_positions": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Known Boundary Positions"
+     }
+    },
+    "required": [
+     "dataset_id"
+    ],
+    "title": "_discover_causal_graphArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_discover_causal_graphDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_discovery_report",
+   "description": "Return a discovery report (graph edges with endpoint marks, assumptions, limitations) and the full configuration used.",
+   "inputSchema": {
+    "properties": {
+     "report_id": {
+      "title": "Report Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "report_id"
+    ],
+    "title": "_get_discovery_reportArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_get_discovery_reportDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "build_partial_scm",
+   "description": "Build a conservative PartialSCM from a registered dataset and discovery report.",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     },
+     "report_id": {
+      "title": "Report Id",
+      "type": "string"
+     },
+     "dataset_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Dataset Version"
+     },
+     "assumed_exogenous_roots": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Assumed Exogenous Roots"
+     }
+    },
+    "required": [
+     "dataset_id",
+     "report_id"
+    ],
+    "title": "_build_partial_scmArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_build_partial_scmDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "identify_intervention",
+   "description": "Evaluate PAG-GAC identification for a treatment and outcome using registered artifacts.",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     },
+     "report_id": {
+      "title": "Report Id",
+      "type": "string"
+     },
+     "model_id": {
+      "title": "Model Id",
+      "type": "string"
+     },
+     "treatment": {
+      "title": "Treatment",
+      "type": "string"
+     },
+     "outcome": {
+      "title": "Outcome",
+      "type": "string"
+     }
+    },
+    "required": [
+     "dataset_id",
+     "report_id",
+     "model_id",
+     "treatment",
+     "outcome"
+    ],
+    "title": "_identify_interventionArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_identify_interventionDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "estimate_causal_effect",
+   "description": "Estimate a supported total causal contrast from registered artifacts, or return an abstention with its reason.",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     },
+     "report_id": {
+      "title": "Report Id",
+      "type": "string"
+     },
+     "model_id": {
+      "title": "Model Id",
+      "type": "string"
+     },
+     "identification_id": {
+      "title": "Identification Id",
+      "type": "string"
+     },
+     "target_value": {
+      "title": "Target Value",
+      "type": "number"
+     },
+     "baseline_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Baseline Value"
+     },
+     "single_regime_confirmed": {
+      "default": false,
+      "title": "Single Regime Confirmed",
+      "type": "boolean"
+     },
+     "temporal_continuity_confirmed": {
+      "default": false,
+      "title": "Temporal Continuity Confirmed",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "dataset_id",
+     "report_id",
+     "model_id",
+     "identification_id",
+     "target_value"
+    ],
+    "title": "_estimate_causal_effectArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_estimate_causal_effectDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "fit_counterfactual",
+   "description": "Evaluate one observed row using a supported registered continuous contrast whose baseline equals the row's treatment. Obtain explicit confirmation of independent same-regime fitting rows, valid pre-treatment adjustment, and an additive disturbance that is invariant for the reference unit. Report MODEL_BASED_COUNTERFACTUAL as a row-level scenario, its model-conditional interval and limitations, or the specific abstention reason.",
+   "inputSchema": {
+    "properties": {
+     "estimate_id": {
+      "title": "Estimate Id",
+      "type": "string"
+     },
+     "reference_row": {
+      "title": "Reference Row",
+      "type": "integer"
+     },
+     "assumptions_confirmed": {
+      "default": false,
+      "title": "Assumptions Confirmed",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "estimate_id",
+     "reference_row"
+    ],
+    "title": "_fit_counterfactualArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_fit_counterfactualDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_counterfactual",
+   "description": "Retrieve a saved observed-row counterfactual with assumptions, provenance, diagnostics and its evidence class.",
+   "inputSchema": {
+    "properties": {
+     "counterfactual_id": {
+      "title": "Counterfactual Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "counterfactual_id"
+    ],
+    "title": "_get_counterfactualArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_get_counterfactualDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "save_investigation",
+   "description": "Save a write-once investigation record linking dataset, report, model, identification and optional estimate.",
+   "inputSchema": {
+    "properties": {
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     },
+     "report_id": {
+      "title": "Report Id",
+      "type": "string"
+     },
+     "model_id": {
+      "title": "Model Id",
+      "type": "string"
+     },
+     "identification_id": {
+      "title": "Identification Id",
+      "type": "string"
+     },
+     "estimate_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Estimate Id"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Notes"
+     }
+    },
+    "required": [
+     "title",
+     "dataset_id",
+     "report_id",
+     "model_id",
+     "identification_id"
+    ],
+    "title": "_save_investigationArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_save_investigationDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_investigation",
+   "description": "Retrieve a saved investigation record (read-only).",
+   "inputSchema": {
+    "properties": {
+     "investigation_id": {
+      "title": "Investigation Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "investigation_id"
+    ],
+    "title": "_get_investigationArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_get_investigationDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "list_investigations",
+   "description": "List saved investigations, newest first. Optionally search saved IDs, dataset labels, process context, variables, dates and notes with q.",
+   "inputSchema": {
+    "properties": {
+     "q": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Q"
+     }
+    },
+    "title": "_list_investigationsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_list_investigationsDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "compare_investigations",
+   "description": "Descriptive side-by-side comparison of two saved investigations (config, graph edges, identification, estimates). Performs no statistical test.",
+   "inputSchema": {
+    "properties": {
+     "investigation_a": {
+      "title": "Investigation A",
+      "type": "string"
+     },
+     "investigation_b": {
+      "title": "Investigation B",
+      "type": "string"
+     }
+    },
+    "required": [
+     "investigation_a",
+     "investigation_b"
+    ],
+    "title": "_compare_investigationsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_compare_investigationsDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "search_causal_memory",
+   "description": "Search the causal memory ledger (evidence from saved investigations) by treatment, outcome, variables or claim status. Optional dataset_id compares each finding's operating regime with that dataset. Advisory; deterministic ranking.",
+   "inputSchema": {
+    "properties": {
+     "treatment": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Treatment"
+     },
+     "outcome": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Outcome"
+     },
+     "variables": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Variables"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Status"
+     },
+     "dataset_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Dataset Id"
+     },
+     "limit": {
+      "default": 20,
+      "title": "Limit",
+      "type": "integer"
+     }
+    },
+    "title": "_search_causal_memoryArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_search_causal_memoryDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_causal_claim",
+   "description": "One causal claim with its status history, supporting evidence, assumptions, contradictions and warnings.",
+   "inputSchema": {
+    "properties": {
+     "claim_id": {
+      "title": "Claim Id",
+      "type": "string"
+     },
+     "dataset_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Dataset Id"
+     }
+    },
+    "required": [
+     "claim_id"
+    ],
+    "title": "_get_causal_claimArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_get_causal_claimDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "list_memory_contradictions",
+   "description": "Opposing effect directions recorded for the same treatment and outcome, each classified as genuine disagreement, regime difference, assumption difference or missing information.",
+   "inputSchema": {
+    "properties": {},
+    "title": "_list_memory_contradictionsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_list_memory_contradictionsDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "review_causal_claim",
+   "description": "Record a person's explicit decision that a claim is superseded or invalidated, with a reason. Appended to history; evidence is never deleted. Only call when the user asks.",
+   "inputSchema": {
+    "properties": {
+     "claim_id": {
+      "title": "Claim Id",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "superseded",
+       "invalidated"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "claim_id",
+     "status",
+     "reason"
+    ],
+    "title": "_review_causal_claimArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_review_causal_claimDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "set_dataset_specification",
+   "description": "Declare what a dataset's variables are: ids, units, types, physical bounds, roles (observed, outcome, candidate_treatment, controllable), the time axis (row clock), missing-value policy, background knowledge with its source, and user-confirmed assumptions. Saved as a new version keyed to the data's fingerprint. A declaration, not evidence: roles are never inferred from names. Rejected when it does not match the data.",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     },
+     "specification": {
+      "additionalProperties": true,
+      "title": "Specification",
+      "type": "object"
+     }
+    },
+    "required": [
+     "dataset_id",
+     "specification"
+    ],
+    "title": "_set_dataset_specificationArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_set_dataset_specificationDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_dataset_capabilities",
+   "description": "What Twinie can and cannot run for this dataset given its saved specification (discovery, identification, estimation, event alignment, recommendations), with reasons. SUPPORTED means runnable, not identifiable.",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "dataset_id"
+    ],
+    "title": "_get_dataset_capabilitiesArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_get_dataset_capabilitiesDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "ingest_events",
+   "description": "Save operational events (maintenance, alarms, setpoint changes, shutdowns, ...) for a dataset, with their source. Normalised to UTC; unusable events, duplicates and out-of-order counts are reported, never dropped silently. Events are context: they never become causal edges.",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     },
+     "events": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Events",
+      "type": "array"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "timezone": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Timezone"
+     }
+    },
+    "required": [
+     "dataset_id",
+     "events",
+     "source"
+    ],
+    "title": "_ingest_eventsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_ingest_eventsDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "align_events",
+   "description": "Place a saved event set on a dataset's declared row clock: row, possible row range given clock and event precision, events outside the data, rows with several events. Alignment is not evidence that an event caused a change.",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     },
+     "event_set_id": {
+      "title": "Event Set Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "dataset_id",
+     "event_set_id"
+    ],
+    "title": "_align_eventsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_align_eventsDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "create_graph_snapshot",
+   "description": "Freeze a discovery report as an immutable graph snapshot with dataset fingerprint, specification version, configuration, algorithm versions, regime window, endpoint marks, background assumptions and per-edge provenance.",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     },
+     "report_id": {
+      "title": "Report Id",
+      "type": "string"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Label"
+     },
+     "investigation_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Investigation Id"
+     }
+    },
+    "required": [
+     "dataset_id",
+     "report_id"
+    ],
+    "title": "_create_graph_snapshotArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_create_graph_snapshotDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "compute_snapshot_stability",
+   "description": "Re-run discovery on a snapshot's data with other subsampling seeds and save how often each edge recurs (slow: one discovery run per seed; needs the dataset loaded). Recurrence is a diagnostic, not a causal probability; comparisons then show which changed edges are unstable.",
+   "inputSchema": {
+    "properties": {
+     "snapshot_id": {
+      "title": "Snapshot Id",
+      "type": "string"
+     },
+     "seeds": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Seeds"
+     }
+    },
+    "required": [
+     "snapshot_id"
+    ],
+    "title": "_compute_snapshot_stabilityArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_compute_snapshot_stabilityDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "list_graph_snapshots",
+   "description": "Graph snapshots for a dataset and its windows, newest first.",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "dataset_id"
+    ],
+    "title": "_list_graph_snapshotsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_list_graph_snapshotsDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "compare_graph_snapshots",
+   "description": "Compare two graph snapshots: unchanged, added, removed, mark-changed and not-comparable edges, each flagged uncertain when an endpoint is unresolved and annotated with configuration differences that could explain it. A difference is not proof that a mechanism changed.",
+   "inputSchema": {
+    "properties": {
+     "baseline_id": {
+      "title": "Baseline Id",
+      "type": "string"
+     },
+     "other_id": {
+      "title": "Other Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "baseline_id",
+     "other_id"
+    ],
+    "title": "_compare_graph_snapshotsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_compare_graph_snapshotsDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "recommend_intervention",
+   "description": "Screen up to 5 candidate settings for a controllable variable against bounds, direction and step limits, then rank them by evidence: IDENTIFIED (needs an identification_id whose effect is identified and a declared controllable variable; the goal must hold at the conservative end of the interval), SIMULATOR_ONLY (a labelled simulation experiment), else NOT_SUPPORTED. Executes nothing; a person must review and decide.",
+   "inputSchema": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     },
+     "treatment": {
+      "title": "Treatment",
+      "type": "string"
+     },
+     "outcome": {
+      "title": "Outcome",
+      "type": "string"
+     },
+     "candidates": {
+      "items": {
+       "type": "number"
+      },
+      "title": "Candidates",
+      "type": "array"
+     },
+     "goal": {
+      "additionalProperties": true,
+      "title": "Goal",
+      "type": "object"
+     },
+     "constraints": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Constraints"
+     },
+     "identification_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Identification Id"
+     },
+     "baseline_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Baseline Value"
+     },
+     "single_regime_confirmed": {
+      "default": false,
+      "title": "Single Regime Confirmed",
+      "type": "boolean"
+     },
+     "temporal_continuity_confirmed": {
+      "default": false,
+      "title": "Temporal Continuity Confirmed",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "dataset_id",
+     "treatment",
+     "outcome",
+     "candidates",
+     "goal"
+    ],
+    "title": "_recommend_interventionArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_recommend_interventionDictOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_recommendation",
+   "description": "One saved recommendation with its candidates, evidence, limits and any recorded human decisions. Approval is deliberately not an MCP tool: a person decides in the web app or REST API.",
+   "inputSchema": {
+    "properties": {
+     "recommendation_id": {
+      "title": "Recommendation Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "recommendation_id"
+    ],
+    "title": "_get_recommendationArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "title": "_get_recommendationDictOutput",
+    "type": "object"
+   }
+  }
+ ],
+ "resources": [
+  {
+   "name": "twinie_investigations",
+   "uri": "twinie://investigations",
+   "description": "Summaries of all saved investigations (read-only).",
+   "mimeType": "application/json"
+  }
+ ],
+ "resource_templates": [
+  {
+   "name": "twinie_graph",
+   "uriTemplate": "twinie://datasets/{dataset_id}/reports/{report_id}/models/{model_id}/graph",
+   "description": "Read-only JSON with the discovery report (nodes and PAG edges) and its PartialSCM. URI: twinie://datasets/{dataset_id}/reports/{report_id}/models/{model_id}/graph",
+   "mimeType": "application/json"
+  },
+  {
+   "name": "twinie_graph",
+   "uriTemplate": "twinie://datasets/{dataset_id}/reports/{report_id}/models/{model_id}/graph",
+   "description": "Deprecated alias of twinie_graph kept for Twinie clients; use twinie://datasets/{dataset_id}/reports/{report_id}/models/{model_id}/graph",
+   "mimeType": "application/json"
+  },
+  {
+   "name": "twinie_investigation",
+   "uriTemplate": "twinie://investigations/{investigation_id}",
+   "description": "One saved investigation record (read-only).",
+   "mimeType": "application/json"
+  }
+ ],
+ "prompts": [
+  {
+   "name": "investigate_industrial_failure",
+   "title": "Investigate an Industrial Failure",
+   "description": "Guide an evidence-based failure investigation over registered Twinie telemetry, graph, SCM, identification and estimation artifacts.",
+   "arguments": [
+    {
+     "name": "dataset_id",
+     "required": true
+    },
+    {
+     "name": "report_id",
+     "required": true
+    },
+    {
+     "name": "model_id",
+     "required": true
+    }
+   ]
+  },
+  {
+   "name": "investigate_causal_effect",
+   "title": "Investigate a Causal Effect",
+   "description": "End-to-end workflow for one treatment -> outcome question on a dataset, preserving every assumption and abstention.",
+   "arguments": [
+    {
+     "name": "dataset_id",
+     "required": true
+    },
+    {
+     "name": "treatment",
+     "required": true
+    },
+    {
+     "name": "outcome",
+     "required": true
+    }
+   ]
+  },
+  {
+   "name": "review_investigation_comparison",
+   "title": "Compare Two Investigations",
+   "description": "Compare two saved investigations without over-claiming differences.",
+   "arguments": [
+    {
+     "name": "investigation_a",
+     "required": true
+    },
+    {
+     "name": "investigation_b",
+     "required": true
+    }
+   ]
+  }
+ ]
+}

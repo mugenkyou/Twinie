@@ -1,0 +1,105 @@
+{
+  "PRIVATE": "Ground truth for evaluation only. Never an input to discovery, hypotheses or any displayed finding.",
+  "scenario_id": "factory_cooling_failure",
+  "seed": 42,
+  "n_observations": 6000,
+  "simulator_config": {
+    "n_observations": 10000,
+    "random_seed": 42,
+    "regime_shift_timestep": 5000,
+    "sensor_noise": {
+      "temperature_std": 0.75,
+      "vibration_std": 0.12,
+      "pressure_std": 0.5,
+      "coolant_flow_std": 0.25,
+      "machine_load_std": 0.03,
+      "internal_stress_std": 0.25
+    },
+    "operating_limits": {
+      "load_min": 0.1,
+      "load_max": 1.0,
+      "coolant_flow_min": 5.0,
+      "coolant_flow_max": 40.0,
+      "temperature_max": 115.0,
+      "vibration_max": 8.5,
+      "pressure_max": 180.0,
+      "temperature_min": 20.0,
+      "vibration_min": 0.1,
+      "pressure_min": 10.0
+    },
+    "coolant_coefficients": {
+      "initial": 0.85,
+      "degraded": 0.45
+    },
+    "failure_model": {
+      "stress_intercept": -2.8,
+      "stress_slope": 1.6,
+      "stress_reference": 4.8
+    },
+    "structural_equations": {
+      "load_setpoint_mean": 0.6,
+      "load_setpoint_std": 0.2,
+      "coolant_setpoint_min": 10.0,
+      "coolant_setpoint_max": 35.0,
+      "load_tracking_gain": 1.0,
+      "coolant_tracking_gain": 1.0,
+      "temperature_ambient": 45.0,
+      "temperature_load_coeff": 65.0,
+      "vibration_base": 0.6,
+      "vibration_load_coeff": 5.5,
+      "pressure_base": 35.0,
+      "pressure_load_coeff": 110.0,
+      "stress_load_coeff": 2.5,
+      "stress_vibration_coeff": 0.55,
+      "stress_pressure_coeff": 1.0
+    },
+    "events": {
+      "shift_interval": 480,
+      "maintenance_interval": 2000,
+      "coolant_adjustment_prob": 0.015
+    }
+  },
+  "causal_graph_parents": {
+    "machine_load_setpoint": [],
+    "coolant_setpoint": [],
+    "machine_load": [
+      "machine_load_setpoint"
+    ],
+    "coolant_flow": [
+      "coolant_setpoint"
+    ],
+    "temperature": [
+      "machine_load",
+      "coolant_flow"
+    ],
+    "vibration": [
+      "machine_load"
+    ],
+    "pressure": [
+      "machine_load"
+    ],
+    "internal_stress": [
+      "machine_load",
+      "vibration",
+      "pressure"
+    ],
+    "failure": [
+      "internal_stress"
+    ]
+  },
+  "hidden_variables": [
+    "internal_stress"
+  ],
+  "regime_change": {
+    "at_observation": 5000,
+    "coolant_coefficient_before": 0.85,
+    "coolant_coefficient_after": 0.45
+  },
+  "known_effects": {
+    "coolant_setpoint_to_temperature_per_unit": {
+      "baseline": -0.85,
+      "incident": -0.45,
+      "note": "temperature = ... - coolant_coefficient * coolant_flow; coolant_flow = tracking_gain * coolant_setpoint"
+    }
+  }
+}

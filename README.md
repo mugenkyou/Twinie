@@ -1,114 +1,194 @@
 <p align="center">
-  <img src="docs/assets/twinie-logo.png" alt="Twinie logo" width="120" />
-</p>
-
-<h1 align="center">Twinie</h1>
-
-<p align="center">
-  Turn factory telemetry into a causal investigation with a graph, an effect estimate when supported, and a record of the evidence behind it.
+  <img src="docs/assets/twinie-logo.png" alt="Twinie logo" width="132" />
 </p>
 
 <p align="center">
-  <a href="#quick-start"><img src="https://img.shields.io/badge/Python-3.13-3776AB" alt="Python 3.13" /></a>
-  <a href="#quick-start"><img src="https://img.shields.io/badge/Node.js-22-339933" alt="Node.js 22" /></a>
-  <a href="#quick-start"><img src="https://img.shields.io/badge/Runs-locally-0F766E" alt="Runs locally" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-All%20rights%20reserved-475569" alt="License: All rights reserved" /></a>
-  <a href="https://github.com/mugenkyou/Twinie/stargazers"><img src="https://img.shields.io/github/stars/mugenkyou/Twinie?style=flat&amp;color=EAB308" alt="GitHub stars" /></a>
+  <img src="docs/assets/readme/hero.svg" alt="Twinie: understand what drives industrial behaviour. An illustrative causal graph links setpoints, machine load, coolant flow, temperature and failure." width="100%" />
 </p>
 
 <p align="center">
-  <a href="#what-it-does">What it does</a> ·
-  <a href="#workflow">Workflow</a> ·
-  <a href="#method">Method</a> ·
-  <a href="#quick-start">Quick start</a>
+  Twinie investigates industrial telemetry through causal discovery, competing hypotheses and effect estimation.<br />
+  It exposes assumptions, preserves uncertainty and abstains when the available evidence cannot support an answer.
 </p>
 
-## What it does
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.13-087BCB?style=flat-square" alt="Python 3.13" />
+  <img src="https://img.shields.io/badge/Node.js-22-087BCB?style=flat-square" alt="Node.js 22" />
+  <img src="https://img.shields.io/badge/data-synthetic%20benchmarks-FFD34E?style=flat-square&labelColor=14171C" alt="Benchmarks use synthetic data" />
+  <img src="https://img.shields.io/badge/license-all%20rights%20reserved-59606A?style=flat-square" alt="License: all rights reserved, no open-source licence chosen" />
+</p>
 
-- **Investigate a process question.** Explore how a setting such as the coolant setpoint could affect an outcome such as temperature.
-- **Trace the evidence.** Review telemetry checks, the causal graph, and the identification decision. Twinie reports an estimate with an interval when supported or explains why it abstained.
-- **Explore what-if scenarios.** Compare paired runs in the synthetic factory or fit a model-based counterfactual for a specific observed row.
-- **Revisit an investigation.** Follow stages in the dashboard, compare saved runs in Replay lab, or use the same investigation service through REST and MCP.
+<p align="center">
+  <a href="https://twinie-document.vercel.app/"><img src="docs/assets/readme/button-docs.svg" alt="Documentation" height="56" /></a>
+  <a href="https://www.npmjs.com/package/twinie-mcp"><img src="docs/assets/readme/button-mcp.svg" alt="Explore MCP on npm" height="56" /></a>
+  <a href="https://github.com/mugenkyou/Twinie"><img src="docs/assets/readme/button-github.svg" alt="Source on GitHub" height="56" /></a>
+</p>
 
-## Workflow
+## What Twinie is
 
-1. **Load telemetry.** In the dashboard, select **Enter analysis portal** and then **Load sample and investigate** to open the synthetic factory demo.
-2. **Choose a question.** Select **Use example question** to investigate how the coolant setpoint affects temperature.
-3. **Review the recommendation.** Select **Run investigation**, review the proposed discovery configuration, confirm the assumptions that apply, and select **Accept recommendation and run**.
-4. **Inspect the result.** Follow **Live execution**, then review the graph and the estimate or abstention. Open **Replay lab** to revisit or compare saved runs.
+Twinie is an industrial causal intelligence platform. You give it telemetry; it supports an investigation from the first data check to a saved report:
 
-![Twinie causal graph showing resolved and unresolved edge endpoints](docs/screenshots/04_causal_graph.png)
+- data quality and regime assessment, then a **human-approved** discovery configuration
+- causal discovery that returns a partial ancestral graph (PAG), and a partial causal model built from it
+- competing hypotheses, effect identification, and an effect estimate **or an explicit abstention**
+- simulator interventions, investigation history, replay, and MCP access for AI agents
 
-## Method
+## The problem
 
-Twinie checks data quality and operating regimes before recommending a discovery configuration. By default, it uses Fast Causal Inference (FCI) with a kernel conditional independence test. The resulting partial ancestral graph retains unresolved endpoints. Twinie applies the generalized adjustment criterion to identify a population contrast, then uses g-computation and bootstrap intervals when the data support that contrast.
+A dashboard shows that temperature, coolant flow and machine load changed together. It cannot say which of them caused the incident, and several explanations usually fit the same plot.
 
-For observed-row counterfactuals, Twinie compares linear, hinge, and quadratic response models on held-out data. The prediction and interval are conditional on the selected model and the assumption that the row’s additive disturbance stays fixed. Twinie labels these scenarios separately from observational estimates and paired simulator runs.
+> **Monitoring tells you what changed. Twinie helps you investigate what the available evidence can establish.**
+
+## The investigation workflow
+
+<p align="center">
+  <img src="docs/assets/readme/workflow.svg" alt="Twinie workflow: load telemetry, data assessment, regime comparison, NeuroRoute, human approval, causal discovery, partial causal model, hypothesis evaluation, effect identification, estimate or abstain, report and replay." width="100%" />
+</p>
+
+## What is included
+
+<p align="center">
+  <a href="https://twinie-document.vercel.app/docs/causal-discovery.html"><img src="docs/assets/readme/feature-discovery.svg" alt="Causal discovery: FCI partial ancestral graphs with edge provenance" width="32%" /></a>
+  <a href="https://twinie-document.vercel.app/docs/hypotheses.html"><img src="docs/assets/readme/feature-hypotheses.svg" alt="Competing hypotheses with supporting, contradicting and missing evidence" width="32%" /></a>
+  <a href="https://twinie-document.vercel.app/docs/effect-estimation.html"><img src="docs/assets/readme/feature-intervention.svg" alt="Effect identification, estimation and abstention" width="32%" /></a>
+</p>
+<p align="center">
+  <a href="https://twinie-document.vercel.app/docs/factory-simulator.html"><img src="docs/assets/readme/feature-simulator.svg" alt="Factory simulator with paired intervention runs" width="32%" /></a>
+  <a href="https://twinie-document.vercel.app/docs/mcp/overview.html"><img src="docs/assets/readme/feature-mcp.svg" alt="MCP integration for AI agents" width="32%" /></a>
+</p>
+
+Also: **NeuroRoute** (deterministic discovery-configuration recommendation, see the [docs](https://twinie-document.vercel.app/docs/neuroroute.html)), drift and regime comparison, replay and causal memory.
+
+## Scientific method
+
+| Step | What Twinie does |
+|---|---|
+| Discovery | **FCI** with a **KCI** kernel test (default) or **power-aware Fisher-Z**. Fisher-Z deletes an edge only if its test could have detected a standardised partial coefficient of 0.05 at 80% power. |
+| Graph | A PAG keeps unresolved endpoints as circles. Twinie never draws an unresolved end as an arrow. |
+| Provenance | Each edge records whether its marks came from the data, from background knowledge, or are unresolved. |
+| Background knowledge | Declaring the two setpoints exogenous orients some edges. That orientation is an assumption you supplied, not independent discovery. |
+| Identification | The generalized adjustment criterion decides whether a contrast is identified. |
+| Estimation | G-computation with bootstrap intervals. If identification fails, Twinie abstains and says why. |
+
+A discovered adjacency is not proof of a direct causal effect. Full detail: [causal discovery](https://twinie-document.vercel.app/docs/causal-discovery.html), [effect estimation](https://twinie-document.vercel.app/docs/effect-estimation.html), [`SCIENTIFIC_VALIDATION.md`](docs/experiments/SCIENTIFIC_VALIDATION.md).
+
+## Synthetic factory scenario
+
+**Factory Cooling Failure** is pre-generated by Twinie's own simulator. It is synthetic, not plant data.
+
+| | |
+|---|---|
+| Observations | 6,000, seed 42 |
+| Baseline / incident | rows 0–4999 / rows 5000–5999 |
+| Incident | the cooling coefficient drops (0.85 to 0.45) at row 5000, so temperature rises for the same coolant flow |
+| Columns | `machine_load_setpoint`, `machine_load`, `coolant_setpoint`, `coolant_flow`, `temperature`, `vibration`, `pressure`, `failure` |
+
+Regenerate or verify it with `python scripts/generate_factory_scenario.py` (add `--check` to verify only). The simulator's ground truth lives in a private oracle used for evaluation; discovery, routing, hypotheses, the API and MCP never read it. Details: [`docs/datasets/factory_cooling_failure.md`](docs/datasets/factory_cooling_failure.md).
+
+## Benchmarks and results
+
+All results are synthetic, from this simulator, and reported per configuration. They are not real-plant validation.
+
+**Discovery on the baseline window, power-aware Fisher-Z, setpoints exogenous, seed 42**
+
+| Sample budget | Edges | True links found |
+|---:|---:|---:|
+| 400 (default) | 27 | not established by this run |
+| 5,000 | 18 (7 definite, 11 uncertain) | 9 of 9, plus 9 extra links |
+
+The 400-row graph is near-complete and uninformative. The recommended Fisher-Z route sets the budget to the window's row count (`src/twinie/intelligence/routing.py`), so a 5,000-row baseline uses 5,000 rows.
+
+- Raising the minimum detectable effect to 0.5 gave 8 edges, 8 of 9 true, 0 extra.
+- Effect check: the analytic true effect of `coolant_setpoint` on `temperature` is -3.026. Estimates for seeds 1–3 were within 0.3.
+- The **KCI sweep was stopped and has no completed grid**. KCI and Fisher-Z have not been compared comprehensively.
+
+<p align="center">
+  <a href="https://twinie-document.vercel.app/docs/benchmarks.html"><img src="site/public/benchmarks/a_true_vs_extra_edges.png" alt="Mean true and extra edges per discovery configuration, three simulator seeds" width="49%" /></a>
+  <a href="https://twinie-document.vercel.app/docs/benchmarks.html"><img src="site/public/benchmarks/f_effect_validation.png" alt="Estimated versus oracle effect for 42 pair-windows" width="49%" /></a>
+</p>
+
+Charts: seeds 42–44, several configurations. Methodology and limits: [benchmark methodology](https://twinie-document.vercel.app/docs/benchmark-methodology.html), [limitations](https://twinie-document.vercel.app/docs/benchmark-limitations.html). Raw artifacts: [`results/`](results/).
+
+## MCP integration
+
+AI assistants reach the same investigation service through the [`twinie-mcp`](https://www.npmjs.com/package/twinie-mcp) stdio server.
+
+<p align="center">
+  <img src="docs/assets/readme/architecture.svg" alt="An MCP client calls twinie-mcp, which calls TwinieService and the causal engine." width="100%" />
+</p>
+
+```sh
+npx -y twinie-mcp            # run the server
+npx -y twinie-mcp --setup    # optional: pre-warm the isolated Python runtime
+```
+
+| Client | Setup |
+|---|---|
+| Claude Code | `claude mcp add --transport stdio twinie -- npx -y twinie-mcp` |
+| Codex | `codex mcp add twinie -- npx -y twinie-mcp` |
+| Any stdio client | `{"mcpServers": {"twinie": {"command": "npx", "args": ["-y", "twinie-mcp"]}}}` |
+
+Needs Node.js 18+ and Python 3.11+ (or `uv`), and internet access on first launch to install dependencies. Set `TWINIE_DATA_DIR` to persist investigations. Recommended discovery configurations need explicit human acceptance, and setpoint routes need `acknowledge_setpoint_exogeneity=true`. Guides: [packages/mcp/README.md](packages/mcp/README.md), [MCP docs](https://twinie-document.vercel.app/docs/mcp/overview.html).
 
 ## Quick start
 
-Install Python 3.13 and Node.js 22. From the repository root, start the API and dashboard in separate terminals.
-
-**Terminal 1 · API (Windows PowerShell)**
+Python 3.13 and Node.js 22. Run from the repository root, in two terminals.
 
 ```powershell
+# Terminal 1: API (Windows PowerShell)
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt -e ".[dev,api]"
 .\.venv\Scripts\python.exe -m uvicorn twinie_api.main:app --app-dir apps/api --host 127.0.0.1 --port 8000
 ```
 
-On macOS or Linux, use `.venv/bin/python` in both commands that call the virtual environment.
-
-**Terminal 2 · Dashboard**
+On macOS or Linux use `.venv/bin/python`.
 
 ```sh
-cd apps/web
-npm ci
-npm run dev
+# Terminal 2: dashboard
+cd apps/web && npm ci && npm run dev -- --port 5173 --strictPort
 ```
 
-Open the [dashboard](http://127.0.0.1:5173/) or the [REST API](http://127.0.0.1:8000/docs).
+Open the [dashboard](http://127.0.0.1:5173/) and the [REST API docs](http://127.0.0.1:8000/docs). Start with **Factory Cooling Failure**, or upload your own CSV. Deployment (Vercel + Render): [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-## Deployment
+## Documentation
 
-- **Frontend (Vercel)**: `apps/web` includes [vercel.json](apps/web/vercel.json) with SPA rewrites and reads `VITE_API_BASE_URL`.
-- **Backend (Render)**: root [render.yaml](render.yaml) configures `apps/api` with `/api/health`, single-worker `uvicorn`, persistent disk storage (`TWINIE_DATA_DIR`), and `TWINIE_CORS_ORIGINS`.
+[twinie-document.vercel.app](https://twinie-document.vercel.app/) covers architecture, the investigation workflow, causal methodology, the synthetic dataset, benchmarks, MCP, the REST API, development, deployment and limitations. Its source is in [`site/`](site/).
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for step-by-step Vercel and Render instructions and environment variables.
+## Repository structure
 
-## MCP server
+```text
+src/twinie/        engine, application service, intelligence (NeuroRoute), MCP server, scenarios
+apps/api/          FastAPI service (twinie_api)
+apps/web/          React dashboard, Vitest and Playwright tests
+packages/mcp/      npm launcher for twinie-mcp
+packages/twinie-mcp/  Python package the launcher installs
+scripts/           scenario generator, benchmarks, evaluation, README asset generator
+tests/             Python tests
+docs/              architecture, experiments, dataset notes, screenshots
+results/           benchmark and validation artifacts
+site/              documentation website source
+```
 
-Launch Twinie's stdio MCP server without cloning the repository (requires Node.js 18+ and Python 3.11+):
+## Testing
 
 ```sh
-npx -y twinie-mcp
+python -m pytest                      # Python
+npm --prefix apps/web test            # web unit tests
+npm --prefix apps/web run build       # web build
+npm --prefix packages/mcp test        # MCP launcher
 ```
 
-Pre-warm the isolated Python runtime before connecting a client:
+Last verified run (2026-12-09, `demo-ui` working tree): Python **474 passed**; web **64 passed**; web build passed; MCP launcher **4 passed**. Browser end-to-end tests (`npm --prefix apps/web run e2e`) were not re-run.
 
-```sh
-npx -y twinie-mcp --setup
-```
+## Limitations
 
-**Claude Code** (`claude mcp add twinie -- npx -y twinie-mcp` or `.mcp.json`):
+- Benchmark evidence is synthetic; it is not real-world validation.
+- The KCI sweep is incomplete. Graph recovery depends on sample count and method: default KCI at 400 rows found 4 of 9 true links.
+- Background knowledge orients some edges; those orientations are assumptions, not findings.
+- The Copilot is off unless `GEMINI_API_KEY` is set on the API server.
+- The factory scenario and background-knowledge tiers use the eight factory column names. The API has a `generic` upload mode that the dashboard does not use.
+- A page refresh clears the dashboard workspace; upload the CSV again.
 
-```json
-{
-  "mcpServers": {
-    "twinie": {
-      "command": "npx",
-      "args": ["-y", "twinie-mcp"]
-    }
-  }
-}
-```
+## License and attribution
 
-**Codex** (`codex mcp add twinie -- npx -y twinie-mcp` or `~/.codex/config.toml`):
-
-```toml
-[mcp_servers.twinie]
-command = "npx"
-args = ["-y", "twinie-mcp"]
-```
-
-See [packages/mcp/README.md](packages/mcp/README.md) for environment variables (`TWINIE_DATA_DIR`, `TWINIE_PYTHON`, `TWINIE_RUNTIME_DIR`) and [docs/architecture/MCP_INTEGRATION.md](docs/architecture/MCP_INTEGRATION.md) for the tool list.
+No open-source licence has been chosen. All rights reserved: no permission is granted to use, copy, modify or distribute this code. See [LICENSE](LICENSE). Third-party notices: [docs/architecture/SOURCE_ATTRIBUTION.md](docs/architecture/SOURCE_ATTRIBUTION.md).
