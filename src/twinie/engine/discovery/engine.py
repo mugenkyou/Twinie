@@ -20,7 +20,9 @@ from twinie.engine.discovery.windows import assess_row_window_boundaries
 from twinie.engine.discovery.models import (
     DiscoveredEdge,
     DiscoveryReport,
+    EdgeOrientation,
     EndpointMark,
+    direction_status,
     format_edge_notation,
 )
 from twinie.engine.telemetry.schema import OBSERVABLE_COLUMNS, OperatingLimitsConfig
@@ -355,6 +357,37 @@ class CausalDiscoveryEngine:
             test_kwargs = dict(significance=self.config.alpha,
                                min_detectable_effect=self.config.min_detectable_effect,
                                effective_sample_size=self.config.effective_sample_size)
+        mapped_edges = self._search(matrix, node_names, bk, test_kwargs)
+        observational_edges: tuple[DiscoveredEdge, ...] | None = None
+        if bk is not None:
+            # Same data, same test, no background knowledge: marks that differ were supplied, not learned.
+            observational_edges = self._search(matrix, node_names, None, test_kwargs)
+        edge_orientations = _edge_orientations(mapped_edges, observational_edges)
+
+        return DiscoveryReport(
+            status="SUCCESS",
+            algorithm=self.config.algorithm,
+            ci_test=self.config.ci_test,
+            alpha=self.config.alpha,
+            n_rows_input=n_rows_input,
+            n_rows_used=n_rows_used,
+            variables=variables,
+            edges=mapped_edges,
+            sampling_strategy=self.config.subsampling_strategy,
+            subsampled=subsampled,
+            regime_label=regime_label,
+            enforce_setpoint_tiers=self.config.enforce_setpoint_tiers,
+            exogenous_variables=self._exogenous,
+            assumptions=assumptions,
+            limitations=limitations,
+            **self._power_settings(),
+            reason=None,
+            edge_orientations=edge_orientations,
+            observational_edges=observational_edges,
+        )
+
+    def _search(self, matrix: np.ndarray, node_names: list[str], bk: BackgroundKnowledge | None,
+                test_kwargs: dict[str, Any]) -> tuple[DiscoveredEdge, ...]:
         if self.config.algorithm == "fci":
             _, raw_edges = fci(
                 matrix,
@@ -377,30 +410,34 @@ class CausalDiscoveryEngine:
                 node_names=node_names,
             )
             raw_edges = cg.G.get_graph_edges()
+        return tuple(sorted((map_causal_learn_edge(e) for e in raw_edges),
+                            key=lambda item: (item.source, item.target, item.notation)))
 
-        mapped_edges = tuple(
-            sorted(
-                (map_causal_learn_edge(edge) for edge in raw_edges),
-                key=lambda item: (item.source, item.target, item.notation),
-            )
-        )
 
-        return DiscoveryReport(
-            status="SUCCESS",
-            algorithm=self.config.algorithm,
-            ci_test=self.config.ci_test,
-            alpha=self.config.alpha,
-            n_rows_input=n_rows_input,
-            n_rows_used=n_rows_used,
-            variables=variables,
-            edges=mapped_edges,
-            sampling_strategy=self.config.subsampling_strategy,
-            subsampled=subsampled,
-            regime_label=regime_label,
-            enforce_setpoint_tiers=self.config.enforce_setpoint_tiers,
-            exogenous_variables=self._exogenous,
-            assumptions=assumptions,
-            limitations=limitations,
-            **self._power_settings(),
-            reason=None,
-        )
+def _marks_by_node(edge: DiscoveredEdge) -> dict[str, EndpointMark]:
+    return {edge.source: edge.source_endpoint, edge.target: edge.target_endpoint}
+
+
+def _edge_orientations(edges: tuple[DiscoveredEdge, ...],
+                       observational: tuple[DiscoveredEdge, ...] | None) -> tuple[EdgeOrientation, ...]:
+    """Label every edge's direction status and where its marks came from (see EdgeOrientation)."""
+    obs_by_pair = {frozenset((e.source, e.target)): _marks_by_node(e) for e in observational or ()}
+    out = []
+    for e in edges:
+        status = direction_status(e.source_endpoint, e.target_endpoint)
+        differing: tuple[str, ...] = ()
+        if observational is not None:
+            ref = obs_by_pair.get(frozenset((e.source, e.target)))
+            mine = _marks_by_node(e)
+            # An edge absent from the observational run (skeleton changed) counts as fully supplied.
+            differing = tuple(n for n in (e.source, e.target) if ref is None or ref[n] != mine[n])
+        if differing:
+            source = "background_knowledge"
+        elif status == "undirected":
+            source = "unresolved"
+        else:
+            source = "observational"
+        out.append(EdgeOrientation(e.source, e.target, status, source,
+                                   tuple("source" if n == e.source else "target" for n in differing)))
+    return tuple(out)
+

@@ -49,6 +49,19 @@ describe("PagGraph", () => {
     expect(edgeSummary(edge("a", "b", "TAIL", "ARROW", "a --> b"), "fci")).toMatch(/definite direction/);
     expect(edgeSummary(edge("b", "a", "ARROW", "TAIL", "b <-- a"), "fci")).toMatch(/^a → b/);
   });
+
+  it("states that a background-knowledge direction was not learned, and never says 'causes'", () => {
+    const e = edge("coolant_setpoint", "temperature", "TAIL", "ARROW", "coolant_setpoint --> temperature");
+    const bk = { source: e.source, target: e.target, direction_status: "directed" as const,
+      orientation_source: "background_knowledge" as const, bk_influenced_ends: ["source" as const] };
+    expect(edgeSummary(e, "fci", bk)).toMatch(/not learned from the data/);
+    expect(edgeSummary(e, "fci")).not.toMatch(/not learned/);
+    expect(edgeSummary(e, "fci", bk)).not.toMatch(/ causes /);
+    render(<PagGraph variables={VARS} edges={[e]} algorithm="fci" orientations={[bk]} selectedNode={null} selectedEdge={null}
+                     onSelectNode={noop} onSelectEdge={noop} />);
+    expect(screen.getByTestId("pag-edge").getAttribute("data-bk")).toBe("true");
+    expect(screen.getByLabelText("Edge legend").textContent).toMatch(/supplied by background knowledge/);
+  });
 });
 
 describe("ExogeneityBanner", () => {

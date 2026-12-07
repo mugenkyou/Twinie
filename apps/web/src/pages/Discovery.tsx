@@ -8,11 +8,11 @@ import { useSession } from "../state";
 const CI_BY_ALGORITHM: Record<string, DiscoveryRequest["ci_test"][]> = { fci: ["kci", "fisherz_power"], pc: ["fisherz"] };
 const CI_LABEL: Record<string, string> = {
   kci: "KCI: kernel, non-parametric (engine default)",
-  fisherz_power: "Power-aware Fisher-Z (Phase 2)",
+  fisherz_power: "Power-aware Fisher-Z",
   fisherz: "Fisher-Z: linear-Gaussian",
 };
 // Engine defaults (DiscoveryConfig). Nothing is pre-enabled beyond them.
-const DEFAULTS = { algorithm: "fci", ci_test: "kci", alpha: 0.05, max_samples: 400, seed: 42, min_detectable_effect: 0.05,
+export const DEFAULTS = { algorithm: "fci", ci_test: "kci", alpha: 0.05, max_samples: 400, seed: 42, min_detectable_effect: 0.05,
   effective_sample_size: true, enforce_setpoint_tiers: false, acknowledge_setpoint_exogeneity: false } as const;
 
 /** Plain-language statement of what the selected configuration assumes. Descriptive only. */
@@ -84,11 +84,6 @@ export function Discovery() {
                 </select>
               </label>
               </div>
-            <div className="row">
-              <Button onClick={() => setCfg({ ...DEFAULTS, ci_test: "fisherz_power", max_samples: Math.min(ds.row_count, 5000), enforce_setpoint_tiers: hasSetpoints })}>
-                Use the sample-data preset</Button>
-              <span className="muted">FCI + power-aware Fisher-Z + setpoint tiers. You still acknowledge the assumption below.</span>
-            </div>
             <Disclosure title="Statistical settings">
               <div className="form-grid">
               <label className="field">alpha<input aria-label="alpha" type="number" step="0.01" value={cfg.alpha} onChange={(e) => upd({ alpha: Number(e.target.value) })} /></label>

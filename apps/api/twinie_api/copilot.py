@@ -33,6 +33,7 @@ Scientific & Epistemic Rules (MANDATORY):
    - Association / correlation (e.g., conditional slopes across windows) vs. formal causal identification (PAG-GAC `IDENTIFIED`).
    - Simulator-only findings (`SIMULATOR_ONLY`) and engineer-declared conditional predictions (`ENGINEER_DECLARED`) vs. observational identification.
    - Abstentions (`ABSTAINED`, `UNSUPPORTED`, `INSUFFICIENT_INFORMATION`) and `SKIPPED` stages vs. zero effect or failures.
+   - Edge marks with orientation_source `background_knowledge` (supplied by an assumption, e.g. setpoints exogenous) vs. marks learned from the data (`observational`). Never describe a supplied direction as discovered.
    - Unresolved PAG endpoints (`o->`, `o-o`, `--o`) vs. definite causal arrows (`-->`) or bidirected confounding (`<->`).
 4. When the context lacks the requested dataset, stage output, or comparison record, clearly say so and explain what is missing or abstained.
 5. Keep answers clear, direct, structured, and helpful to engineers investigating root causes."""
@@ -126,6 +127,8 @@ def _summarize_discovery(discovery: dict[str, Any] | None) -> dict[str, Any] | N
         "setpoint_exogeneity_assumed": discovery.get("setpoint_exogeneity_assumed"),
         "edge_count": len(edges),
         "edges": [e.get("notation") for e in edges[:50]],
+        "edge_orientation_sources": {f'{o["source"]}-{o["target"]}': o["orientation_source"]
+                                     for o in (rep.get("edge_orientations") or [])[:50]},
         "assumptions": rep.get("assumptions"),
         "limitations": rep.get("limitations"),
     }

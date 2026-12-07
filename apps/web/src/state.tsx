@@ -3,11 +3,22 @@ import type {
   DatasetSummary, DiscoveryResult, EstimateResult, IdentificationResult, ModelResult, QualityReport, RegimeResult,
 } from "./api/types";
 
-export type Page = "welcome" | "overview" | "investigate" | "telemetry" | "discovery" | "graph" | "intervention" | "results" | "history" | "memory" | "experiments" | "context";
+export type Page = "welcome" | "overview" | "investigate" | "telemetry" | "discovery" | "graph" | "intervention" | "results" | "history" | "memory" | "experiments" | "context"
+  | "configure" | "execution" | "copilot" | "hypotheses" | "drift" | "settings";
+
+export interface PrepStep { label: string; status: "running" | "ok" | "failed"; detail: string; ms: number | null }
+
+/** What Investigation Setup ran, kept so the workspace pages describe exactly that run. */
+export interface Prep {
+  parentId: string; datasetId: string; outcome: string; treatment: string;
+  baseline: { start: number; end: number }; incident: { start: number; end: number } | null;
+  regime: RegimeResult | null; investigationId: string | null; steps: PrepStep[];
+}
 
 const VALID_PAGES: ReadonlySet<Page> = new Set<Page>([
   "welcome", "overview", "investigate", "telemetry", "discovery", "graph",
   "intervention", "results", "history", "memory", "experiments", "context",
+  "configure", "execution", "copilot", "hypotheses", "drift", "settings",
 ]);
 
 export function pageFromPath(pathname: string): Page {
@@ -30,6 +41,7 @@ export interface Session {
   estimate: EstimateResult | null;
   activeRunId?: string | null;
   activeInvestigationId?: string | null;
+  prep?: Prep | null;
 }
 
 const EMPTY: Session = {
@@ -50,6 +62,7 @@ interface Ctx {
   setEstimate: (e: EstimateResult) => void;
   setActiveRunId: (id: string | null) => void;
   setActiveInvestigationId: (id: string | null) => void;
+  setPrep: (p: Prep) => void;
 }
 
 const SessionCtx = createContext<Ctx | null>(null);
@@ -93,6 +106,7 @@ export function SessionProvider({ children, initialPage, initial, syncUrl = fals
     setEstimate: (e) => setS((x) => ({ ...x, estimate: e })),
     setActiveRunId: (id) => setS((x) => ({ ...x, activeRunId: id })),
     setActiveInvestigationId: (id) => setS((x) => ({ ...x, activeInvestigationId: id })),
+    setPrep: (prep) => setS((x) => ({ ...x, prep })),
   };
   return <SessionCtx.Provider value={ctx}>{children}</SessionCtx.Provider>;
 }

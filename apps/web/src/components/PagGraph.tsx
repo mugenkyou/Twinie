@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Edge, Endpoint } from "../api/types";
+import type { Edge, EdgeOrientation, Endpoint } from "../api/types";
 
 export type EdgeClass = "definite" | "bidirected" | "uncertain" | "undirected";
 
@@ -12,30 +12,39 @@ export function edgeClass(e: Edge): EdgeClass {
   return "undirected";
 }
 
-/** What one endpoint mark asserts about `node` relative to `other`. */
-export function markMeaning(node: string, other: string, mark: Endpoint, algorithm: string): string {
-  if (mark === "ARROW") return `${node} is not an ancestor of ${other} (${node} does not cause ${other}).`;
-  if (mark === "CIRCLE") return `Undetermined: the data cannot tell whether ${node} is an ancestor of ${other}.`;
-  return algorithm === "pc"
-    ? `Tail at ${node} (CPDAG): read together with the other end.`
-    : `${node} is an ancestor of ${other} (a cause, possibly indirect).`;
+/** Orientation provenance for an edge, matched by its node pair (the report lists them in the same order). */
+export function orientationFor(e: Edge, orientations?: EdgeOrientation[]): EdgeOrientation | undefined {
+  return orientations?.find((o) => o.source === e.source && o.target === e.target);
 }
 
-export function edgeSummary(e: Edge, algorithm: string): string {
+const BK_NOTE = "Background knowledge supplied at least one mark of this edge (setpoints assumed exogenous). It was not learned from the data.";
+
+/** What one endpoint mark asserts about `node` relative to `other`. */
+export function markMeaning(node: string, other: string, mark: Endpoint, algorithm: string, supplied = false): string {
+  const suffix = supplied ? " This mark is supplied by background knowledge." : "";
+  if (mark === "ARROW") return `${node} is not an ancestor of ${other}.${suffix}`;
+  if (mark === "CIRCLE") return `Undetermined: the data cannot tell whether ${node} is an ancestor of ${other}.`;
+  return (algorithm === "pc"
+    ? `Tail at ${node} (CPDAG): read together with the other end.`
+    : `${node} is an ancestor of ${other} under the stated assumptions (possibly indirect).`) + suffix;
+}
+
+export function edgeSummary(e: Edge, algorithm: string, o?: EdgeOrientation): string {
   const [a, b] = e.source_endpoint === "ARROW" && e.target_endpoint === "TAIL" ? [e.target, e.source] : [e.source, e.target];
+  const bk = o?.orientation_source === "background_knowledge" ? ` ${BK_NOTE}` : "";
   switch (edgeClass(e)) {
     case "definite":
-      return algorithm === "pc"
+      return (algorithm === "pc"
         ? `${a} → ${b}: directed in the CPDAG, under PC's causal-sufficiency assumption.`
-        : `${a} → ${b}: definite direction. ${a} causes ${b}, possibly indirectly. A latent common cause of the pair is not excluded unless the edge is visible.`;
+        : `${a} → ${b}: definite direction. The algorithm reports ${a} as an ancestor of ${b} (possibly indirect). This does not establish a direct causal effect, and a latent common cause is not excluded.`) + bk;
     case "bidirected":
-      return `${e.source} ↔ ${e.target}: neither causes the other; a latent common cause is implied.`;
+      return `${e.source} ↔ ${e.target}: neither is reported as an ancestor of the other; a latent common cause is implied.`;
     case "undirected":
       return `${e.source} — ${e.target}: adjacent, orientation not determined.`;
     default:
       if (e.source_endpoint === "CIRCLE" && e.target_endpoint === "CIRCLE")
-        return `${e.source} o-o ${e.target}: adjacent; no orientation could be determined.`;
-      return `${e.notation}: uncertain orientation. Not a causal claim; at least one endpoint is undetermined.`;
+        return `${e.source} o-o ${e.target}: adjacent; no orientation could be determined. Not a causal claim.`;
+      return `${e.notation}: uncertain orientation. Not a causal claim; at least one endpoint is undetermined.${bk}`;
   }
 }
 
@@ -79,8 +88,8 @@ function Mark({ mark, x, y, ux, uy, color }: { mark: Endpoint; x: number; y: num
 
 const FULL = { x: 0, y: 0, w: W, h: H };
 
-export function PagGraph({ variables, edges, algorithm, selectedNode, selectedEdge, onSelectNode, onSelectEdge }: {
-  variables: string[]; edges: Edge[]; algorithm: string;
+export function PagGraph({ variables, edges, algorithm, orientations, selectedNode, selectedEdge, onSelectNode, onSelectEdge }: {
+  variables: string[]; edges: Edge[]; algorithm: string; orientations?: EdgeOrientation[];
   selectedNode: string | null; selectedEdge: number | null;
   onSelectNode: (v: string | null) => void; onSelectEdge: (i: number | null) => void;
 }) {
@@ -171,8 +180,9 @@ export function PagGraph({ variables, edges, algorithm, selectedNode, selectedEd
             const q = exitPoint(b.x, b.y, a.x, a.y, nodeW(e.target));
             const on = incident(e) && (selectedEdge === null || selectedEdge === i);
             const color = COLORS[cls], isSel = selectedEdge === i;
+            const bk = orientationFor(e, orientations)?.orientation_source === "background_knowledge";
             return (
-              <g key={i} data-testid="pag-edge" data-class={cls} data-notation={e.notation} opacity={on ? 1 : 0.18}
+              <g key={i} data-testid="pag-edge" data-class={cls} data-notation={e.notation} data-bk={bk ? "true" : undefined} opacity={on ? 1 : 0.18}
                  style={{ cursor: "pointer" }}
                  onPointerDown={(ev) => ev.stopPropagation()}
                  onClick={(ev) => { ev.stopPropagation(); onSelectEdge(i); }}
@@ -188,6 +198,7 @@ export function PagGraph({ variables, edges, algorithm, selectedNode, selectedEd
                       stroke={color} strokeWidth={isSel ? 3 : 2} strokeDasharray={DASH[cls]} strokeLinecap="round" />
                 <Mark mark={e.source_endpoint} x={p.x} y={p.y} ux={p.ux} uy={p.uy} color={color} />
                 <Mark mark={e.target_endpoint} x={q.x} y={q.y} ux={q.ux} uy={q.uy} color={color} />
+                {bk && <text x={(p.x + q.x) / 2} y={(p.y + q.y) / 2 - 6} textAnchor="middle" fontSize={10} fontFamily="var(--mono)" fill="var(--ink)" fontWeight={700} style={{ userSelect: "none" }}>BK</text>}
               </g>
             );
           })}
@@ -221,9 +232,11 @@ export function PagGraph({ variables, edges, algorithm, selectedNode, selectedEd
       </div>
       <div className="legend" aria-label="Edge legend" style={{ padding: "8px 14px 10px", marginTop: 0, borderTop: "1px solid var(--border)" }}>
         <LegendItem cls="definite" label={algorithm === "pc" ? "directed (CPDAG)" : "definite  -->"} glyph="arrow" />
-        <LegendItem cls="uncertain" label="uncertain  o->  o-o" glyph="circle" />
+        <LegendItem cls="uncertain" label="partially directed  o->  ·  unresolved  o-o" glyph="circle" />
         <LegendItem cls="bidirected" label="latent common cause  <->" glyph="arrow" />
         <LegendItem cls="undirected" label="undirected  ---" glyph="none" />
+        {orientations?.some((o) => o.orientation_source === "background_knowledge") &&
+          <span><b className="mono">BK</b> <span className="mono">mark supplied by background knowledge, not learned</span></span>}
         <span className="muted">Scroll to zoom · drag to pan · drag a node to rearrange</span>
       </div>
     </div>

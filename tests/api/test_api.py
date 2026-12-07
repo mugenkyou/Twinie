@@ -193,6 +193,22 @@ def test_power_aware_parameters_reach_the_engine_and_are_recorded(client, pre) -
     assert client.post("/api/discovery", json=body).json()["report_id"] == d["report_id"]  # seeded: reused
 
 
+def test_omitted_method_keeps_the_kci_default() -> None:
+    from twinie_api import schemas as S
+    assert S.DiscoveryRequest(dataset_id="ds_x").ci_test == "kci" == DiscoveryConfig().ci_test
+
+
+def test_orientation_provenance_is_returned_and_never_stale(client, pre) -> None:
+    base = {"dataset_id": pre["dataset_id"], "ci_test": "fisherz_power", "max_samples": 800}
+    off = client.post("/api/discovery", json=base).json()["report"]
+    on = client.post("/api/discovery", json={**base, "enforce_setpoint_tiers": True,
+                                             "acknowledge_setpoint_exogeneity": True}).json()["report"]
+    assert off["observational_edges"] is None and len(off["edge_orientations"]) == len(off["edges"])
+    assert all(o["orientation_source"] != "background_knowledge" for o in off["edge_orientations"])
+    assert on["observational_edges"] == off["edges"]  # the tiers-off result is preserved, not re-labelled
+    assert any(o["orientation_source"] == "background_knowledge" for o in on["edge_orientations"])
+
+
 # ------------------------------------------------------------------ end-to-end investigations
 def test_successful_investigation_end_to_end(client, pre, data_dir) -> None:
     from twinie.evaluation.structural_oracle import structural_do_contrast  # test-side oracle only
@@ -333,3 +349,46 @@ def test_cors_allows_configured_and_default_origins(tmp_path, monkeypatch) -> No
     )
     assert allowed_preview.status_code == 200
     assert allowed_preview.headers.get("access-control-allow-origin") == "https://twinie-git-main.vercel.app"
+
+
+# ------------------------------------------------------------------ effect validation against the simulator
+def test_true_coolant_effect_is_analytic_and_matches_the_structural_oracle() -> None:
+    from twinie.evaluation.structural_oracle import structural_do_contrast
+
+    eq = CFG.structural_equations
+    # temperature = ... - coolant_coeff * coolant_flow, coolant_flow = tracking_gain * coolant_setpoint (no clipping in range)
+    analytic = -CFG.coolant_coefficients.initial * eq.coolant_tracking_gain * (24.76 - 21.20)
+    assert analytic == pytest.approx(-3.026, abs=1e-3)  # the "about -3.03" quoted in the investigation notes
+    oracle = structural_do_contrast(CFG, "pre_shift", "coolant_setpoint", 24.76, 21.20)["temperature"]
+    assert oracle == pytest.approx(analytic, abs=0.03)  # Monte-Carlo noise of the oracle only
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_estimate_recovers_the_true_effect_across_seeds(client, seed) -> None:
+    from twinie.evaluation.structural_oracle import structural_do_contrast
+
+    sim = client.post("/api/datasets/simulator", json={"seed": seed}).json()
+    pre_ds = client.post(f"/api/datasets/{sim['dataset_id']}/windows",
+                         json={"start": 0, "end": CFG.regime_shift_timestep, "label": "pre_shift"}).json()
+    d, m, i = _chain(client, pre_ds, RECOMMENDED, "coolant_setpoint", "temperature")
+    est = _estimate(client, pre_ds, d, m, i, 24.76, 21.20).json()["estimate"]
+    truth = structural_do_contrast(CFG, "pre_shift", "coolant_setpoint", 24.76, 21.20)["temperature"]
+    assert est["status"] == "ESTIMATED" and est["estimated_effect"] < 0  # sign: more coolant setpoint cools
+    # Tolerance 0.3 (~10% of the true effect) is wider than the spread seen over seeds; the interval itself is not asserted
+    # to cover the truth for every seed, since a 95% interval is expected to miss sometimes.
+    assert est["estimated_effect"] == pytest.approx(truth, abs=0.3)
+
+
+def test_unavailable_estimate_is_not_a_zero_effect(client, pre) -> None:
+    d, m, i = _chain(client, pre, RECOMMENDED, "temperature", "failure")
+    e = _estimate(client, pre, d, m, i, 80.0, 70.0).json()["estimate"]
+    assert e["status"] != "ESTIMATED"
+    assert e["estimated_effect"] is None and e["ci_lower"] is None and e["ci_upper"] is None
+
+
+def test_identification_rejects_unknown_variables(client, pre) -> None:
+    d = client.post("/api/discovery", json={"dataset_id": pre["dataset_id"], **RECOMMENDED}).json()
+    m = client.post("/api/models", json={"dataset_id": pre["dataset_id"], "report_id": d["report_id"]}).json()
+    r = client.post("/api/identifications", json={"dataset_id": pre["dataset_id"], "report_id": d["report_id"],
+                                                  "model_id": m["model_id"], "treatment": "no_such_column", "outcome": "temperature"})
+    assert r.status_code == 400 and "Unknown treatment/outcome variable" in r.json()["detail"]

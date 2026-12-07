@@ -48,6 +48,44 @@ class DiscoveredEdge:
         return asdict(self)
 
 
+DirectionStatus = Literal["directed", "partially_directed", "undirected", "bidirected"]
+OrientationSource = Literal["observational", "background_knowledge", "unresolved"]
+
+
+def direction_status(source_endpoint: EndpointMark, target_endpoint: EndpointMark) -> DirectionStatus:
+    """Direction semantics of a PAG edge from its two marks (see the legend in the web app)."""
+    marks = {source_endpoint, target_endpoint}
+    if (source_endpoint, target_endpoint) == ("TAIL", "ARROW"):
+        return "directed"
+    if (source_endpoint, target_endpoint) == ("ARROW", "ARROW"):
+        return "bidirected"
+    if "ARROW" in marks:
+        return "partially_directed"  # an arrowhead is definite; the other end is not
+    return "undirected"  # o-o, --o, ---: no arrowhead established
+
+
+@dataclass(frozen=True)
+class EdgeOrientation:
+    """How one edge's marks were obtained. Separate from DiscoveredEdge so model identity is untouched.
+
+    orientation_source: 'observational' (the same marks come out without background knowledge),
+    'background_knowledge' (at least one mark differs from the run without it), or 'unresolved' (no arrowhead
+    or tail was established by either). bk_influenced_ends lists which of source/target marks differ.
+    Per-edge test statistics are not available: constraint search returns only the final graph.
+    """
+
+    source: str
+    target: str
+    direction_status: DirectionStatus
+    orientation_source: OrientationSource
+    bk_influenced_ends: tuple[str, ...] = ()
+
+    def to_dict(self) -> dict[str, Any]:
+        d = asdict(self)
+        d["bk_influenced_ends"] = list(self.bk_influenced_ends)
+        return d
+
+
 @dataclass(frozen=True)
 class DiscoveryReport:
     """Structured output report produced by CausalDiscoveryEngine.discover()."""
@@ -76,6 +114,11 @@ class DiscoveryReport:
     boundary_evidence: RowWindowBoundaryEvidence = field(default_factory=RowWindowBoundaryEvidence)
     # Non-factory datasets only: the variables declared exogenous. Empty for the factory, whose setpoints are fixed.
     exogenous_variables: tuple[str, ...] = ()
+    # One entry per edge, aligned with `edges`. Provenance only, never part of the model identity.
+    edge_orientations: tuple[EdgeOrientation, ...] = ()
+    # Only with background knowledge on: the same search without it, preserved so the observational result
+    # is never lost. None when no background knowledge was applied (then `edges` already is that result).
+    observational_edges: tuple[DiscoveredEdge, ...] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize the discovery report to a strictly JSON-safe dictionary."""
@@ -100,4 +143,7 @@ class DiscoveryReport:
             "min_detectable_effect": self.min_detectable_effect,
             "effective_sample_size": self.effective_sample_size,
             "boundary_evidence": self.boundary_evidence.to_dict(),
+            "edge_orientations": [o.to_dict() for o in self.edge_orientations],
+            "observational_edges": None if self.observational_edges is None
+            else [e.to_dict() for e in self.observational_edges],
         }

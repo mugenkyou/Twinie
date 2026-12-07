@@ -8,40 +8,28 @@ import { Investigate } from "./pages/Investigate";
 import { Experiments } from "./pages/Experiments";
 import { Context } from "./pages/Context";
 import { Memory } from "./pages/Memory";
-import { Overview } from "./pages/Overview";
 import { Results } from "./pages/Results";
 import { Telemetry } from "./pages/Telemetry";
-import { Welcome } from "./pages/Welcome";
+import { Setup, Start, Timeline } from "./pages/Flow";
+import { Drift, EngineStatus, Hypotheses, InvestigationOverview } from "./pages/Workspace";
 import { Toasts } from "./components/ui";
-import { CopilotDock } from "./components/InvestigationCopilot";
+import { CopilotDock, InvestigationCopilotPanel } from "./components/InvestigationCopilot";
 import { SessionProvider, useSession, type Page } from "./state";
 
 const I = (d: string) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false"><path d={d} /></svg>;
-const ICON: Record<Exclude<Page, "welcome">, string> = {
-  overview: "M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z",
-  investigate: "M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5",
-  telemetry: "M3 12h4l3-8 4 16 3-8h4",
-  discovery: "M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 100 6 3 3 0 000-6z",
-  graph: "M6 6a2 2 0 100 .01M18 6a2 2 0 100 .01M12 18a2 2 0 100 .01M7.5 7.5l3.5 9M16.5 7.5L13 16.5M8 6h8",
-  intervention: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4",
-  results: "M4 20V10M10 20V4M16 20v-7M22 20H2",
-  history: "M3 12a9 9 0 109-9 9 9 0 00-7 3.4M3 4v4h4M12 7v5l3 2",
-  memory: "M5 5h14v14H5zM9 9h6M9 13h6",
-  context: "M4 5h16M4 12h16M4 19h10M18 17v4M16 19h4",
-  experiments: "M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3M8 15h8",
-};
-const NAV: { page: Exclude<Page, "welcome">; label: string; group?: string }[] = [
-  { page: "overview", label: "Overview", group: "Workspace" },
-  { page: "investigate", label: "Investigate" },
-  { page: "telemetry", label: "Telemetry", group: "Analysis" },
-  { page: "context", label: "Data context" },
-  { page: "discovery", label: "Discovery" },
-  { page: "graph", label: "Causal graph" },
-  { page: "intervention", label: "Intervention" },
-  { page: "results", label: "Results" },
-  { page: "history", label: "History", group: "Records" },
-  { page: "memory", label: "Causal memory" },
-  { page: "experiments", label: "Replay lab" },
+
+// One sidebar entry per demo screen; entries with several pages show them as tabs.
+const NAV: { label: string; group?: string; icon: string; tabs: [Page, string][] }[] = [
+  { label: "Overview", group: "Workspace", icon: "M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z", tabs: [["overview", "Overview"]] },
+  { label: "Execution Timeline", icon: "M4 6h4v4H4zM16 6h4v4h-4zM10 14h4v4h-4zM8 8h8M6 10v6h4M18 10v6h-4", tabs: [["execution", "Timeline"]] },
+  { label: "Investigation Copilot", icon: "M21 11.5a8.4 8.4 0 01-8.5 8.5 8.4 8.4 0 01-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 01-.9-3.8A8.5 8.5 0 0112.5 3a8.5 8.5 0 018.5 8.5z", tabs: [["copilot", "Copilot"]] },
+  { label: "Investigation Setup", icon: "M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8", tabs: [["configure", "Setup"]] },
+  { label: "Data Context", group: "Causal Investigation", icon: "M4 5h16M4 12h16M4 19h10M18 17v4M16 19h4", tabs: [["telemetry", "Telemetry & windows"], ["context", "Specification & events"]] },
+  { label: "Causal Discovery", icon: "M6 6a2 2 0 100 .01M18 6a2 2 0 100 .01M12 18a2 2 0 100 .01M7.5 7.5l3.5 9M16.5 7.5L13 16.5M8 6h8", tabs: [["graph", "Causal graph"], ["discovery", "Method & rerun"]] },
+  { label: "Hypothesis Analysis", icon: "M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3M8 15h8", tabs: [["hypotheses", "Hypotheses"]] },
+  { label: "Intervention & Drift", icon: "M3 12h4l3-8 4 16 3-8h4", tabs: [["intervention", "Intervention"], ["results", "Results"], ["drift", "Drift"]] },
+  { label: "Memory & Report", group: "Records", icon: "M5 5h14v14H5zM9 9h6M9 13h6M9 17h4", tabs: [["history", "Reports"], ["memory", "Causal memory"]] },
+  { label: "Settings", group: "Configuration", icon: "M12 15a3 3 0 100-6 3 3 0 000 6zM4 12h2M18 12h2M12 4v2M12 18v2", tabs: [["settings", "Engine"], ["experiments", "Replay lab"], ["investigate", "One-question run"]] },
 ];
 
 function Shell() {
@@ -60,17 +48,18 @@ function Shell() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [navOpen]);
-  const navigate = (p: Exclude<Page, "welcome">) => {
-    setOpenId(null);
+  const navigate = (p: Page) => {
+    // Memory & Report opens on the current investigation; "All investigations" can still clear it.
+    setOpenId(p === "history" ? s.activeInvestigationId ?? null : null);
     setNavOpen(false);
     go(p);
   };
   const openInvestigation = (id: string | null) => { setOpenId(id); setNavOpen(false); go("history"); };
-  if (page === "welcome") return <Welcome />;
-  const currentLabel = NAV.find((n) => n.page === page)?.label ?? "Twinie";
+  if (page === "welcome") return <><Start /><Toasts /></>;
+  const current = NAV.find((n) => n.tabs.some(([p]) => p === page));
   return (
     <div className="shell">
-      <header className="mobile-bar">
+      <header className="mobile-bar no-print">
         <button type="button" className="btn small" aria-expanded={navOpen} aria-controls="portal-nav"
                 aria-label="Toggle navigation" onClick={() => setNavOpen((o) => !o)}>
           ☰ Menu
@@ -78,32 +67,48 @@ function Shell() {
         <div className="mobile-brand">
           <img className="brand-mark" src="/logo.png" alt="" width={26} height={26} />
           <span>Twinie</span>
-          <span className="muted">· {currentLabel}</span>
+          <span className="muted">· {current?.label ?? "Twinie"}</span>
         </div>
       </header>
-      {navOpen && <div className="mobile-backdrop" aria-hidden onClick={() => setNavOpen(false)} />}
-      <nav id="portal-nav" className={`sidebar${navOpen ? " open" : ""}`} aria-label="Main">
+      {navOpen && <div className="mobile-backdrop no-print" aria-hidden onClick={() => setNavOpen(false)} />}
+      <nav id="portal-nav" className={`sidebar no-print${navOpen ? " open" : ""}`} aria-label="Main">
         <div className="brand">
           <img className="brand-mark" src="/logo.png" alt="" width={34} height={34} />
-          <div>Twinie<small>causal intelligence</small></div>
+          <div>Twinie<small>Agentic Causal Investigation</small></div>
         </div>
+        <button type="button" className="nav-btn" onClick={() => navigate("welcome")}>{I("M15 18l-6-6 6-6")}Upload Dataset</button>
         {NAV.map((n) => (
-          <div key={n.page} style={{ display: "contents" }}>
+          <div key={n.label} style={{ display: "contents" }}>
             {n.group && <div className="nav-group" aria-hidden>{n.group}</div>}
-            <button className="nav-btn" aria-current={page === n.page ? "page" : undefined}
-                    onClick={() => navigate(n.page)}>
-              {I(ICON[n.page])}{n.label}
+            <button type="button" className="nav-btn" aria-current={current === n ? "page" : undefined}
+                    onClick={() => navigate(n.tabs[0][0])}>
+              {I(n.icon)}{n.label}
             </button>
           </div>
         ))}
         <div className="sidebar-foot">
-          {s.dataset ? <><span className="ds">{s.dataset.label}</span><code>{s.dataset.dataset_id}</code>{s.dataset.synthetic ? " · synthetic" : ""}</> : "No dataset loaded"}
+          {s.dataset ? <><span className="ds">{s.dataset.label}</span><code>{s.dataset.dataset_id}</code>
+            <div className="muted">{s.dataset.row_count.toLocaleString()} observations{s.dataset.synthetic ? " · synthetic" : ""}</div></> : "No dataset loaded"}
           <br /><span className="proto">Research prototype</span>
-          <div className="muted" style={{ marginTop: 6 }}>Synthetic validation only</div>
         </div>
       </nav>
       <main>
-        {page === "overview" && <Overview onOpenInvestigation={openInvestigation} />}
+        {current && current.tabs.length > 1 && (
+          <div className="tabs no-print" role="tablist" aria-label={current.label}>
+            {current.tabs.map(([p, label]) => (
+              <button key={p} type="button" role="tab" aria-selected={page === p} className={`tab-btn${page === p ? " active" : ""}`}
+                      onClick={() => navigate(p)}>{label}</button>
+            ))}
+          </div>
+        )}
+        {page === "overview" && <InvestigationOverview />}
+        {page === "execution" && <Timeline />}
+        {page === "copilot" && <InvestigationCopilotPanel datasetId={s.dataset?.dataset_id ?? null} runId={s.activeRunId ?? null}
+                                                          investigationId={openId ?? s.activeInvestigationId ?? null} />}
+        {page === "configure" && <Setup />}
+        {page === "hypotheses" && <Hypotheses />}
+        {page === "drift" && <Drift />}
+        {page === "settings" && <EngineStatus />}
         {page === "investigate" && <Investigate onOpenInvestigation={openInvestigation} />}
         {page === "experiments" && <Experiments />}
         {page === "telemetry" && <Telemetry />}
@@ -112,10 +117,13 @@ function Shell() {
         {page === "graph" && <Graph />}
         {page === "intervention" && <Intervention />}
         {page === "results" && <Results onOpenInvestigation={openInvestigation} />}
-        {page === "history" && <History openId={openId} onOpen={setOpenId} />}
+        {page === "history" && <>
+          <div className="row no-print"><button type="button" className="btn" onClick={() => window.print()}>Print report</button></div>
+          <History openId={openId} onOpen={setOpenId} />
+        </>}
         {page === "memory" && <Memory onOpenInvestigation={openInvestigation} />}
       </main>
-      <CopilotDock openInvestigationId={openId} />
+      {page !== "copilot" && <CopilotDock openInvestigationId={openId} />}
       <Toasts />
     </div>
   );

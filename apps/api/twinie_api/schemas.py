@@ -216,6 +216,15 @@ class Edge(BaseModel):
     notation: str
 
 
+class EdgeOrientation(BaseModel):
+    """Per-edge provenance of the endpoint marks; aligned with DiscoveryReport.edges."""
+    source: str
+    target: str
+    direction_status: Literal["directed", "partially_directed", "undirected", "bidirected"]
+    orientation_source: Literal["observational", "background_knowledge", "unresolved"]
+    bk_influenced_ends: list[Literal["source", "target"]] = []
+
+
 class BoundaryEvidence(BaseModel):
     assessment_available: bool
     crosses_known_boundary: Optional[bool]
@@ -242,6 +251,8 @@ class DiscoveryReport(BaseModel):
     min_detectable_effect: Optional[float] = None  # set only for ci_test=fisherz_power
     effective_sample_size: Optional[bool] = None  # set only for ci_test=fisherz_power
     boundary_evidence: Optional[BoundaryEvidence] = None
+    edge_orientations: list[EdgeOrientation] = []
+    observational_edges: Optional[list[Edge]] = None  # the same search without background knowledge, when it was on
 
 
 class DiscoveryResult(BaseModel):

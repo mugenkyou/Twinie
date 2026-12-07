@@ -96,7 +96,7 @@ export function Investigate({ onOpenInvestigation }: { onOpenInvestigation?: (id
   });
 
   if (!load.busy && datasets.length === 0)
-    return <Callout tone="info" title="No telemetry loaded">Load sample data or upload a CSV to begin. <Button onClick={() => go("telemetry")}>Open Telemetry</Button></Callout>;
+    return <Callout tone="info" title="No telemetry loaded">Upload a CSV to begin. <Button onClick={() => go("telemetry")}>Open Telemetry</Button></Callout>;
 
   const ready = datasetId && treatment && outcome && treatment !== outcome;
   const tiers = Boolean(run?.routing?.selected?.enforce_setpoint_tiers);
@@ -114,7 +114,7 @@ export function Investigate({ onOpenInvestigation }: { onOpenInvestigation?: (id
       <div className="investigate-guide" role="note">
         <b>One question, one traceable answer</b>
         <span>Choose what you would change (treatment) and what you would measure (outcome). Twinie checks the data, asks you to accept its method, then shows an estimate or why it cannot answer.</span>
-        <span className="muted">For the synthetic sample, try <code>coolant_setpoint</code> → <code>temperature</code>. A relationship in the data alone does not establish causation.</span>
+        <span className="muted">A relationship in the data alone does not establish causation.</span>
       </div>
 
       <Panel title="Question">
@@ -151,9 +151,6 @@ export function Investigate({ onOpenInvestigation }: { onOpenInvestigation?: (id
             </select>
           </label>
         </div>
-        {ds?.columns.includes("coolant_setpoint") && ds.columns.includes("temperature") &&
-          <div className="row" style={{ marginTop: 10 }}><Button onClick={() => { setTreatment("coolant_setpoint"); setOutcome("temperature"); }}>Use example question</Button>
-            <span className="muted">Fills the question only; review the confirmations below yourself.</span></div>}
         <div className="stack" style={{ marginTop: 12 }}>
           <p className="muted" style={{ margin: 0 }}>Confirm only what you know about this dataset. These are assumptions, not findings; Twinie records your choices with the result.</p>
           <label className="check"><input type="checkbox" aria-label="Setpoints exogenous" checked={exogenous} onChange={(e) => setExogenous(e.target.checked)} />
@@ -299,7 +296,7 @@ function RunView({ run, acceptance, onOpenInvestigation }: {
       {rep && rep.status === "SUCCESS" && (
         <Panel title="Causal graph (PAG)">
           <p className="muted">Causal PAG: relationships inferred from the telemetry, with unresolved endpoints kept as circles. It is separate from the execution workflow and from the routing graph.</p>
-          <PagGraph variables={rep.variables} edges={rep.edges} algorithm={rep.algorithm} selectedNode={node} selectedEdge={edge}
+          <PagGraph variables={rep.variables} edges={rep.edges} algorithm={rep.algorithm} orientations={rep.edge_orientations} selectedNode={node} selectedEdge={edge}
                     onSelectNode={setNode} onSelectEdge={setEdge} />
           <p className="muted">Solid arrows are definite. Circles are orientations the data could not resolve; they are not
             established mechanisms.</p>

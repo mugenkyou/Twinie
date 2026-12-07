@@ -156,7 +156,9 @@ function SnapshotsPanel({ id, reportId }: { id: string; reportId: string | null 
   );
 }
 
-function RecommendationPanel({ id, identificationId, treatment, outcome }: { id: string; identificationId: string | null; treatment: string; outcome: string }) {
+function RecommendationPanel({ id, identificationId, ...identified }: { id: string; identificationId: string | null; treatment?: string; outcome?: string }) {
+  const [typed, setTyped] = useState({ treatment: "", outcome: "" });
+  const treatment = identified.treatment ?? typed.treatment, outcome = identified.outcome ?? typed.outcome;
   const [cands, setCands] = useState("");
   const [direction, setDirection] = useState<"decrease" | "increase">("decrease");
   const [minChange, setMinChange] = useState("");
@@ -178,6 +180,10 @@ function RecommendationPanel({ id, identificationId, treatment, outcome }: { id:
       <div className="stack">
         <p className="muted" style={{ margin: 0 }}>For <b>{treatment}</b> → <b>{outcome}</b>. Twinie recommends only effects it has identified. Simulator datasets give a labelled simulation experiment. It never executes anything.</p>
         {!identificationId && <Callout title="No identified effect in this session">Run identification on the Intervention page for a real-data recommendation. A simulator dataset still gives a simulation experiment.</Callout>}
+        {!identified.treatment && <div className="grid cols-2">
+          {(["treatment", "outcome"] as const).map((k) => <label key={k} className="field">{k === "treatment" ? "Treatment" : "Outcome"}
+            <input aria-label={`Recommendation ${k}`} value={typed[k]} onChange={(e) => setTyped((x) => ({ ...x, [k]: e.target.value }))} /></label>)}
+        </div>}
         <div className="grid cols-3">
           <label className="field">Candidate values (up to 5, comma separated)<input value={cands} onChange={(e) => setCands(e.target.value)} placeholder="e.g. 24, 26, 28" /></label>
           <label className="field">Goal<select value={direction} onChange={(e) => setDirection(e.target.value as "decrease" | "increase")}><option value="decrease">decrease {outcome}</option><option value="increase">increase {outcome}</option></select></label>
@@ -225,8 +231,8 @@ function EngineerGraphPanel({ id }: { id: string }) {
   const [sourceRef, setSourceRef] = useState("");
   const [edgesJson, setEdgesJson] = useState("");
   const [assumptionsText, setAssumptionsText] = useState("");
-  const [treatment, setTreatment] = useState("coolant_setpoint");
-  const [outcome, setOutcome] = useState("temperature");
+  const [treatment, setTreatment] = useState("");
+  const [outcome, setOutcome] = useState("");
   const [baselineVal, setBaselineVal] = useState("");
   const [targetVal, setTargetVal] = useState("");
   const [singleRegime, setSingleRegime] = useState(false);
@@ -288,7 +294,7 @@ function EngineerGraphPanel({ id }: { id: string }) {
           <label className="field">Source reference<input value={sourceRef} onChange={(e) => setSourceRef(e.target.value)} placeholder="e.g. P&ID-204" /></label>
         </div>
         <label className="field">Directed edges (JSON array of {"{source, target}"})
-          <textarea rows={3} value={edgesJson} onChange={(e) => setEdgesJson(e.target.value)} placeholder='[{"source":"coolant_setpoint","target":"coolant_flow"},{"source":"coolant_flow","target":"temperature"}]' />
+          <textarea rows={3} value={edgesJson} onChange={(e) => setEdgesJson(e.target.value)} placeholder='[{"source":"column_a","target":"column_b"}]' />
         </label>
         <label className="field">Explicit assumptions (one per line)
           <textarea rows={2} value={assumptionsText} onChange={(e) => setAssumptionsText(e.target.value)} placeholder="Linear additive cooling mechanism within operating window" />
@@ -369,7 +375,7 @@ export function Context() {
       <SnapshotsPanel id={id} reportId={s.discovery?.report_id ?? null} />
       <EngineerGraphPanel id={id} />
       <RecommendationPanel id={id} identificationId={ident?.identification_id ?? null}
-        treatment={ident?.identification.treatment ?? "coolant_setpoint"} outcome={ident?.identification.outcome ?? "temperature"} />
+        treatment={ident?.identification.treatment} outcome={ident?.identification.outcome} />
     </div>
   );
 }

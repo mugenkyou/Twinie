@@ -152,8 +152,11 @@ export function EstimateView({ result, allowCounterfactual = false }: { result: 
             </div>
           </div>
           {e.ci_lower !== null && e.ci_upper !== null && <EffectInterval effect={e.estimated_effect!} lo={e.ci_lower} hi={e.ci_upper} outcome={e.outcome} />}
+          <KV rows={[["Adjustment set", e.adjustment_set.length ? e.adjustment_set.join(", ") : "empty (no adjustment needed under the graph)"],
+            ["Change estimated", `${e.treatment}: ${e.baseline_value === null ? "observed" : fmt(e.baseline_value)} → ${fmt(e.target_value)} (the whole contrast, not per unit)`],
+            ["Rows used", e.n_rows_used]]} />
           <p className="muted" style={{ margin: 0 }}>The interval reflects sampling uncertainty under the stated assumptions. It does not measure
-            whether the causal assumptions hold: identification and estimation are separate steps.</p>
+            whether the causal assumptions hold: identification and estimation are separate steps. It is a model-based estimate, not a guaranteed real-world intervention outcome; units follow the data columns.</p>
         </>
       ) : (
         <Callout tone="abstain" title={`Twinie did not estimate this effect (${e.status.replace(/_/g, " ").toLowerCase()})`}>
@@ -210,6 +213,12 @@ export function ProvenanceView({ dataset, discovery, modelId, identificationId, 
           ["Min detectable effect", c.ci_test === "fisherz_power" ? c.min_detectable_effect : "n/a"],
           ["Effective sample size", c.ci_test === "fisherz_power" ? String(c.effective_sample_size) : "n/a"],
           ["Setpoint tiers", c.enforce_setpoint_tiers ? "ON (exogeneity assumed)" : "off"],
+          ["Direction provenance", (() => {
+            const os = discovery.report.edge_orientations ?? [];
+            if (!os.length) return "not recorded for this report";
+            const n = (k: string) => os.filter((o) => o.orientation_source === k).length;
+            return `${n("observational")} learned from data · ${n("background_knowledge")} supplied by background knowledge · ${n("unresolved")} unresolved`;
+          })()],
           ["Regime label", discovery.report.regime_label ?? "—"],
         ]} />
       </div>

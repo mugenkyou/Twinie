@@ -141,6 +141,18 @@ export interface Edge {
   notation: string;
 }
 
+export type DirectionStatus = "directed" | "partially_directed" | "undirected" | "bidirected";
+export type OrientationSource = "observational" | "background_knowledge" | "unresolved";
+
+/** How one edge's marks were obtained; aligned with DiscoveryReport.edges. */
+export interface EdgeOrientation {
+  source: string;
+  target: string;
+  direction_status: DirectionStatus;
+  orientation_source: OrientationSource;
+  bk_influenced_ends: ("source" | "target")[];
+}
+
 export interface BoundaryEvidence {
   assessment_available: boolean;
   crosses_known_boundary: boolean | null;
@@ -167,6 +179,9 @@ export interface DiscoveryReport {
   min_detectable_effect?: number | null; // set only for ci_test=fisherz_power
   effective_sample_size?: boolean | null; // set only for ci_test=fisherz_power
   boundary_evidence?: BoundaryEvidence | null; // only meaningful when the caller supplied known boundaries
+  exogenous_variables?: string[]; // generic datasets only; the factory setpoints are fixed
+  edge_orientations?: EdgeOrientation[]; // absent on reports saved before provenance existed
+  observational_edges?: Edge[] | null; // the same search without background knowledge; null when none was applied
 }
 
 export interface DiscoveryResult {
