@@ -80,5 +80,3 @@ search_causal_memory    {"treatment": "coolant_setpoint", "outcome": "temperatur
 ```
 
 Saved investigations: `list_investigations`, `get_investigation`, `compare_investigations {"investigation_a": "…", "investigation_b": "…"}` (descriptive, no statistical test).
-
-> A recorded run of a real client against an older build is in `docs/architecture/mcp_demo_transcript.txt`. It shows 29 tools and a different configuration from the current code, so use it for the shape of the interaction, not for numbers.

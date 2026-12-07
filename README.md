@@ -189,6 +189,6 @@ Last verified run (2026-12-09, `demo-ui` working tree): Python **474 passed**; w
 - The factory scenario and background-knowledge tiers use the eight factory column names. The API has a `generic` upload mode that the dashboard does not use.
 - A page refresh clears the dashboard workspace; upload the CSV again.
 
-## License and attribution
+## License
 
-No open-source licence has been chosen. All rights reserved: no permission is granted to use, copy, modify or distribute this code. See [LICENSE](LICENSE). Third-party notices: [docs/architecture/SOURCE_ATTRIBUTION.md](docs/architecture/SOURCE_ATTRIBUTION.md).
+No open-source licence has been chosen. All rights reserved: no permission is granted to use, copy, modify or distribute this code. See [LICENSE](LICENSE).

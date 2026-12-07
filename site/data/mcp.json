@@ -2073,12 +2073,6 @@
    "mimeType": "application/json"
   },
   {
-   "name": "twinie_graph",
-   "uriTemplate": "twinie://datasets/{dataset_id}/reports/{report_id}/models/{model_id}/graph",
-   "description": "Deprecated alias of twinie_graph kept for Twinie clients; use twinie://datasets/{dataset_id}/reports/{report_id}/models/{model_id}/graph",
-   "mimeType": "application/json"
-  },
-  {
    "name": "twinie_investigation",
    "uriTemplate": "twinie://investigations/{investigation_id}",
    "description": "One saved investigation record (read-only).",

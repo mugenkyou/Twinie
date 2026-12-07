@@ -216,7 +216,7 @@ def test_deterministic_fingerprints_and_model_ids() -> None:
 
 def test_scm_module_has_no_engine_mcp_or_llm_imports() -> None:
     """Verify twinie.engine.scm never imports simulator engine, ground truth, MCP, or LLM libraries."""
-    # The original twinie/scm package is split across these four locations in Twinie.
+    # The scm module is split across these four locations in Twinie.
     engine_dir = Path(__file__).resolve().parents[1] / "src" / "twinie" / "engine"
     scm_files = [engine_dir / "scm.py"] + [
         f for d in ("causal_model", "identification", "estimation") for f in (engine_dir / d).glob("*.py")

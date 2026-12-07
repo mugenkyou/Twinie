@@ -16,7 +16,7 @@ Counts below are read from the live server by `site/scripts/generate-reference.p
 | Kind | Count | Reference |
 |---|---|---|
 | Tools | {{mcp_tools}} | [Tools](tools.md) |
-| Resources (one fixed, three templates, one a deprecated alias) | {{mcp_resources}} | [Resources and prompts](resources-and-prompts.md) |
+| Resources (one fixed, two templates) | {{mcp_resources}} | [Resources and prompts](resources-and-prompts.md) |
 | Prompts | {{mcp_prompts}} | [Resources and prompts](resources-and-prompts.md) |
 
 The server is `twinie.integrations.mcp.server` (`TwinieServer`, built on the official `mcp` Python SDK's `FastMCP`). It supports the **stdio transport** only (`server.run(transport="stdio")`). No HTTP/SSE transport is implemented, so a hosted or remote client cannot connect to it.

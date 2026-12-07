@@ -106,7 +106,6 @@ def _route_discovery_stdout_to_stderr() -> Generator[None, None, None]:
 
 
 GRAPH_URI = "twinie://datasets/{dataset_id}/reports/{report_id}/models/{model_id}/graph"
-LEGACY_GRAPH_URI = "twinie://datasets/{dataset_id}/reports/{report_id}/models/{model_id}/graph"
 
 _SAFETY_RULES = """Interpretation and safety:
 - Correlation is not causal evidence. Clearly separate associations and observational summaries from identified intervention effects.
@@ -135,7 +134,7 @@ def _tool_errors() -> Iterator[None]:
 
 
 class TwinieServer(FastMCP):
-    """Twinie MCP server. The class keeps its Twinie name for import compatibility (alias: TwinieServer)."""
+    """Twinie MCP server."""
 
     def __init__(self, data_dir: Path | None = None) -> None:
         super().__init__(name="twinie", log_level="INFO")
@@ -190,8 +189,6 @@ class TwinieServer(FastMCP):
             self.tool(name=name, description=description, structured_output=True)(fn)
         graph_doc = ("Read-only JSON with the discovery report (nodes and PAG edges) and its PartialSCM. URI: " + GRAPH_URI)
         self.resource(GRAPH_URI, name="twinie_graph", description=graph_doc, mime_type="application/json")(self._read_graph_resource)
-        self.resource(LEGACY_GRAPH_URI, name="twinie_graph", mime_type="application/json",
-                      description="Deprecated alias of twinie_graph kept for Twinie clients; use " + GRAPH_URI)(self._read_graph_resource)
         self.resource("twinie://investigations", name="twinie_investigations", mime_type="application/json",
                       description="Summaries of all saved investigations (read-only).")(self._read_investigations_resource)
         self.resource("twinie://investigations/{investigation_id}", name="twinie_investigation", mime_type="application/json",
@@ -213,7 +210,7 @@ class TwinieServer(FastMCP):
 
     @property
     def session_registry(self) -> SessionRegistry:
-        """The service's registry (kept for compatibility with Twinie callers and tests)."""
+        """The service's registry."""
         return self.service.registry
 
     # ------------------------------------------------------------------ telemetry
@@ -567,9 +564,6 @@ Present findings, assumptions, uncertainty, limitations, unsupported conclusions
 4. Compare estimates only as reported, with both intervals. Twinie performs no statistical test of the difference: do not call a difference significant, and note that different data, windows or assumptions make estimates not directly comparable.
 
 {_SAFETY_RULES}"""}
-
-
-TwinieServer = TwinieServer
 
 
 def create_server(data_dir: Path | None = None) -> TwinieServer:

@@ -188,7 +188,7 @@ The server exposes **41 tools** (plus 4 read-only resources and 3 workflow promp
 
 ### MCP resources and prompts
 
-- **Resources**: `twinie://datasets/{dataset_id}/reports/{report_id}/models/{model_id}/graph` (and deprecated alias `twinie://...`), `twinie://investigations`, `twinie://investigations/{investigation_id}`.
+- **Resources**: `twinie://datasets/{dataset_id}/reports/{report_id}/models/{model_id}/graph`, `twinie://investigations`, `twinie://investigations/{investigation_id}`.
 - **Prompts**: `investigate_industrial_failure`, `investigate_causal_effect`, `review_investigation_comparison`.
 
 ## Example workflows
@@ -285,8 +285,5 @@ All rights reserved. See [LICENSE](https://github.com/mugenkyou/Twinie/blob/main
 
 - [Twinie Repository](https://github.com/mugenkyou/Twinie)
 - [Root README](https://github.com/mugenkyou/Twinie/blob/main/README.md)
-- [MCP Integration Architecture](https://github.com/mugenkyou/Twinie/blob/main/docs/architecture/MCP_INTEGRATION.md)
 - [Python MCP Server Source](https://github.com/mugenkyou/Twinie/blob/main/src/twinie/integrations/mcp/server.py)
-- [Dataset Context & Specifications](https://github.com/mugenkyou/Twinie/blob/main/docs/architecture/DATASET_CONTEXT.md)
-- [Investigation Intelligence](https://github.com/mugenkyou/Twinie/blob/main/docs/architecture/INVESTIGATION_INTELLIGENCE.md)
 - [Scientific Validation](https://github.com/mugenkyou/Twinie/blob/main/docs/experiments/SCIENTIFIC_VALIDATION.md)

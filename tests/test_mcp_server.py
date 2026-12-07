@@ -77,11 +77,10 @@ def _call_estimate_tool(server, arguments: dict[str, object]):
     return asyncio.run(server.call_tool("estimate_causal_effect", arguments))
 
 
-_LEGACY_GRAPH_RESOURCE_URI_TEMPLATE = (
+_GRAPH_RESOURCE_URI_TEMPLATE = (
     "twinie://datasets/{dataset_id}/reports/{report_id}/"
     "models/{model_id}/graph"
 )
-_GRAPH_RESOURCE_URI_TEMPLATE = _LEGACY_GRAPH_RESOURCE_URI_TEMPLATE.replace("twinie://", "twinie://", 1)
 
 
 def _read_graph_resource(server, dataset_id: str, report_id: str, model_id: str):
@@ -1377,7 +1376,6 @@ def test_graph_resource_returns_registered_report_and_scm_as_strict_json() -> No
     templates = asyncio.run(server.list_resource_templates())
     by_name = {template.name: template for template in templates}
     assert by_name["twinie_graph"].uriTemplate == _GRAPH_RESOURCE_URI_TEMPLATE
-    assert by_name["twinie_graph"].uriTemplate == _LEGACY_GRAPH_RESOURCE_URI_TEMPLATE
     assert by_name["twinie_graph"].mimeType == "application/json"
 
     pd.testing.assert_frame_equal(
@@ -1803,7 +1801,6 @@ def test_stdio_client_end_to_end_mcp_workflow(tmp_path) -> None:
                     templates = await client.list_resource_templates()
                     by_name = {t.name: t for t in templates.resourceTemplates}
                     assert by_name["twinie_graph"].uriTemplate == _GRAPH_RESOURCE_URI_TEMPLATE
-                    assert by_name["twinie_graph"].uriTemplate == _LEGACY_GRAPH_RESOURCE_URI_TEMPLATE
                     assert by_name["twinie_investigation"].uriTemplate == "twinie://investigations/{investigation_id}"
                     for t in by_name.values():
                         assert t.mimeType == "application/json"
@@ -2040,8 +2037,6 @@ def test_stdio_client_end_to_end_mcp_workflow(tmp_path) -> None:
                     assert [r["investigation_id"] for r in listed["investigations"]] == [saved["investigation_id"]]
                     inv_resource = await client.read_resource(AnyUrl(f"twinie://investigations/{saved['investigation_id']}"))
                     assert json.loads(inv_resource.contents[0].text)["model_id"] == model_id
-                    legacy = await client.read_resource(AnyUrl(resource_uri.replace("twinie://", "twinie://", 1)))
-                    assert json.loads(legacy.contents[0].text) == graph_payload
 
             server_stderr.seek(0)
             return identification, estimate, server_stderr.read()

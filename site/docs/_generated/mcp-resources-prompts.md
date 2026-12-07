@@ -2,7 +2,6 @@
 |---|---|---|
 | `twinie_investigations` | `twinie://investigations` | Summaries of all saved investigations (read-only). |
 | `twinie_graph` | `twinie://datasets/{dataset_id}/reports/{report_id}/models/{model_id}/graph` | Read-only JSON with the discovery report (nodes and PAG edges) and its PartialSCM. URI: twinie://datasets/{dataset_id}/reports/{report_id}/models/{model_id}/graph |
-| `twinie_graph` | `twinie://datasets/{dataset_id}/reports/{report_id}/models/{model_id}/graph` | Deprecated alias of twinie_graph kept for Twinie clients; use twinie://datasets/{dataset_id}/reports/{report_id}/models/{model_id}/graph |
 | `twinie_investigation` | `twinie://investigations/{investigation_id}` | One saved investigation record (read-only). |
 
 Prompts:

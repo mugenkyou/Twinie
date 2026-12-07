@@ -9,7 +9,6 @@ Resources are read-only JSON an agent can fetch by URI. Prompts are reusable ins
 
 ## Notes
 
-- `twinie://…` is a deprecated alias kept for older clients; use `twinie://…`.
 - The graph resource needs three ids that come from tools: `dataset_id` (`load_telemetry`), `report_id` (`discover_causal_graph`) and `model_id` (`build_partial_scm`). It returns the discovery report (nodes and PAG edges) and its partial SCM.
 - Investigation resources read saved records only. They do not run anything.
 

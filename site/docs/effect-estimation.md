@@ -41,7 +41,7 @@ The simulator's oracle gives a per-unit effect of the coolant setpoint on temper
 
 A broader, file-backed check is [Figure F](benchmarks.md#f-effect-estimation-validation): 42 estimates against the structural Monte Carlo oracle.
 
-> Do not combine numbers across rows of that table. The earlier demo transcript (`docs/architecture/mcp_demo_transcript.txt`) reports an effect of -8.504 for a **different** configuration and an adjustment set containing `failure`; it is from an older 29-tool build on a 10,000-row dataset and is not a validated example.
+> Do not combine numbers across rows of that table. An earlier archived demo transcript reported an effect of -8.504 for a **different** configuration and an adjustment set containing `failure`; it is from an older 29-tool build on a 10,000-row dataset and is not a validated example.
 
 ## What it does not establish
 

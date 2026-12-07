@@ -22,7 +22,7 @@ or add to a project `.mcp.json`:
 }
 ```
 
-Both forms come from the repository's `docs/architecture/MCP_INTEGRATION.md`. The server behind them was verified (below); the `claude mcp add` command itself was not run for this documentation.
+The server behind both forms was verified (below); the `claude mcp add` command itself was not run for this documentation.
 
 ## Claude Desktop
 

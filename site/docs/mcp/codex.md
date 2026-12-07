@@ -3,7 +3,7 @@ description: Connect Twinie to Codex with the CLI or config.toml.
 ---
 # Codex connection
 
-> **Verification status.** The Codex CLI was not installed in the environment where this page was written, so the `codex` commands below were **not run**. The form comes from the repository's own `docs/architecture/MCP_INTEGRATION.md` and was checked against OpenAI's [Codex MCP documentation](https://developers.openai.com/codex/mcp). The Twinie server itself was verified separately ([Claude connection](claude.md#verification-run-for-this-documentation)). Check `codex mcp --help` if your version differs.
+> **Verification status.** The Codex CLI was not installed in the environment where this page was written, so the `codex` commands below were **not run**. The form was checked against OpenAI's [Codex MCP documentation](https://developers.openai.com/codex/mcp). The Twinie server itself was verified separately ([Claude connection](claude.md#verification-run-for-this-documentation)). Check `codex mcp --help` if your version differs.
 
 ## CLI
 
