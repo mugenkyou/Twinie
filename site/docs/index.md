@@ -10,6 +10,19 @@ Twinie investigates industrial telemetry using causal discovery, effect estimati
 <a class="btn primary" href="problem-and-motivation.html">Explore the documentation</a><a class="btn ghost" href="https://github.com/mugenkyou/Twinie" rel="noopener" target="_blank">View the GitHub repository</a>
 </div>
 
+## Demo walkthrough
+
+<div class="demo-player">
+  <div class="demo-frame">
+    <video controls preload="metadata" playsinline poster="../public/images/04_causal_graph.png" src="../public/video/Twinie_Demo_Video.mp4"></video>
+  </div>
+  <div class="demo-controls">
+    <button class="demo-btn primary" type="button" data-demo-play aria-pressed="false">Play demo</button>
+    <button class="demo-btn" type="button" data-demo-mute aria-pressed="false">Mute</button>
+    <a class="demo-link" href="video-demo.html">Script &amp; screenshots →</a>
+  </div>
+</div>
+
 ## MCP: {{mcp_tools}} tools for your AI client
 
 Twinie ships an MCP server with **{{mcp_tools}} tools, {{mcp_resources}} resources and {{mcp_prompts}} prompts**, so Claude, Codex or another MCP client can run the same investigations as the dashboard through one service layer.

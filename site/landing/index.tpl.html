@@ -10,6 +10,22 @@
   <div class="hero-vis">{{include:hero-visual}}</div>
 </section>
 
+<section class="sec" id="demo">
+  <p class="eyebrow">Demo overview</p>
+  <h2>See Twinie in action.</h2>
+  <p class="sub">Watch the full product walkthrough directly below with Play/Pause and Mute/Unmute controls.</p>
+  <div class="demo-player">
+    <div class="demo-frame">
+      <video controls preload="metadata" playsinline poster="public/images/04_causal_graph.png" src="public/video/Twinie_Demo_Video.mp4"></video>
+    </div>
+    <div class="demo-controls">
+      <button class="demo-btn primary" type="button" data-demo-play aria-pressed="false">Play demo</button>
+      <button class="demo-btn" type="button" data-demo-mute aria-pressed="false">Mute</button>
+      <a class="demo-link" href="docs/video-demo.html">Video walkthrough →</a>
+    </div>
+  </div>
+</section>
+
 <section class="sec" id="product">
   <p class="eyebrow">The problem</p>
   <h2>Knowing what changed isn't the same as knowing <em>why</em>.</h2>
@@ -40,18 +56,7 @@
 
 <section class="sec" id="showcase">
   <p class="eyebrow">The product</p>
-  <h2>See Twinie in action.</h2>
-  <p class="sub">Watch the full walkthrough when you choose, or inspect screenshots from the application below.</p>
-  <div class="demo-player">
-    <div class="demo-frame">
-      <video controls preload="metadata" playsinline poster="public/images/04_causal_graph.png" src="public/video/Twinie_Demo_Video.mp4"></video>
-    </div>
-    <div class="demo-controls">
-      <button class="demo-btn primary" type="button" data-demo-play aria-pressed="false">Play demo</button>
-      <button class="demo-btn" type="button" data-demo-mute aria-pressed="false">Mute</button>
-      <a class="demo-link" href="docs/video-demo.html">Video walkthrough →</a>
-    </div>
-  </div>
+  <h2>Real screens from the Twinie application.</h2>
   <figure class="feature"><img src="public/images/04_causal_graph.png" alt="Twinie causal graph with resolved and unresolved edge endpoints" loading="lazy"><figcaption><b>Causal graph.</b> Edge endpoints stay unresolved where the evidence does not settle them. From <code>docs/screenshots/</code>.</figcaption></figure>
   <div class="trio">
     <figure><img src="public/images/03_routing_inspector.png" alt="NeuroRoute routing inspector" loading="lazy"><figcaption><b>NeuroRoute.</b> The proposed configuration, reasons and rejected candidates.</figcaption></figure>
