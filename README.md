@@ -48,7 +48,13 @@
 ## Demo video
 
 <p align="center">
-  <video src="site/public/video/Twinie_Demo_Video.mp4" controls preload="metadata" poster="docs/assets/readme/hero.svg" width="100%"></video>
+  <a href="https://www.youtube.com/watch?v=x_I_bgxQJSI" title="Watch the Twinie demo video on YouTube">
+    <img src="https://img.youtube.com/vi/x_I_bgxQJSI/maxresdefault.jpg" alt="Watch the Twinie demo video on YouTube" width="100%" />
+  </a>
+</p>
+
+<p align="center">
+  Click the preview above to watch on <a href="https://www.youtube.com/watch?v=x_I_bgxQJSI">YouTube</a>, or watch inline on the <a href="https://twinie-document.vercel.app/docs/video-demo">documentation site</a>.
 </p>
 
 ## Project overview
