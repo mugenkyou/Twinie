@@ -58,4 +58,59 @@
     }, { rootMargin: "-40% 0px -55% 0px" });
     document.querySelectorAll(".land section[id]").forEach(function (s) { so.observe(s); });
   }
+  // interactive YouTube demo player (plays on user click; explicit Play/Pause + Mute/Unmute buttons)
+  var demos = document.querySelectorAll(".demo-player[data-yt-id]");
+  if (demos.length) {
+    var players = [], apiLoaded = false;
+    function ytCmd(iframe, fn) {
+      if (iframe && iframe.contentWindow) iframe.contentWindow.postMessage(JSON.stringify({ event: "command", func: fn, args: [] }), "*");
+    }
+    function initDemo(box, idx) {
+      var iframe = box.querySelector("iframe"), playBtn = box.querySelector("[data-demo-play]"), muteBtn = box.querySelector("[data-demo-mute]");
+      if (!iframe) return;
+      if (!iframe.id) iframe.id = "twinie-yt-" + idx;
+      var playing = false, muted = false, player = null;
+      function syncPlay(on) {
+        playing = on;
+        if (playBtn) { playBtn.textContent = on ? "Pause demo" : "Play demo"; playBtn.setAttribute("aria-pressed", on ? "true" : "false"); }
+      }
+      function syncMute(on) {
+        muted = on;
+        if (muteBtn) { muteBtn.textContent = on ? "Unmute" : "Mute"; muteBtn.setAttribute("aria-pressed", on ? "true" : "false"); }
+      }
+      if (playBtn) playBtn.addEventListener("click", function () {
+        if (player && typeof player.playVideo === "function") { playing ? player.pauseVideo() : player.playVideo(); }
+        else { ytCmd(iframe, playing ? "pauseVideo" : "playVideo"); syncPlay(!playing); }
+      });
+      if (muteBtn) muteBtn.addEventListener("click", function () {
+        if (player && typeof player.mute === "function") {
+          var m = typeof player.isMuted === "function" ? player.isMuted() : muted;
+          m ? player.unMute() : player.mute();
+          syncMute(!m);
+        } else { ytCmd(iframe, muted ? "unMute" : "mute"); syncMute(!muted); }
+      });
+      players.push(function () {
+        if (!window.YT || !window.YT.Player) return;
+        player = new window.YT.Player(iframe.id, {
+          events: {
+            onReady: function () { if (typeof player.isMuted === "function") syncMute(player.isMuted()); },
+            onStateChange: function (e) { syncPlay(e.data === 1); if (typeof player.isMuted === "function") syncMute(player.isMuted()); }
+          }
+        });
+      });
+    }
+    demos.forEach(initDemo);
+    var prevReady = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = function () {
+      if (typeof prevReady === "function") prevReady();
+      players.forEach(function (fn) { fn(); });
+    };
+    if (window.YT && window.YT.Player) { players.forEach(function (fn) { fn(); }); }
+    else if (!apiLoaded) {
+      apiLoaded = true;
+      var s = document.createElement("script");
+      s.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(s);
+    }
+  }
 })();

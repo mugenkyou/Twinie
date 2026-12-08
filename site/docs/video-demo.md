@@ -3,11 +3,18 @@ description: Walkthrough of the Twinie demonstration video and how to reproduce 
 ---
 # Video walkthrough
 
-> **Video file.** `Twinie_Demo_Video.mp4` was not found in the repository or its parent folder when this site was built, so nothing is embedded and no timestamps are claimed. To publish it with the site, copy the file to `site/public/video/Twinie_Demo_Video.mp4` and add this to this page:
->
-> `<video controls width="100%" src="public/video/Twinie_Demo_Video.mp4"></video>`
+<div class="demo-player" data-yt-id="x_I_bgxQJSI">
+  <div class="demo-frame">
+    <iframe src="https://www.youtube.com/embed/x_I_bgxQJSI?enablejsapi=1&rel=0" title="Twinie demonstration walkthrough" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+  </div>
+  <div class="demo-controls">
+    <button class="demo-btn primary" type="button" data-demo-play aria-pressed="false">Play demo</button>
+    <button class="demo-btn" type="button" data-demo-mute aria-pressed="false">Mute</button>
+    <a class="demo-link" href="https://www.youtube.com/watch?v=x_I_bgxQJSI" target="_blank" rel="noopener">Watch on YouTube ↗</a>
+  </div>
+</div>
 
-The walkthrough below describes the **sequence** the product supports, using the repository's own screenshots, so a viewer can follow along. Add timestamps after watching the final cut.
+The walkthrough below outlines the sequence shown in the demo, along with screenshots from the repository so you can follow each stage.
 
 ## Sequence
 

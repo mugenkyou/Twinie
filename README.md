@@ -32,6 +32,7 @@
 
 ## Contents
 
+- [Demo video](#demo-video)
 - [Project overview](#project-overview)
 - [Why causal investigation](#why-causal-investigation)
 - [Architecture and workflow](#architecture-and-workflow)
@@ -43,6 +44,18 @@
 - [Testing and evaluation](#testing-and-evaluation)
 - [Local web application details](#local-web-application-details)
 - [Repository layout and license](#repository-layout-and-license)
+
+## Demo video
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=x_I_bgxQJSI" title="Watch the Twinie demo video on YouTube">
+    <img src="https://img.youtube.com/vi/x_I_bgxQJSI/maxresdefault.jpg" alt="Watch the Twinie demo video on YouTube" width="100%" />
+  </a>
+</p>
+
+<p align="center">
+  Click the preview above to watch the walkthrough on YouTube (plays on demand with playback and mute/unmute controls): <a href="https://www.youtube.com/watch?v=x_I_bgxQJSI">youtube.com/watch?v=x_I_bgxQJSI</a>
+</p>
 
 ## Project overview
 
