@@ -279,7 +279,7 @@ node bin/twinie-mcp.js --setup
 
 ## License
 
-All rights reserved. See [LICENSE](https://github.com/mugenkyou/Twinie/blob/main/LICENSE) in the Twinie repository (copied into the published npm tarball during `npm run build`).
+MIT License with prior permission requirement (permission required from Sachin Patel or Project Twinie). See [LICENSE](https://github.com/mugenkyou/Twinie/blob/main/LICENSE) in the Twinie repository (copied into the published npm tarball during `npm run build`).
 
 ## Links
 
