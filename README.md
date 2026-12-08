@@ -54,7 +54,7 @@
 </p>
 
 <p align="center">
-  Click the preview above to watch the walkthrough on YouTube (plays on demand with playback and mute/unmute controls): <a href="https://www.youtube.com/watch?v=x_I_bgxQJSI">youtube.com/watch?v=x_I_bgxQJSI</a>
+  Watch inline on the <a href="https://twinie-document.vercel.app/docs/video-demo">documentation site</a>, open on <a href="https://www.youtube.com/watch?v=x_I_bgxQJSI">YouTube</a>, or view <a href="site/public/video/Twinie_Demo_Video.mp4"><code>Twinie_Demo_Video.mp4</code></a> directly in the repository.
 </p>
 
 ## Project overview

@@ -3,14 +3,14 @@ description: Walkthrough of the Twinie demonstration video and how to reproduce 
 ---
 # Video walkthrough
 
-<div class="demo-player" data-yt-id="x_I_bgxQJSI">
+<div class="demo-player">
   <div class="demo-frame">
-    <iframe src="https://www.youtube.com/embed/x_I_bgxQJSI?enablejsapi=1&rel=0" title="Twinie demonstration walkthrough" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+    <video controls preload="metadata" playsinline poster="../public/images/04_causal_graph.png" src="../public/video/Twinie_Demo_Video.mp4"></video>
   </div>
   <div class="demo-controls">
     <button class="demo-btn primary" type="button" data-demo-play aria-pressed="false">Play demo</button>
     <button class="demo-btn" type="button" data-demo-mute aria-pressed="false">Mute</button>
-    <a class="demo-link" href="https://www.youtube.com/watch?v=x_I_bgxQJSI" target="_blank" rel="noopener">Watch on YouTube ↗</a>
+    <a class="demo-link" href="../public/video/Twinie_Demo_Video.mp4" download>Download MP4</a>
   </div>
 </div>
 
